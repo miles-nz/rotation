@@ -54,7 +54,28 @@ functions. Currently available:
   days, if Last.fm is configured), choose the playlists to check, and it
   finds tracks that are the single version of an album track. Review the
   matches, then each confirmed single is replaced with the album version in
-  the exact position it occupied.
+  the exact position it occupied. Songs it swaps are added to Scrobble Fixes
+  (below) when their Last.fm scrobbles are still filed under the single.
+- **Scrobble Fixes** - Last.fm's API can't edit scrobbles, but its website
+  can re-file every scrobble of a track under another album in one go. This
+  keeps the worklist for that: songs whose scrobbles are filed under a
+  single or EP although they're on a full album you've mostly played (more
+  than 75% of its songs played at least once, under any release - the
+  single counts towards its own song). Scan from anywhere (it looks at your
+  whole listening history, so the first run takes a while); the list is
+  saved with the app's data, so a scan on your phone is still there when
+  you're at a computer. Each song shows the single(s) its scrobbles are
+  filed under and the album it belongs on, with copy buttons for the
+  artist, track and album and a link to its page in your Last.fm library
+  where the edit is made. **Mark fixed** takes it off the list and moves its
+  scrobbles to the album in the local history, so Most Played, Listening
+  Visuals and the other tools see the edit straight away; **Verify with
+  Last.fm** re-reads the song's scrobbles from Last.fm to confirm the edit
+  took (slow for a song played over many years) and puts it back on the
+  list if they're still under the single; **Leave on single** hides a song
+  from later scans. The homepage shows how many songs are waiting. Requires
+  Last.fm to be configured (see Setup), and the first run downloads your
+  listening history (see Listening history below).
 - **Cascade** - chain the tools above together, fetching each playlist only
   once no matter how many steps use it, then walk through each step's
   review screen in order. Optionally, turn on the daily scan on the

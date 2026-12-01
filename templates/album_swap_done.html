@@ -14,5 +14,13 @@ block content %}
     {% endfor %}
 </ul>
 {% endif %}
+{% if fixes_added %}
+<p>
+    {{ fixes_added }} song{{ 's' if fixes_added != 1 }} added to
+    <a href="{{ url_for('scrobble_fixes_page') }}">Scrobble Fixes</a>:
+    their Last.fm scrobbles are still filed under the single, so you can
+    re-file them under the album whenever you're at a computer.
+</p>
+{% endif %}
 <p><a class="button" href="{{ url_for('album_swap_picker') }}">Back</a></p>
 {% endblock %}

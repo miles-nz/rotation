@@ -7,7 +7,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 from dotenv import load_dotenv
-from flask import Flask, jsonify, redirect, render_template, request, session, url_for
+from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
 from spotipy import Spotify
 from spotipy.cache_handler import MemoryCacheHandler
 
@@ -44,6 +44,7 @@ import lastfm.forgotten_favourites as forgotten_favourites_module
 import lastfm.lastfm_client as lastfm_client_module
 import lastfm.most_played as most_played_module
 import lastfm.old_songs as old_songs_module
+import lastfm.scrobble_fixes as scrobble_fixes_module
 import visuals.artist_river as artist_river_module
 import visuals.listening_shape as listening_shape_module
 
@@ -219,6 +220,7 @@ _swap_job = BackgroundJob(
         "app",
     ]
 )
+_fixes_job = BackgroundJob(["lastfm.scrobble_fixes", "lastfm.scrobble_history", "app"])
 _forgotten_job = BackgroundJob(
     [
         "lastfm.forgotten_favourites",
@@ -770,6 +772,7 @@ def home():
         cascade_step_labels=cascade_step_labels,
         prepend_default=prepend_default,
         album_swap_default=album_swap_default,
+        scrobble_fixes_pending=scrobble_fixes_module.pending_count() if _lastfm_configured() else 0,
         album_swap_can_detect=_lastfm_configured(),
         album_swap_window=album_switches_module.DEFAULT_WINDOW,
         album_swap_window_label=album_switches_module.WINDOW_LABELS[album_switches_module.DEFAULT_WINDOW],
@@ -2250,7 +2253,135 @@ def album_swap_apply():
     summary = playlist_swap_module.apply_swaps(sp, selected)
     _swap_job.result = None
 
-    return render_template("album_swap_done.html", summary=list(summary.values()))
+    # The swapped songs' scrobbles are probably still filed under the
+    # single on Last.fm - put them on the Scrobble Fixes list. The swap
+    # itself has already happened, so a failure here shouldn't hide that.
+    fixes_added = 0
+    if _lastfm_configured():
+        try:
+            fixes_added = scrobble_fixes_module.add_from_swaps(selected)
+        except Exception:
+            logger.warning("couldn't add swapped songs to Scrobble Fixes", exc_info=True)
+
+    return render_template("album_swap_done.html", summary=list(summary.values()), fixes_added=fixes_added)
+
+
+# --- Scrobble Fixes ---------------------------------------------------------
+# Songs whose Last.fm scrobbles are filed under a single or EP although
+# they're on a full album. Last.fm's API can't edit scrobbles, so this keeps
+# the worklist (saved on the volume, so a scan on a phone is still there at a
+# computer) and mirrors each edit into the local history once it's done.
+
+
+@app.route("/scrobble-fixes")
+def scrobble_fixes_page():
+    if not _credentials_configured():
+        return render_template("scrobble_fixes.html", needs_credentials=True)
+
+    lastfm_ready = _lastfm_configured()
+    return render_template(
+        "scrobble_fixes.html",
+        needs_credentials=False,
+        needs_lastfm=not lastfm_ready,
+        fixes=scrobble_fixes_module.view() if lastfm_ready else None,
+        threshold_percent=round(scrobble_fixes_module.COVERAGE_THRESHOLD * 100),
+    )
+
+
+@app.route("/scrobble-fixes/scan")
+def scrobble_fixes_scan():
+    if not _credentials_configured() or not _lastfm_configured():
+        return redirect(url_for("scrobble_fixes_page"))
+
+    sp = get_authenticated_client()
+    if sp is None:
+        return redirect(url_for("login"))
+
+    def target(cancel_check):
+        return scrobble_fixes_module.scan(get_authenticated_client(), cancel_check)
+
+    _fixes_job.start(target)
+    return render_template(
+        "progress.html",
+        status_url=url_for("scrobble_fixes_job_status"),
+        cancel_url=url_for("scrobble_fixes_job_cancel"),
+        result_url=url_for("scrobble_fixes_job_result"),
+        back_url=url_for("scrobble_fixes_page"),
+        heading="Looking for scrobbles to fix…",
+        description="Syncing your scrobbles, then checking Spotify for singles that are on an album you've mostly played. The first run can take a long time; later runs reuse what it already looked up, and it's safe to cancel.",
+    )
+
+
+@app.route("/scrobble-fixes/verify", methods=["POST"])
+def scrobble_fixes_verify():
+    if not _credentials_configured() or not _lastfm_configured():
+        return redirect(url_for("scrobble_fixes_page"))
+
+    key = request.form.get("key", "")
+    if scrobble_fixes_module.get(key) is None:
+        return redirect(url_for("scrobble_fixes_page"))
+
+    _fixes_job.start(lambda cancel_check: scrobble_fixes_module.verify(key, cancel_check))
+    return render_template(
+        "progress.html",
+        status_url=url_for("scrobble_fixes_job_status"),
+        cancel_url=url_for("scrobble_fixes_job_cancel"),
+        result_url=url_for("scrobble_fixes_job_result"),
+        back_url=url_for("scrobble_fixes_page"),
+        heading="Checking Last.fm…",
+        description="Re-reading this song's scrobbles from Last.fm to see where they're filed now. A song you've played for years can take a few minutes.",
+    )
+
+
+@app.route("/scrobble-fixes/job/status")
+def scrobble_fixes_job_status():
+    return jsonify(_fixes_job.status())
+
+
+@app.route("/scrobble-fixes/job/cancel", methods=["POST"])
+def scrobble_fixes_job_cancel():
+    _fixes_job.cancel()
+    return jsonify({"ok": True})
+
+
+@app.route("/scrobble-fixes/job/result")
+def scrobble_fixes_job_result():
+    result = _fixes_job.result
+    _fixes_job.result = None
+    if result is not None:
+        if "message" in result:
+            flash(result["message"])
+        else:
+            flash(
+                f"Found {result['found']} song{'s' if result['found'] != 1 else ''} to fix"
+                f" ({result['added']} new)."
+            )
+    return redirect(url_for("scrobble_fixes_page"))
+
+
+@app.route("/scrobble-fixes/<action>", methods=["POST"])
+def scrobble_fixes_action(action):
+    handlers = {
+        "mark-fixed": scrobble_fixes_module.mark_fixed,
+        "dismiss": scrobble_fixes_module.dismiss,
+        "restore": scrobble_fixes_module.restore,
+    }
+    if action not in handlers:
+        return redirect(url_for("scrobble_fixes_page"))
+
+    key = request.form.get("key", "")
+    item = scrobble_fixes_module.get(key)
+    if item is not None:
+        handlers[action](key)
+        label = f"{item['artist']} - {item['name']}"
+        flash(
+            {
+                "mark-fixed": f"{label} marked as fixed.",
+                "dismiss": f"{label} dismissed - it's left on the single.",
+                "restore": f"{label} is back on the to-fix list.",
+            }[action]
+        )
+    return redirect(url_for("scrobble_fixes_page"))
 
 
 # --- Most Played -----------------------------------------------------------

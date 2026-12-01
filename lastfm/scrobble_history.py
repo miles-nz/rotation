@@ -308,6 +308,75 @@ def track_scrobble_times() -> list[dict]:
     return list(tracks.values())
 
 
+def release_plays() -> list[dict]:
+    """Plays of every track under every release it was scrobbled from, as
+    [{"artist", "name", "album", "plays", "first", "last"}, ...] - names
+    exactly as stored ("album" is "" for scrobbles with no album), first and
+    last being unix timestamps. One pass over the store."""
+    if not _PATH.exists():
+        return []
+    with closing(_connect()) as conn:
+        rows = conn.execute(
+            "SELECT ar.name, t.name, COALESCE(al.name, ''), COUNT(*), MIN(s.timestamp), MAX(s.timestamp) "
+            "FROM scrobbles s "
+            "JOIN tracks t ON t.id = s.track_id "
+            "JOIN artists ar ON ar.id = t.artist_id "
+            "LEFT JOIN albums al ON al.id = s.album_id "
+            "GROUP BY t.id, s.album_id"
+        ).fetchall()
+    return [
+        {"artist": artist, "name": name, "album": album, "plays": plays, "first": first, "last": last}
+        for artist, name, album, plays, first, last in rows
+    ]
+
+
+def move_to_album(
+    artist: str, track: str, from_albums: list[str], to_album: str, image_url: str | None = None
+) -> int:
+    """Re-files the stored scrobbles of one track (names exactly as stored)
+    that sit under any of from_albums as scrobbles of to_album, mirroring an
+    edit made on Last.fm so the rest of the app sees it without re-fetching
+    the history. The target album is created if no scrobble was ever filed
+    under it. Returns how many scrobbles were moved."""
+    if not _PATH.exists() or not from_albums:
+        return 0
+    with closing(_connect()) as conn:
+        with _transaction(conn):
+            track_row = conn.execute(
+                "SELECT t.id, t.artist_id FROM tracks t JOIN artists ar ON ar.id = t.artist_id "
+                "WHERE ar.name = ? AND t.name = ?",
+                (artist, track),
+            ).fetchone()
+            if track_row is None:
+                return 0
+            track_id, artist_id = track_row
+            placeholders = ",".join("?" for _ in from_albums)
+            from_ids = [
+                row[0]
+                for row in conn.execute(
+                    f"SELECT id FROM albums WHERE artist_id = ? AND name IN ({placeholders})",
+                    (artist_id, *from_albums),
+                )
+            ]
+            if not from_ids:
+                return 0
+            to_id = _upsert_id(
+                conn,
+                "INSERT INTO albums (artist_id, name, mbid, image_url) VALUES (?, ?, NULL, ?) "
+                "ON CONFLICT (artist_id, name) DO UPDATE SET "
+                "image_url = COALESCE(albums.image_url, excluded.image_url)",
+                "SELECT id FROM albums WHERE artist_id = ? AND name = ?",
+                (artist_id, to_album, image_url),
+                (artist_id, to_album),
+            )
+            id_placeholders = ",".join("?" for _ in from_ids)
+            cursor = conn.execute(
+                f"UPDATE scrobbles SET album_id = ? WHERE track_id = ? AND album_id IN ({id_placeholders})",
+                (to_id, track_id, *from_ids),
+            )
+            return cursor.rowcount
+
+
 def history_complete() -> bool:
     """True once the full history has been downloaded at least once, so a
     sync() from here on is only a quick top-up."""

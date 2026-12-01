@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Scrobble Fixes - Rotation{% endblock %}
+{% block extra_style %}
+.notice { border: 1px solid var(--accent); border-radius: 8px; padding: 0.6rem 0.8rem; margin: 0.75rem 0; }
+.fix-row { display: flex; align-items: flex-start; gap: 0.75rem; border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem; margin: 0.75rem 0; }
+.fix-art { width: 3.5rem; height: 3.5rem; border-radius: 4px; object-fit: cover; background: var(--thumb-bg); flex-shrink: 0; }
+.fix-details { flex: 1; min-width: 0; line-height: 1.35; }
+.fix-song { font-weight: 600; }
+.fix-artist { color: var(--muted); }
+.fix-line { font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; }
+.fix-line strong { color: var(--text, inherit); font-weight: 600; }
+.fix-copy { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.55rem; }
+.fix-copy button { font: inherit; font-size: 0.8rem; padding: 0.25rem 0.65rem; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: inherit; cursor: pointer; }
+.fix-copy button:hover, .fix-copy button:focus-visible { border-color: var(--accent); background: var(--hover-bg); }
+.fix-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.65rem; }
+.fix-actions form { margin: 0; }
+.fix-actions .button { margin-right: 0; padding: 0.4rem 0.75rem; font-size: 0.85rem; }
+.scan-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0; }
+details.fix-group { margin-top: 1.5rem; }
+details.fix-group > summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 600px) {
+  .fix-art { width: 2.75rem; height: 2.75rem; }
+}
+{% endblock %}
+{% block content %}
+<h1>Scrobble Fixes</h1>
+
+{% macro art(item) -%}
+  {% if item.to_album.image_url %}<img class="fix-art" src="{{ item.to_album.image_url }}" alt="" />{% else %}<span class="fix-art"></span>{% endif %}
+{%- endmacro %}
+
+{% macro copy_buttons(item) -%}
+  <div class="fix-copy">
+    <button type="button" data-copy="{{ item.artist }}">Copy artist</button>
+    <button type="button" data-copy="{{ item.name }}">Copy track</button>
+    <button type="button" data-copy="{{ item.to_album.name }}">Copy album</button>
+    {% if item.to_track != item.name %}<button type="button" data-copy="{{ item.to_track }}">Copy album’s track name</button>{% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro key_form(action, item, label, cls="secondary") -%}
+  <form method="post" action="{{ url_for('scrobble_fixes_action', action=action) }}">
+    <input type="hidden" name="key" value="{{ item.key }}" />
+    <button class="button {{ cls }}" type="submit">{{ label }}</button>
+  </form>
+{%- endmacro %}
+
+{% macro verify_form(item) -%}
+  <form method="post" action="{{ url_for('scrobble_fixes_verify') }}"
+        onsubmit="return confirm('This re-reads every scrobble between this song’s first and last play from Last.fm, which can take a few minutes for a song you’ve played for years. Continue?');">
+    <input type="hidden" name="key" value="{{ item.key }}" />
+    <button class="button secondary" type="submit">Verify with Last.fm</button>
+  </form>
+{%- endmacro %}
+
+{% if needs_credentials %}
+<p class="warning">
+    No Spotify credentials found. Copy <code>.env.example</code> to
+    <code>.env</code> and fill in <code>SPOTIFY_CLIENT_ID</code> and
+    <code>SPOTIFY_CLIENT_SECRET</code>, then restart the app. See the README for
+    how to register a Spotify app.
+</p>
+{% elif needs_lastfm %}
+<p class="warning">
+    Scrobble Fixes needs Last.fm. Set <code>LASTFM_API_KEY</code> and
+    <code>LASTFM_USERNAME</code> (see the README), then restart the app.
+</p>
+{% else %}
+
+{% for message in get_flashed_messages() %}
+<p class="notice">{{ message }}</p>
+{% endfor %}
+
+<p>
+    Last.fm can’t be edited from here, but its website can re-file every
+    scrobble of a track under another album in one go. This lists the songs
+    whose scrobbles are filed under a single or EP although they’re on a full
+    album you’ve mostly played (more than {{ threshold_percent }}% of its songs).
+    Scan from anywhere; the list is saved, so you can work through it later at
+    a computer. On Last.fm, open the song’s page, choose the edit option for
+    all its scrobbles and paste in the album, then come back and mark it fixed.
+</p>
+
+<div class="scan-row">
+    <a class="button" href="{{ url_for('scrobble_fixes_scan') }}">Scan for songs to fix</a>
+    <span class="hint">Only adds songs that aren’t already below.</span>
+</div>
+
+<h2>To fix ({{ fixes.to_fix | length }})</h2>
+{% if not fixes.to_fix %}
+<p class="hint">Nothing waiting. Scan to look for more, or apply an Album Swap - the songs it swaps are added here.</p>
+{% endif %}
+{% for item in fixes.to_fix %}
+<div class="fix-row">
+    {{ art(item) }}
+    <div class="fix-details">
+        <div><span class="fix-song">{{ item.name }}</span> <span class="fix-artist">· {{ item.artist }}</span></div>
+        <div class="fix-line">
+            Filed under
+            {% for p in item.single_plays %}<strong>{{ p.album }}</strong> ({{ p.plays }} play{{ 's' if p.plays != 1 }}){{ ", " if not loop.last }}{% else %}{{ item.from_albums | join(", ") }} (no scrobbles left locally){% endfor %}
+        </div>
+        <div class="fix-line">Should be on <strong>{{ item.to_album.name }}</strong>{% if item.to_album.release_date %} · {{ item.to_album.release_date[:4] }}{% endif %}{% if item.to_track != item.name %} · called “{{ item.to_track }}” there{% endif %}</div>
+        {{ copy_buttons(item) }}
+        <div class="fix-actions">
+            {% if item.lastfm_url %}<a class="button secondary" href="{{ item.lastfm_url }}" target="_blank" rel="noopener">Open on Last.fm</a>{% endif %}
+            {{ key_form("mark-fixed", item, "Mark fixed", "") }}
+            {{ verify_form(item) }}
+            {{ key_form("dismiss", item, "Leave on single") }}
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+{% if fixes.fixed %}
+<details class="fix-group">
+    <summary>Fixed ({{ fixes.fixed | length }})</summary>
+    {% for item in fixes.fixed %}
+    <div class="fix-row">
+        {{ art(item) }}
+        <div class="fix-details">
+            <div><span class="fix-song">{{ item.name }}</span> <span class="fix-artist">· {{ item.artist }}</span></div>
+            <div class="fix-line">On <strong>{{ item.to_album.name }}</strong>{% if item.album_plays %} · {{ item.album_plays }} scrobble{{ 's' if item.album_plays != 1 }}{% endif %}</div>
+            <div class="fix-actions">
+                {{ verify_form(item) }}
+                {{ key_form("restore", item, "Move back to to-fix") }}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</details>
+{% endif %}
+
+{% if fixes.dismissed %}
+<details class="fix-group">
+    <summary>Left on the single ({{ fixes.dismissed | length }})</summary>
+    {% for item in fixes.dismissed %}
+    <div class="fix-row">
+        {{ art(item) }}
+        <div class="fix-details">
+            <div><span class="fix-song">{{ item.name }}</span> <span class="fix-artist">· {{ item.artist }}</span></div>
+            <div class="fix-line">Would go on <strong>{{ item.to_album.name }}</strong></div>
+            <div class="fix-actions">{{ key_form("restore", item, "Put back on the list") }}</div>
+        </div>
+    </div>
+    {% endfor %}
+</details>
+{% endif %}
+
+<script>
+    document.addEventListener("click", async (event) => {
+        const button = event.target.closest("[data-copy]");
+        if (!button) return;
+        const text = button.dataset.copy;
+        try {
+            await navigator.clipboard.writeText(text);
+        } catch (err) {
+            const area = document.createElement("textarea");
+            area.value = text;
+            document.body.appendChild(area);
+            area.select();
+            document.execCommand("copy");
+            area.remove();
+        }
+        const original = button.dataset.label || button.textContent;
+        button.dataset.label = original;
+        button.textContent = "Copied";
+        setTimeout(() => { button.textContent = original; }, 1200);
+    });
+</script>
+{% endif %}
+{% endblock %}
