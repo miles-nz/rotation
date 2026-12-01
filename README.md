@@ -45,7 +45,9 @@ functions. Currently available:
   them to an existing or new playlist.
 - **Playlist Prepend** - add every track from one playlist to the top of
   another, keeping their order and skipping any already there. Review the
-  list and untick any you don't want first.
+  list and untick any you don't want first. There's an opt-in checkbox to
+  also remove the added tracks from the source playlist (logged in Removal
+  History).
 - **Album Swap** - when a single you've added to your playlists gets a full
   album release, search for the album (or pick one of up to 5 suggestions:
   albums you've recently scrobbled on Last.fm that came out in the last 30

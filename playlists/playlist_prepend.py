@@ -62,6 +62,7 @@ def find_prependable(
     result = find_prependable_from_tracks(source["tracks"], destination["tracks"])
     return {
         **result,
+        "source_id": source_id,
         "source_name": source["name"],
         "destination_id": destination_id,
         "destination_name": destination["name"],

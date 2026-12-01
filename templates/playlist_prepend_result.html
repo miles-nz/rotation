@@ -44,6 +44,13 @@
     </ol>
 
     <p style="margin-top: 1.5rem">
+        <label>
+            <input type="checkbox" name="remove_from_source" value="1" id="remove-from-source" />
+            Also remove the added tracks from "{{ source_name }}"
+        </label>
+    </p>
+
+    <p style="margin-top: 1rem">
         <button class="button" type="submit" id="apply-submit">Add to top of "{{ destination_name }}"</button>
         <a class="button secondary" href="{{ url_for('playlist_prepend_picker') }}">Cancel</a>
     </p>

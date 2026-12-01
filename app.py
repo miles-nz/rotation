@@ -3412,11 +3412,37 @@ def playlist_prepend_add():
     added = playlist_prepend_module.prepend_tracks_to_playlist(
         sp, result["destination_id"], selected_uris, track_details
     )
+
+    # Only after the add has succeeded, and only the tracks that were
+    # actually added (unticked, duplicate and local-file tracks stay put).
+    removed = 0
+    remove_error = False
+    if request.form.get("remove_from_source") and selected_uris:
+        try:
+            playlist_cleanup_module.remove_tracks(
+                sp, result["source_id"], selected_uris, source="Playlist Prepend"
+            )
+            removed = len(selected_uris)
+        except Exception:
+            logger.warning(
+                "prepend: added %d track(s) but removing them from source playlist %s failed",
+                added,
+                result["source_id"],
+                exc_info=True,
+            )
+            remove_error = True
+
     destination_name = result["destination_name"]
+    source_name = result["source_name"]
     _prepend_job.result = None
 
     return render_template(
-        "playlist_prepend_done.html", added=added, destination_name=destination_name
+        "playlist_prepend_done.html",
+        added=added,
+        destination_name=destination_name,
+        source_name=source_name,
+        removed=removed,
+        remove_error=remove_error,
     )
 
 

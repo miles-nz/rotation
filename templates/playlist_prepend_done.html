@@ -8,6 +8,18 @@
 <p>
     Added {{ added }} track{{ 's' if added != 1 else '' }} to the top of "{{ destination_name }}".
 </p>
+{% if removed %}
+<p>
+    Removed {{ removed }} track{{ 's' if removed != 1 else '' }} from "{{ source_name }}".
+    <a href="{{ url_for('removal_history') }}">View in removal history</a>
+</p>
+{% endif %}
+{% if remove_error %}
+<p class="warning">
+    The tracks were added, but they couldn't be removed from "{{ source_name }}"
+    (Spotify rejected the request - you may not own or be able to edit it).
+</p>
+{% endif %}
 {% endif %}
 <p><a class="button" href="{{ url_for('playlist_prepend_picker') }}">Back</a></p>
 {% endblock %}
