@@ -113,7 +113,7 @@ def record(
     now: datetime | None = None,
 ) -> dict:
     """Stores a snapshot of tracks (in order) unconditionally and returns
-    its index entry. reason: "daily" or "pre_rollback"."""
+    its index entry. reason: "daily", "pre_rollback" or "pre_reorder"."""
     now = now or _now()
     entry = {
         # Microseconds so a pre-rollback snapshot can't collide with a

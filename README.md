@@ -203,6 +203,18 @@ functions. Currently available:
   removals, so you can put tracks back later - all of them or just the
   ones you pick. Restored tracks go back in their original positions if
   the playlist hasn't changed since, otherwise at the end.
+- **Playlist Reorder** - sort or shuffle a playlist. Sort by release date,
+  title, artist, album, genre, popularity, date added, duration, or (with
+  Last.fm configured) your play count, each ascending or descending, with
+  as many tie-breakers as you like (e.g. genre, then newest first). Songs
+  with no value for a criterion go at the end. Shuffle fully at random,
+  spreading each artist's songs apart, in album blocks, or favouring
+  recently added songs. You see the new order first (and can shuffle
+  again), then choose to reorder the playlist itself - moving songs rather
+  than rewriting it, so each keeps its date added, after a snapshot you can
+  roll back to - or write the result to a new playlist. Local files stay
+  where they are when reordering in place and are left out of a new
+  playlist. BPM isn't available, as Spotify has retired it for new apps.
 - **Snapshots** - once a day (at the hour set on the **Settings** page,
   4am UTC by default), every
   playlist you own plus Liked Songs is snapshotted if it's changed since

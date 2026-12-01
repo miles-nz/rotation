@@ -55,6 +55,8 @@
             >
             {% if s.reason == 'pre_rollback' %}
             <span class="snapshot-tag">before a rollback</span>
+            {% elif s.reason == 'pre_reorder' %}
+            <span class="snapshot-tag">before a reorder</span>
             {% endif %}
         </li>
         {% endfor %}

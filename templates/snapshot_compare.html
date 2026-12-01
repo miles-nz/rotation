@@ -12,7 +12,8 @@ restorable = result.removed | rejectattr('is_local') | list %}
             >{{ snapshot.taken_at[:16] | replace('T', ' ') }} UTC</time
         ></strong
     >{% if snapshot.reason == 'pre_rollback' %}, taken just before a
-    rollback{% endif %}: {{ snapshot.tracks | length }} track{{ 's' if
+    rollback{% elif snapshot.reason == 'pre_reorder' %}, taken just before a
+    reorder{% endif %}: {{ snapshot.tracks | length }} track{{ 's' if
     snapshot.tracks | length != 1 else '' }}. It has {{ result.current_tracks
     | length }} now.
 </p>

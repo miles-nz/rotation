@@ -22,7 +22,7 @@ CACHE_DIR = DATA_DIR / ".playlist_cache"
 # written under an older shape is treated as stale (forcing a full re-fetch)
 # instead of silently missing fields newer code expects - snapshot_id alone
 # doesn't change just because this app's own field set changed.
-_SCHEMA_VERSION = 2
+_SCHEMA_VERSION = 3
 
 
 def _cache_path(playlist_id: str) -> Path:
@@ -107,6 +107,7 @@ def _fetch_playlist_tracks(
                         "release_year": _parse_year(
                             (track.get("album") or {}).get("release_date")
                         ),
+                        "release_date": (track.get("album") or {}).get("release_date"),
                         "added_at": item.get("added_at"),
                     }
                 )
@@ -267,6 +268,7 @@ def track_details_for_uris(sp: Spotify, uris) -> dict[str, dict]:
                 "popularity": track.get("popularity"),
                 "duration_ms": track.get("duration_ms"),
                 "release_year": _parse_year((track.get("album") or {}).get("release_date")),
+                "release_date": (track.get("album") or {}).get("release_date"),
                 "added_at": now,
             }
     return details
@@ -300,6 +302,7 @@ def _fetch_liked_tracks(
                         "release_year": _parse_year(
                             (track.get("album") or {}).get("release_date")
                         ),
+                        "release_date": (track.get("album") or {}).get("release_date"),
                         "added_at": item.get("added_at"),
                     }
                 )

@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}Playlist Reorder - Rotation{% endblock %}
+{% block content %}
+<h1>Playlist Reorder</h1>
+<p>
+    Sort or shuffle a playlist. You'll see the new order first, then choose
+    whether to reorder the playlist itself or write the result to a new one.
+</p>
+
+{% if needs_credentials %}
+<p class="warning">
+    No Spotify credentials found. Copy <code>.env.example</code> to
+    <code>.env</code> and fill in <code>SPOTIFY_CLIENT_ID</code> and
+    <code>SPOTIFY_CLIENT_SECRET</code>, then restart the app. See the README for
+    how to register a Spotify app.
+</p>
+{% elif not logged_in %}
+<p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
+{% else %}
+<form method="get" action="{{ url_for('playlist_reorder_scan') }}" id="picker-form">
+    <fieldset>
+        <legend>Playlist</legend>
+        <div class="combo">
+            <input
+                type="text"
+                id="playlist-combo-input"
+                class="combo-input"
+                placeholder="Search your playlists…"
+                autocomplete="off"
+            />
+            <div class="combo-panel" id="playlist-combo-panel"></div>
+        </div>
+    </fieldset>
+
+    <fieldset>
+        <legend>What to do</legend>
+        <p>
+            <label><input type="radio" name="mode" value="sort" checked /> Sort</label>
+            <label style="margin-left: 1rem"><input type="radio" name="mode" value="shuffle" /> Shuffle</label>
+        </p>
+
+        <div id="sort-panel">
+            <div id="sort-rows"></div>
+            <p>
+                <button class="button secondary" id="add-sort-btn" type="button">
+                    + Add a tie-breaker
+                </button>
+            </p>
+            <p class="hint">
+                Later criteria only break ties in earlier ones. Songs that
+                don't have a value (such as no genre) go at the end.
+                {% if 'plays' not in sort_fields %}Last.fm plays appear here once Last.fm is configured.{% endif %}
+            </p>
+        </div>
+
+        <div id="shuffle-panel" style="display: none">
+            {% for key, algorithm in shuffle_algorithms.items() %}
+            <p>
+                <label>
+                    <input type="radio" name="algorithm" value="{{ key }}" {% if loop.first %}checked{% endif %} disabled />
+                    <strong>{{ algorithm.label }}</strong>
+                </label>
+                <br /><span class="hint">{{ algorithm.hint }}</span>
+            </p>
+            {% endfor %}
+        </div>
+    </fieldset>
+
+    <p id="picker-loading"><span class="spinner"></span>Loading playlists…</p>
+    <p class="warning" id="picker-error" style="display: none"></p>
+    <p>
+        <button class="button" type="submit" id="submit-btn" disabled>Preview new order</button>
+    </p>
+</form>
+
+<script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>
+<script>
+    const SORT_FIELDS = {{ sort_fields | tojson }};
+    const sortRows = document.getElementById("sort-rows");
+    let playlistCombo = null;
+
+    function addSortRow() {
+        const used = new Set(
+            Array.from(sortRows.querySelectorAll("select[name=sort_field]")).map((s) => s.value),
+        );
+        const row = document.createElement("p");
+        row.className = "sort-row";
+
+        const field = document.createElement("select");
+        field.name = "sort_field";
+        Object.entries(SORT_FIELDS).forEach(([key, info]) => {
+            const option = document.createElement("option");
+            option.value = key;
+            option.textContent = info.label;
+            field.appendChild(option);
+        });
+        const firstFree = Object.keys(SORT_FIELDS).find((key) => !used.has(key));
+        if (firstFree) field.value = firstFree;
+
+        const direction = document.createElement("select");
+        direction.name = "sort_dir";
+        function fillDirections() {
+            const previous = direction.value || "asc";
+            direction.innerHTML = "";
+            ["asc", "desc"].forEach((dir) => {
+                const option = document.createElement("option");
+                option.value = dir;
+                option.textContent = SORT_FIELDS[field.value][dir];
+                direction.appendChild(option);
+            });
+            direction.value = previous;
+        }
+        field.addEventListener("change", fillDirections);
+        fillDirections();
+
+        row.append(field, " ", direction);
+        if (sortRows.children.length) {
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "button secondary";
+            remove.textContent = "Remove";
+            remove.addEventListener("click", () => {
+                row.remove();
+                updateAddButton();
+            });
+            row.append(" ", remove);
+        }
+        sortRows.appendChild(row);
+        updateAddButton();
+    }
+
+    function updateAddButton() {
+        document.getElementById("add-sort-btn").disabled =
+            sortRows.children.length >= Object.keys(SORT_FIELDS).length;
+    }
+
+    function setMode(mode) {
+        const sorting = mode === "sort";
+        document.getElementById("sort-panel").style.display = sorting ? "block" : "none";
+        document.getElementById("shuffle-panel").style.display = sorting ? "none" : "block";
+        // Only the chosen mode's fields are submitted.
+        sortRows.querySelectorAll("select").forEach((el) => (el.disabled = !sorting));
+        document
+            .querySelectorAll("#shuffle-panel input")
+            .forEach((el) => (el.disabled = sorting));
+    }
+
+    document.querySelectorAll("input[name=mode]").forEach((radio) =>
+        radio.addEventListener("change", () => setMode(radio.value)),
+    );
+    document.getElementById("add-sort-btn").addEventListener("click", () => {
+        addSortRow();
+        setMode("sort");
+    });
+
+    addSortRow();
+
+    (async () => {
+        const errorEl = document.getElementById("picker-error");
+        try {
+            await fetchPlaylists("{{ url_for('api_playlists') }}", "{{ url_for('login') }}");
+        } catch (e) {
+            errorEl.textContent = "Failed to load your playlists. Check your connection and try again.";
+            errorEl.style.display = "block";
+        }
+        document.getElementById("picker-loading").style.display = "none";
+        playlistCombo = setupCombo(
+            document.getElementById("playlist-combo-input"),
+            document.getElementById("playlist-combo-panel"),
+            null,
+        );
+        document.getElementById("submit-btn").disabled = false;
+    })();
+
+    document.getElementById("picker-form").addEventListener("submit", (e) => {
+        const form = e.target;
+        const errorEl = document.getElementById("picker-error");
+        const playlist = playlistCombo ? playlistCombo.getValue() : { id: null };
+        let error = null;
+        if (!playlist.id) {
+            error = "Pick a playlist.";
+        } else if (form.mode.value === "sort") {
+            const fields = Array.from(sortRows.querySelectorAll("select[name=sort_field]")).map((s) => s.value);
+            if (new Set(fields).size !== fields.length) {
+                error = "Each sort criterion can only be used once.";
+            }
+        }
+        if (error) {
+            e.preventDefault();
+            errorEl.textContent = error;
+            errorEl.style.display = "block";
+            return;
+        }
+        errorEl.style.display = "none";
+
+        form.querySelectorAll("input[data-generated]").forEach((el) => el.remove());
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = "playlist_id";
+        input.value = playlist.id;
+        input.dataset.generated = "1";
+        form.appendChild(input);
+    });
+</script>
+{% endif %} {% endblock %}

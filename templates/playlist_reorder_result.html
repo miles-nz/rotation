@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Reorder Preview - Rotation{% endblock %}
+{% block extra_style %}
+.reorder-list { padding: 0; list-style: none; }
+.reorder-list li { display: grid; grid-template-columns: 3rem 1fr 4.5rem; gap: 0.5rem; padding: 0.35rem 0; border-bottom: 1px solid var(--border); align-items: baseline; }
+.reorder-list .pos, .reorder-list .shift { color: var(--muted); font-variant-numeric: tabular-nums; }
+.reorder-list .shift { text-align: right; }
+.reorder-list .album { color: var(--muted); font-size: 0.85rem; display: block; }
+{% endblock %}
+{% block content %}
+<h1>Reorder Preview</h1>
+
+{% if not changed %}
+<p class="hint">
+    "{{ name }}" is already in this order ({{ description }}) - nothing to change.
+</p>
+<div>
+    {% if can_reroll %}
+    <form method="post" action="{{ url_for('playlist_reorder_reroll') }}" style="display: inline">
+        <button class="button" type="submit">Shuffle again</button>
+    </form>
+    {% endif %}
+    <a class="button secondary" href="{{ url_for('playlist_reorder_picker') }}">Back</a>
+</div>
+{% else %}
+<p>
+    "{{ name }}", {{ description }}: {{ rows | length }} song{{ 's' if rows | length != 1 else '' }}
+    in their new order. The right-hand column shows how far each has moved.
+    {% if local_count %}
+    {{ local_count }} local file{{ 's' if local_count != 1 else '' }} stay{{ '' if local_count != 1 else 's' }}
+    exactly where {{ 'they are' if local_count != 1 else 'it is' }}; everything else moves around
+    {{ 'them' if local_count != 1 else 'it' }}.
+    {% endif %}
+</p>
+
+<form method="post" action="{{ url_for('playlist_reorder_apply') }}" id="apply-form">
+    <fieldset>
+        <legend>Where should it go?</legend>
+        <p>
+            <label>
+                <input type="radio" name="destination" value="in_place" checked />
+                Reorder "{{ name }}" itself
+            </label>
+            <br /><span class="hint">
+                Takes {{ moves }} move{{ 's' if moves != 1 else '' }}. Every song keeps its date
+                added, and the playlist is snapshotted first so you can roll it back from
+                <a href="{{ url_for('snapshots_page') }}">Snapshots</a>.
+            </span>
+        </p>
+        <p>
+            <label>
+                <input type="radio" name="destination" value="new" />
+                Write it to a new playlist
+            </label>
+            <br /><span class="hint">
+                Leaves "{{ name }}" alone. The new playlist is private and its songs are dated
+                as added now{% if local_count %}; local files are left out{% endif %}.
+            </span>
+        </p>
+        <p id="name-row" style="display: none">
+            <label>
+                Name
+                <input type="text" name="name" value="{{ default_name }}" maxlength="100" size="50" />
+            </label>
+        </p>
+    </fieldset>
+
+    <p>
+        <button class="button" type="submit">Apply</button>
+        {% if can_reroll %}
+        <button class="button secondary" type="submit" formaction="{{ url_for('playlist_reorder_reroll') }}">
+            Shuffle again
+        </button>
+        {% endif %}
+        <a class="button secondary" href="{{ url_for('playlist_reorder_picker') }}">Cancel</a>
+    </p>
+</form>
+
+<ol class="reorder-list">
+    {% for row in rows %}
+    <li>
+        <span class="pos">{{ row.position }}</span>
+        <span>
+            {{ row.track.artists }} – {{ row.track.name }}
+            {% if row.track.album %}<span class="album">{{ row.track.album }}</span>{% endif %}
+        </span>
+        <span class="shift">
+            {% if row.was > row.position %}▲ {{ row.was - row.position }}{% elif row.was < row.position %}▼ {{ row.position - row.was }}{% else %}–{% endif %}
+        </span>
+    </li>
+    {% endfor %}
+</ol>
+
+<script>
+    (function () {
+        const nameRow = document.getElementById("name-row");
+        const radios = document.querySelectorAll("input[name=destination]");
+        function update() {
+            const toNew = document.querySelector("input[name=destination]:checked").value === "new";
+            nameRow.style.display = toNew ? "block" : "none";
+        }
+        radios.forEach((r) => r.addEventListener("change", update));
+        update();
+    })();
+</script>
+{% endif %} {% endblock %}
