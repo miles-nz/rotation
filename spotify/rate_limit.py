@@ -17,6 +17,13 @@ logger = logging.getLogger(__name__)
 _FIRST_WAIT = 5.0
 _MAX_WAIT = 30.0
 _MAX_ATTEMPTS = 6
+# A Retry-After longer than this means Spotify has put the app in a long
+# cool-down; waiting it out inside a job just looks like a hang.
+_MAX_RETRY_AFTER = 300.0
+
+
+class RateLimitedTooLong(Exception):
+    """Spotify asked for a wait too long to sit through (see _MAX_RETRY_AFTER)."""
 
 _lock = threading.Lock()
 _blocked_until = 0.0
@@ -41,6 +48,13 @@ def _start_cooldown(seconds: float) -> None:
         _blocked_until = max(_blocked_until, time.monotonic() + seconds)
 
 
+def _retry_after(exc: SpotifyException) -> float | None:
+    try:
+        return float((exc.headers or {}).get("Retry-After"))
+    except (TypeError, ValueError):
+        return None
+
+
 def call_with_retry(fn, description: str, cancel_check: CancelCheck | None = None):
     """Calls a zero-arg Spotify API function, waiting and retrying when
     Spotify answers 429 (up to _MAX_ATTEMPTS calls, then the last error is
@@ -53,8 +67,15 @@ def call_with_retry(fn, description: str, cancel_check: CancelCheck | None = Non
         except SpotifyException as exc:
             if exc.http_status != 429 or attempt == _MAX_ATTEMPTS:
                 raise
-            logger.warning("%s: rate limited by Spotify, pausing %.0fs (attempt %d)", description, wait, attempt)
-            _start_cooldown(wait)
+            retry_after = _retry_after(exc)
+            if retry_after is not None and retry_after > _MAX_RETRY_AFTER:
+                raise RateLimitedTooLong(
+                    f"Spotify has rate-limited this app and asked for a {retry_after / 60:.0f} minute wait. "
+                    "Try again later; what was looked up so far is saved."
+                ) from exc
+            pause = max(wait, retry_after or 0)
+            logger.warning("%s: rate limited by Spotify, pausing %.0fs (attempt %d)", description, pause, attempt)
+            _start_cooldown(pause)
             wait = min(wait * 2, _MAX_WAIT)
 
 

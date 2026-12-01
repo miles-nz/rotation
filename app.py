@@ -2298,7 +2298,7 @@ def scrobble_fixes_scan():
         return redirect(url_for("login"))
 
     def target(cancel_check):
-        return scrobble_fixes_module.scan(get_authenticated_client(), cancel_check)
+        return scrobble_fixes_module.scan(get_authenticated_client(long_running=True), cancel_check)
 
     _fixes_job.start(target)
     return render_template(

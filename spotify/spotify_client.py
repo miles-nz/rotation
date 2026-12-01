@@ -69,7 +69,21 @@ def get_cli_spotify_client() -> Spotify:
     return Spotify(auth_manager=make_oauth(open_browser=True))
 
 
-def get_authenticated_client() -> Spotify | None:
+def _without_retry_after(sp: Spotify) -> Spotify:
+    """spotipy's HTTP layer retries a 429 itself, sleeping for its Retry-After
+    header with no upper limit (so a long Spotify cool-down freezes a job
+    silently for hours) and then raising without the header. Stop that so the
+    429 surfaces as a SpotifyException with its headers and
+    spotify.rate_limit decides how long to wait."""
+    for adapter in sp._session.adapters.values():
+        retries = getattr(adapter, "max_retries", None)
+        if retries is not None and hasattr(retries, "respect_retry_after_header"):
+            retries.respect_retry_after_header = False
+            retries.status_forcelist = tuple(c for c in (retries.status_forcelist or ()) if c != 429)
+    return sp
+
+
+def get_authenticated_client(long_running: bool = False) -> Spotify | None:
     """For use inside the Flask app. Returns a client only if a valid
     (possibly refreshed) cached token covering all of SCOPES is available;
     otherwise None, so the caller can redirect the user to log in. Using
@@ -81,4 +95,8 @@ def get_authenticated_client() -> Spotify | None:
     token_info = oauth.validate_token(oauth.cache_handler.get_cached_token())
     if not token_info:
         return None
-    return Spotify(auth=token_info["access_token"])
+    if long_running:
+        # Refreshes the token itself when it expires mid-job (a plain access
+        # token lasts only an hour, shorter than a big scan).
+        return _without_retry_after(Spotify(auth_manager=oauth))
+    return _without_retry_after(Spotify(auth=token_info["access_token"]))

@@ -339,7 +339,7 @@ def _find_fixes(sp: Spotify, rows: list[dict], cancel_check: CancelCheck | None)
             check_cancelled(cancel_check)
             try:
                 _check_artist(sp, caches, artist, entry["releases"], played[_artist_key(artist)], found, cancel_check)
-            except OperationCancelled:
+            except (OperationCancelled, spotify_rate_limit.RateLimitedTooLong):
                 raise
             except Exception:
                 logger.warning("scrobble fixes: checking %r failed, skipping them", artist, exc_info=True)
