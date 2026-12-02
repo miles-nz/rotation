@@ -83,7 +83,8 @@ details.fix-group > summary { cursor: pointer; font-weight: 600; }
 
 <div class="scan-row">
     <a class="button" href="{{ url_for('scrobble_fixes_scan') }}">Scan for songs to fix</a>
-    <span class="hint">Only adds songs that aren’t already below.</span>
+    <a class="button secondary" href="{{ url_for('scrobble_fixes_scan', cached=1) }}">Use saved lookups only</a>
+    <span class="hint">Only adds songs that aren’t already below. “Saved lookups only” makes no Spotify requests, so it works while Spotify is limiting the app, but skips artists a full scan hasn’t looked up yet.</span>
 </div>
 
 <h2>To fix ({{ fixes.to_fix | length }})</h2>

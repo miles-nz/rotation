@@ -312,10 +312,33 @@ def _album_candidates(
     return candidates
 
 
-def _find_fixes(sp: Spotify, rows: list[dict], cancel_check: CancelCheck | None) -> list[dict]:
+class _NotCached(Exception):
+    """A Spotify lookup the cache-only scan doesn't have saved."""
+
+
+class _CacheOnlySpotify:
+    """Stands in for a Spotify client in a cache-only scan: any call means
+    the answer isn't saved, so that artist is skipped."""
+
+    def __getattr__(self, name: str):
+        def call(*args, **kwargs):
+            raise _NotCached(name)
+
+        return call
+
+
+def _find_fixes(
+    sp: Spotify,
+    rows: list[dict],
+    cancel_check: CancelCheck | None,
+    stats: dict,
+    cache_only: bool = False,
+) -> None:
     """Songs scrobbled from a single/EP release that are on a full album of
-    the artist's that's been mostly played. `rows` is
-    scrobble_history.release_plays()."""
+    the artist's that's been mostly played, added to the list as they're
+    found (so a scan that stops partway keeps what it found). `rows` is
+    scrobble_history.release_plays(). Fills stats with found / added /
+    skipped (artists with no saved Spotify lookup, in a cache-only scan)."""
     played: dict[str, set[str]] = {}
     artists: dict[str, dict] = {}
     for row in rows:
@@ -339,21 +362,40 @@ def _find_fixes(sp: Spotify, rows: list[dict], cancel_check: CancelCheck | None)
 
     caches = find_more._Caches()
     found: dict[tuple[str, str], dict] = {}
+    saved: set[tuple[str, str]] = set()
+    stats.update(found=0, added=0, skipped=0)
+
+    def flush() -> None:
+        new = [item for key, item in found.items() if key not in saved]
+        saved.update(found)
+        stats["added"] += add_items(new)
+        stats["found"] = len(found)
+
     try:
         for index, (artist, entry) in enumerate(candidates, 1):
             check_cancelled(cancel_check)
+            before = set(found)
             try:
                 _check_artist(sp, caches, artist, entry["releases"], played[_artist_key(artist)], found, cancel_check)
-            except (OperationCancelled, spotify_rate_limit.RateLimitedTooLong):
-                raise
-            except Exception:
-                logger.warning("scrobble fixes: checking %r failed, skipping them", artist, exc_info=True)
+            except BaseException as exc:
+                # An artist is all-or-nothing: drop what a failed check half-found.
+                for key in set(found) - before:
+                    del found[key]
+                if isinstance(exc, _NotCached):
+                    stats["skipped"] += 1
+                elif isinstance(exc, Exception) and not isinstance(exc, (OperationCancelled, spotify_rate_limit.RateLimitedTooLong)):
+                    logger.warning("scrobble fixes: checking %r failed, skipping them", artist, exc_info=True)
+                else:
+                    raise
             if index % 25 == 0:
                 logger.info("scrobble fixes: checked %d of %d artists, %d song(s) found so far", index, len(candidates), len(found))
-                _save_caches(caches)
+                if not cache_only:
+                    _save_caches(caches)
+                flush()
     finally:
-        _save_caches(caches)
-    return list(found.values())
+        if not cache_only:
+            _save_caches(caches)
+        flush()
 
 
 def _save_caches(caches: find_more._Caches) -> None:
@@ -405,18 +447,27 @@ def _check_artist(
 # --- Jobs -------------------------------------------------------------------
 
 
-def scan(sp: Spotify, cancel_check: CancelCheck | None = None) -> dict:
+def scan(sp: Spotify | None, cancel_check: CancelCheck | None = None, cache_only: bool = False) -> dict:
     """Syncs the scrobble history, finds songs filed under a single or EP
     that are on a mostly-played full album, and adds the new ones to the
-    list. Returns {"found": songs matching, "added": the ones not already on
-    the list}."""
-    sp = spotify_rate_limit.throttled(sp, cancel_check, min_interval=SPOTIFY_CALL_INTERVAL)
+    list. With cache_only it makes no Spotify calls: it only uses lookups
+    saved by earlier scans (and skips artists that have none), so it works
+    while Spotify is rate-limiting the app. Returns {"found": songs matching,
+    "added": the ones not already on the list, "skipped": artists with no
+    saved lookup (cache-only)}."""
+    if cache_only:
+        sp = _CacheOnlySpotify()  # type: ignore[assignment]
+    else:
+        sp = spotify_rate_limit.throttled(sp, cancel_check, min_interval=SPOTIFY_CALL_INTERVAL)
     scrobble_history.sync(cancel_check)
     check_cancelled(cancel_check)
-    items = _find_fixes(sp, scrobble_history.release_plays(), cancel_check)
-    added = add_items(items)
-    logger.info("scrobble fixes: found %d song(s), %d new", len(items), added)
-    return {"found": len(items), "added": added}
+    stats: dict = {}
+    _find_fixes(sp, scrobble_history.release_plays(), cancel_check, stats, cache_only)
+    logger.info(
+        "scrobble fixes: found %d song(s), %d new, %d artist(s) without a saved lookup",
+        stats["found"], stats["added"], stats["skipped"],
+    )
+    return {"found": stats["found"], "added": stats["added"], "skipped": stats["skipped"]}
 
 
 def verify(key: str, cancel_check: CancelCheck | None = None) -> dict:

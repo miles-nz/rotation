@@ -2304,12 +2304,14 @@ def scrobble_fixes_scan():
     if not _credentials_configured() or not _lastfm_configured():
         return redirect(url_for("scrobble_fixes_page"))
 
-    sp = get_authenticated_client()
-    if sp is None:
+    # "Saved lookups only" makes no Spotify calls, so it needs no Spotify login.
+    cache_only = request.args.get("cached") == "1"
+    if not cache_only and get_authenticated_client() is None:
         return redirect(url_for("login"))
 
     def target(cancel_check):
-        return scrobble_fixes_module.scan(get_authenticated_client(long_running=True, cancel_check=cancel_check), cancel_check)
+        sp = None if cache_only else get_authenticated_client(long_running=True, cancel_check=cancel_check)
+        return scrobble_fixes_module.scan(sp, cancel_check, cache_only=cache_only)
 
     _fixes_job.start(target)
     return render_template(
@@ -2319,7 +2321,11 @@ def scrobble_fixes_scan():
         result_url=url_for("scrobble_fixes_job_result"),
         back_url=url_for("scrobble_fixes_page"),
         heading="Looking for scrobbles to fix…",
-        description="Syncing your scrobbles, then checking Spotify for singles that are on an album you've mostly played. Lookups are spaced out to stay under Spotify's rate limit, so the first run can take an hour or more; later runs reuse what it already looked up, and it's safe to cancel.",
+        description=(
+            "Syncing your scrobbles, then checking the Spotify lookups already saved by earlier scans. This makes no new Spotify requests."
+            if cache_only
+            else "Syncing your scrobbles, then checking Spotify for singles that are on an album you've mostly played. Lookups are spaced out to stay under Spotify's rate limit, so the first run can take an hour or more; found songs are saved as it goes, later runs reuse what it already looked up, and it's safe to cancel."
+        ),
     )
 
 
@@ -2363,9 +2369,12 @@ def scrobble_fixes_job_result():
         if "message" in result:
             flash(result["message"])
         else:
+            note = ""
+            if result.get("skipped"):
+                note = f" {result['skipped']} artists have no saved Spotify lookup yet; a full scan will check them."
             flash(
                 f"Found {result['found']} song{'s' if result['found'] != 1 else ''} to fix"
-                f" ({result['added']} new)."
+                f" ({result['added']} new)." + note
             )
     return redirect(url_for("scrobble_fixes_page"))
 
