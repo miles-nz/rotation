@@ -230,6 +230,20 @@ def view_item(key: str) -> dict | None:
     return _enrich(item, by_album)
 
 
+def _sort_to_fix(items: list[dict]) -> list[dict]:
+    """Artists ordered by their most-played song, each artist's songs kept
+    together right after it (most played first). The page's script applies
+    the same order when a song moves back onto the list."""
+    top: dict[str, int] = {}
+    for item in items:
+        artist = item["artist"].lower()
+        top[artist] = max(top.get(artist, 0), item["total_single_plays"])
+    return sorted(
+        items,
+        key=lambda i: (-top[i["artist"].lower()], i["artist"].lower(), -i["total_single_plays"], i["name"].lower()),
+    )
+
+
 def view() -> dict[str, list[dict]]:
     """The list as {"to_fix": [...], "fixed": [...], "dismissed": [...]}, each
     song with its live scrobble counts from the local history:
@@ -245,7 +259,7 @@ def view() -> dict[str, list[dict]]:
     grouped: dict[str, list[dict]] = {TO_FIX: [], FIXED: [], DISMISSED: []}
     for item in stored:
         grouped[item["state"]].append(_enrich(item, plays.get((item["artist"], item["name"]), {})))
-    grouped[TO_FIX].sort(key=lambda i: (-i["total_single_plays"], i["artist"].lower(), i["name"].lower()))
+    grouped[TO_FIX] = _sort_to_fix(grouped[TO_FIX])
     grouped[FIXED].sort(key=lambda i: i["updated"], reverse=True)
     grouped[DISMISSED].sort(key=lambda i: (i["artist"].lower(), i["name"].lower()))
     return grouped

@@ -121,19 +121,33 @@ details.fix-group > summary { cursor: pointer; font-weight: 600; }
         toastTimer = setTimeout(() => { toast.hidden = true; }, 4000);
     }
 
+    // To fix is ordered like the server orders it: artists by their
+    // most-played song, each artist's songs together, most played first.
+    function sortToFix(list) {
+        const rows = [...list.children];
+        const top = {};
+        for (const r of rows) top[r.dataset.artist] = Math.max(top[r.dataset.artist] || 0, Number(r.dataset.plays));
+        const cmp = (a, b) =>
+            top[b.dataset.artist] - top[a.dataset.artist]
+            || (a.dataset.artist < b.dataset.artist ? -1 : a.dataset.artist > b.dataset.artist ? 1 : 0)
+            || Number(b.dataset.plays) - Number(a.dataset.plays)
+            || (a.dataset.song < b.dataset.song ? -1 : a.dataset.song > b.dataset.song ? 1 : 0);
+        rows.sort(cmp).forEach((row, i) => {
+            if (list.children[i] !== row) list.insertBefore(row, list.children[i]);
+        });
+    }
+
     function insertRow(list, row, state) {
-        // Keep each list in its server order: to fix by plays (most first),
-        // left-on-single alphabetically, fixed newest first.
-        let before = null;
+        // Fixed is newest first, left-on-single alphabetical, to fix as above.
         if (state === "to_fix") {
-            const plays = Number(row.dataset.plays);
-            before = [...list.children].find((r) => Number(r.dataset.plays) < plays) || null;
+            list.appendChild(row);
+            sortToFix(list);
         } else if (state === "dismissed") {
-            before = [...list.children].find((r) => r.dataset.sort > row.dataset.sort) || null;
+            const before = [...list.children].find((r) => r.dataset.sort > row.dataset.sort) || null;
+            list.insertBefore(row, before);
         } else {
-            before = list.firstElementChild;
+            list.insertBefore(row, list.firstElementChild);
         }
-        list.insertBefore(row, before);
     }
 
     function applyCounts(counts) {
