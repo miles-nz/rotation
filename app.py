@@ -2308,7 +2308,7 @@ def scrobble_fixes_scan():
         result_url=url_for("scrobble_fixes_job_result"),
         back_url=url_for("scrobble_fixes_page"),
         heading="Looking for scrobbles to fix…",
-        description="Syncing your scrobbles, then checking Spotify for singles that are on an album you've mostly played. The first run can take a long time; later runs reuse what it already looked up, and it's safe to cancel.",
+        description="Syncing your scrobbles, then checking Spotify for singles that are on an album you've mostly played. Lookups are spaced out to stay under Spotify's rate limit, so the first run can take an hour or more; later runs reuse what it already looked up, and it's safe to cancel.",
     )
 
 

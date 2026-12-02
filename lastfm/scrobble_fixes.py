@@ -39,6 +39,11 @@ DISMISSED = "dismissed"
 # been played first.
 COVERAGE_THRESHOLD = 0.75
 
+# Seconds between Spotify calls. A first scan makes thousands of them (several
+# per artist) and bursting through them got the app locked out of Spotify for
+# about a day, so they're spaced out: roughly 100 a minute.
+SPOTIFY_CALL_INTERVAL = 0.6
+
 # Spotify files EPs under "single" too, so a release can have several songs;
 # one that's had more songs than this scrobbled from it is an album that
 # happens to be called like a single, not worth looking up.
@@ -405,7 +410,7 @@ def scan(sp: Spotify, cancel_check: CancelCheck | None = None) -> dict:
     that are on a mostly-played full album, and adds the new ones to the
     list. Returns {"found": songs matching, "added": the ones not already on
     the list}."""
-    sp = spotify_rate_limit.throttled(sp, cancel_check)
+    sp = spotify_rate_limit.throttled(sp, cancel_check, min_interval=SPOTIFY_CALL_INTERVAL)
     scrobble_history.sync(cancel_check)
     check_cancelled(cancel_check)
     items = _find_fixes(sp, scrobble_history.release_plays(), cancel_check)

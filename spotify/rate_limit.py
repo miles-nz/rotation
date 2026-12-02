@@ -79,25 +79,56 @@ def call_with_retry(fn, description: str, cancel_check: CancelCheck | None = Non
             wait = min(wait * 2, _MAX_WAIT)
 
 
+class _Pacer:
+    """Spaces calls at least `interval` seconds apart across all threads, so
+    a long run of lookups stays under Spotify's rate limit instead of
+    bursting into it. Cache hits never reach it, only real API calls."""
+
+    def __init__(self, interval: float, cancel_check: CancelCheck | None):
+        self._interval = interval
+        self._cancel_check = cancel_check
+        self._lock = threading.Lock()
+        self._next_slot = 0.0
+
+    def wait(self) -> None:
+        with self._lock:
+            now = time.monotonic()
+            slot = max(now, self._next_slot)
+            self._next_slot = slot + self._interval
+        while True:
+            remaining = slot - time.monotonic()
+            if remaining <= 0:
+                return
+            check_cancelled(self._cancel_check)
+            time.sleep(min(remaining, 0.5))
+
+
 class _ThrottledSpotify:
     """Stands in for a Spotify client, sending each call through
     call_with_retry. Only methods are wrapped; anything else is passed on."""
 
-    def __init__(self, sp: Spotify, cancel_check: CancelCheck | None):
+    def __init__(self, sp: Spotify, cancel_check: CancelCheck | None, min_interval: float = 0.0):
         self._sp = sp
         self._cancel_check = cancel_check
+        self._pacer = _Pacer(min_interval, cancel_check) if min_interval > 0 else None
 
     def __getattr__(self, name: str):
         attr = getattr(self._sp, name)
         if not callable(attr):
             return attr
 
+        def paced_call(*args, **kwargs):
+            if self._pacer:
+                self._pacer.wait()
+            return attr(*args, **kwargs)
+
         def call(*args, **kwargs):
-            return call_with_retry(lambda: attr(*args, **kwargs), f"spotify {name}", self._cancel_check)
+            return call_with_retry(lambda: paced_call(*args, **kwargs), f"spotify {name}", self._cancel_check)
 
         return call
 
 
-def throttled(sp: Spotify, cancel_check: CancelCheck | None = None) -> Spotify:
-    """sp, but a 429 makes its calls wait and retry rather than raise."""
-    return _ThrottledSpotify(sp, cancel_check)  # type: ignore[return-value]
+def throttled(sp: Spotify, cancel_check: CancelCheck | None = None, min_interval: float = 0.0) -> Spotify:
+    """sp, but a 429 makes its calls wait and retry rather than raise. With
+    min_interval, calls are also spaced at least that many seconds apart."""
+    return _ThrottledSpotify(sp, cancel_check, min_interval)  # type: ignore[return-value]
