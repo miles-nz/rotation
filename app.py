@@ -45,6 +45,7 @@ import lastfm.lastfm_client as lastfm_client_module
 import lastfm.most_played as most_played_module
 import lastfm.old_songs as old_songs_module
 import lastfm.scrobble_fixes as scrobble_fixes_module
+import spotify.rate_limit as spotify_rate_limit
 import visuals.artist_river as artist_river_module
 import visuals.listening_shape as listening_shape_module
 
@@ -624,7 +625,7 @@ def _run_playlist_reorder_apply(result: dict, destination: str, new_name: str):
 
 def _run_album_swap_scan(album_id: str, playlist_ids: list[str]):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = spotify_rate_limit.throttled(get_authenticated_client(), cancel_check)
         return playlist_swap_module.find_swaps(
             sp, [album_id], playlist_ids, cancel_check=cancel_check
         )
@@ -634,7 +635,7 @@ def _run_album_swap_scan(album_id: str, playlist_ids: list[str]):
 
 def _run_album_switch_detect(window: str, playlist_ids: list[str]):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = spotify_rate_limit.throttled(get_authenticated_client(), cancel_check)
         detected = album_switches_module.find_switched_albums(sp, window, cancel_check=cancel_check)
         if detected:
             result = playlist_swap_module.find_swaps(
