@@ -17,7 +17,7 @@ import core.snapshot_scheduler as snapshot_scheduler
 from core.paths import DATA_DIR
 import core.settings_store as settings_store
 import core.tool_defaults as tool_defaults
-from spotify.spotify_client import make_oauth, get_authenticated_client, save_token
+from spotify.spotify_client import make_oauth, get_authenticated_client, client_for_token, save_token
 from core.sync import apply_diff, get_target_diff
 import playlists.cascade as cascade_module
 import playlists.diff_snoozes as diff_snoozes_module
@@ -298,6 +298,16 @@ def _credentials_configured() -> bool:
 _PUBLIC_ENDPOINTS = {"login", "callback", "logout", "static"}
 
 
+@app.errorhandler(spotify_rate_limit.RateLimitedTooLong)
+def _spotify_rate_limited(exc):
+    """A page load hit a Spotify rate limit too long to wait out (jobs show
+    the same message on their progress page instead)."""
+    message = str(exc)
+    if request.method != "GET" or request.path.startswith("/api/"):
+        return jsonify({"error": message}), 429
+    return render_template("spotify_rate_limited.html", message=message), 429
+
+
 @app.before_request
 def _require_owner_session():
     if request.endpoint in _PUBLIC_ENDPOINTS or not _credentials_configured():
@@ -331,7 +341,7 @@ def _track_labels(sp: Spotify, uris: set[str]) -> list[str]:
 
 def _run_sync_diff(playlist_id_1: str, playlist_id_2: str):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         return get_target_diff(sp, playlist_id_1, playlist_id_2, cancel_check=cancel_check)
 
     return target
@@ -339,7 +349,7 @@ def _run_sync_diff(playlist_id_1: str, playlist_id_2: str):
 
 def _run_duplicate_scan(playlist_ids: list[str]):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         return duplicates_module.find_duplicates(sp, playlist_ids, cancel_check=cancel_check)
 
     return target
@@ -351,7 +361,7 @@ def _run_playlist_filter_scan(
     destination: dict,
 ):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         matches = playlist_filter_module.find_matches(
             sp, playlist_ids, criteria, cancel_check=cancel_check
         )
@@ -389,7 +399,7 @@ def _run_playlist_cleanup_scan(
     playlist_id: str, field: str, operator: str, value: str, value2: str | None
 ):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         playlist = playlist_cache_module.get_playlist(sp, playlist_id, cancel_check)
         playlist_filter_module.attach_genres(
             sp, playlist["tracks"], [{"field": field}], cancel_check
@@ -408,7 +418,7 @@ def _run_playlist_cleanup_scan(
 
 def _run_playlist_diff_scan(source_ids: list[str], target_ids: list[str]):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         return playlist_diff_module.find_missing(
             sp, source_ids, target_ids, cancel_check=cancel_check
         )
@@ -422,7 +432,7 @@ def _run_playlist_search_scan(
     exclude_playlist_ids: list[str],
 ):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         results = playlist_search_module.search(
             sp,
             include_playlist_ids,
@@ -437,7 +447,7 @@ def _run_playlist_search_scan(
 
 def _run_most_played_scan(entity_type: str, period: str, count: int, criteria: list[dict]):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         result = most_played_module.find_most_played(
             sp, entity_type, period, count, criteria, cancel_check=cancel_check
         )
@@ -448,7 +458,7 @@ def _run_most_played_scan(entity_type: str, period: str, count: int, criteria: l
 
 def _run_forgotten_favourites_scan(min_plays: int, months: int):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         result = forgotten_favourites_module.find_forgotten_favourites(
             sp, min_plays, months, cancel_check=cancel_check
         )
@@ -471,7 +481,7 @@ def _run_find_more_scan(
     playlist_ids: list[str], mode: str, years: int | None, max_listeners: int | None, include_known: bool
 ):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         heard = _find_more_heard_playlists(sp)
         result = find_more_module.find_more_like_this(
             sp,
@@ -491,7 +501,7 @@ def _run_find_more_scan(
 
 def _run_old_songs_scan(year: int, count: int, min_plays: int | None, discovered_only: bool):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         result = old_songs_module.find_old_songs(
             sp, year, count, min_plays, discovered_only, cancel_check=cancel_check
         )
@@ -508,7 +518,7 @@ def _run_old_songs_scan(year: int, count: int, min_plays: int | None, discovered
 
 def _run_ranking_check_scan(tier_ids: list[str], year_id: str, period: str, only_added: bool):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         result = ranking_check_module.find_inconsistencies(
             sp,
             [{"id": tier_id} for tier_id in tier_ids],
@@ -526,7 +536,7 @@ def _run_ranking_check_scan(tier_ids: list[str], year_id: str, period: str, only
 
 def _run_playlist_overlap(main_id: str, colour_ids: list[str]):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         return playlist_overlap_module.build(sp, main_id, colour_ids, cancel_check=cancel_check)
 
     return target
@@ -534,7 +544,7 @@ def _run_playlist_overlap(main_id: str, colour_ids: list[str]):
 
 def _run_listening_shape(from_ts: int, to_ts: int, settings: dict):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         result = listening_shape_module.build(sp, from_ts, to_ts, cancel_check=cancel_check)
         return {"view": "shape", "from_ts": from_ts, "to_ts": to_ts, "settings": settings, **result}
 
@@ -543,7 +553,7 @@ def _run_listening_shape(from_ts: int, to_ts: int, settings: dict):
 
 def _run_colour_month(from_ts: int, to_ts: int, settings: dict):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         # The same plays-with-album-colours Listening Shape draws - the
         # month's tiles are worked out in the browser.
         result = listening_shape_module.build(sp, from_ts, to_ts, cancel_check=cancel_check)
@@ -554,7 +564,7 @@ def _run_colour_month(from_ts: int, to_ts: int, settings: dict):
 
 def _run_artist_river(from_ts: int, to_ts: int, settings: dict):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         result = artist_river_module.build(sp, from_ts, to_ts, cancel_check=cancel_check)
         return {"view": "river", "from_ts": from_ts, "to_ts": to_ts, "settings": settings, **result}
 
@@ -563,7 +573,7 @@ def _run_artist_river(from_ts: int, to_ts: int, settings: dict):
 
 def _run_playlist_prepend_scan(source_id: str, destination_id: str):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         return playlist_prepend_module.find_prependable(
             sp, source_id, destination_id, cancel_check=cancel_check
         )
@@ -575,7 +585,7 @@ def _run_playlist_reorder_scan(
     playlist_id: str, mode: str, sort_keys: list[tuple[str, str]], algorithm: str | None
 ):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         playlist = playlist_reorder_module.read_playlist(
             sp, playlist_id, sort_keys if mode == "sort" else None, cancel_check=cancel_check
         )
@@ -606,7 +616,7 @@ def _set_reorder_proposal(result: dict, seed: int) -> None:
 
 def _run_playlist_reorder_apply(result: dict, destination: str, new_name: str):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         if destination == "in_place":
             done = playlist_reorder_module.reorder_in_place(
                 sp, result["playlist_id"], result["uris"], result["proposal"], cancel_check
@@ -625,7 +635,7 @@ def _run_playlist_reorder_apply(result: dict, destination: str, new_name: str):
 
 def _run_album_swap_scan(album_id: str, playlist_ids: list[str]):
     def target(cancel_check):
-        sp = spotify_rate_limit.throttled(get_authenticated_client(), cancel_check)
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         return playlist_swap_module.find_swaps(
             sp, [album_id], playlist_ids, cancel_check=cancel_check
         )
@@ -635,7 +645,7 @@ def _run_album_swap_scan(album_id: str, playlist_ids: list[str]):
 
 def _run_album_switch_detect(window: str, playlist_ids: list[str]):
     def target(cancel_check):
-        sp = spotify_rate_limit.throttled(get_authenticated_client(), cancel_check)
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         detected = album_switches_module.find_switched_albums(sp, window, cancel_check=cancel_check)
         if detected:
             result = playlist_swap_module.find_swaps(
@@ -667,7 +677,7 @@ def _run_album_switch_detect(window: str, playlist_ids: list[str]):
 
 def _run_cascade_prefetch(run: cascade_module.CascadeRun):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         run.prefetch(sp, cancel_check)
 
     return target
@@ -883,7 +893,7 @@ def callback():
     access_token = make_oauth(open_browser=False, cache_handler=cache).get_access_token(
         code, as_dict=False, check_cache=False
     )
-    user_id = Spotify(auth=access_token).current_user()["id"]
+    user_id = client_for_token(access_token).current_user()["id"]
 
     if not SPOTIFY_OWNER_ID:
         return render_template(
@@ -1568,7 +1578,7 @@ def removal_history_restore(entry_id: str):
 
 def _run_take_snapshots():
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         return {"kind": "run", **snapshots_module.take_snapshots(sp, cancel_check)}
 
     return target
@@ -1576,7 +1586,7 @@ def _run_take_snapshots():
 
 def _run_snapshot_compare(playlist_id: str, snapshot_id: str):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         return {"kind": "compare", **snapshots_module.compare(sp, playlist_id, snapshot_id, cancel_check)}
 
     return target
@@ -1584,7 +1594,7 @@ def _run_snapshot_compare(playlist_id: str, snapshot_id: str):
 
 def _run_snapshot_restore(playlist_id: str, snapshot_id: str, indices: set[int]):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         return {"kind": "restore", **snapshots_module.restore(sp, playlist_id, snapshot_id, indices)}
 
     return target
@@ -1592,7 +1602,7 @@ def _run_snapshot_restore(playlist_id: str, snapshot_id: str, indices: set[int])
 
 def _run_snapshot_rollback(playlist_id: str, snapshot_id: str, signature: str):
     def target(cancel_check):
-        sp = get_authenticated_client()
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         return {"kind": "rollback", **snapshots_module.rollback(sp, playlist_id, snapshot_id, signature)}
 
     return target
@@ -2299,7 +2309,7 @@ def scrobble_fixes_scan():
         return redirect(url_for("login"))
 
     def target(cancel_check):
-        return scrobble_fixes_module.scan(get_authenticated_client(long_running=True), cancel_check)
+        return scrobble_fixes_module.scan(get_authenticated_client(long_running=True, cancel_check=cancel_check), cancel_check)
 
     _fixes_job.start(target)
     return render_template(

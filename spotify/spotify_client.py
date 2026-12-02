@@ -7,7 +7,9 @@ from spotipy import Spotify
 from spotipy.cache_handler import CacheFileHandler, CacheHandler
 from spotipy.oauth2 import SpotifyOAuth
 
+from core.cancellation import CancelCheck
 from core.paths import DATA_DIR
+from spotify.rate_limit import INTERACTIVE_MAX_WAIT, throttled
 
 load_dotenv()
 
@@ -83,7 +85,13 @@ def _without_retry_after(sp: Spotify) -> Spotify:
     return sp
 
 
-def get_authenticated_client(long_running: bool = False) -> Spotify | None:
+def client_for_token(access_token: str) -> Spotify:
+    """A client for a bare access token (e.g. one just exchanged at login),
+    with the app's rate-limit handling."""
+    return throttled(_without_retry_after(Spotify(auth=access_token)), None, max_wait=INTERACTIVE_MAX_WAIT)
+
+
+def get_authenticated_client(long_running: bool = False, cancel_check: CancelCheck | None = None) -> Spotify | None:
     """For use inside the Flask app. Returns a client only if a valid
     (possibly refreshed) cached token covering all of SCOPES is available;
     otherwise None, so the caller can redirect the user to log in. Using
@@ -96,7 +104,13 @@ def get_authenticated_client(long_running: bool = False) -> Spotify | None:
     if not token_info:
         return None
     if long_running:
-        # Refreshes the token itself when it expires mid-job (a plain access
-        # token lasts only an hour, shorter than a big scan).
-        return _without_retry_after(Spotify(auth_manager=oauth))
-    return _without_retry_after(Spotify(auth=token_info["access_token"]))
+        # For background jobs and schedulers: refreshes the token itself when
+        # it expires mid-job (a plain access token lasts only an hour,
+        # shorter than a big scan), and waits out a Spotify rate limit of a
+        # few minutes (cancellable via cancel_check) instead of failing.
+        return throttled(_without_retry_after(Spotify(auth_manager=oauth)), cancel_check)
+    # For page loads: a short rate limit is waited out, a longer one raises
+    # RateLimitedTooLong, which the app shows as a message.
+    return throttled(
+        _without_retry_after(Spotify(auth=token_info["access_token"])), cancel_check, max_wait=INTERACTIVE_MAX_WAIT
+    )

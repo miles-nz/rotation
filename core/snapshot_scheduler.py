@@ -69,7 +69,7 @@ def _maybe_run() -> None:
     if (read_last_run() or {}).get("date") == today:
         return
 
-    sp = get_authenticated_client()
+    sp = get_authenticated_client(long_running=True)
     if sp is None:
         # Not marked as ran, so it picks up as soon as you log in again -
         # but only say so once a day rather than every check.

@@ -386,7 +386,7 @@ def run_daily_scan(default_steps_fn: Callable[[Spotify], list[dict] | None]) -> 
     """default_steps_fn is app._default_cascade_steps, injected here to
     avoid a circular import. Scan-only - never calls apply_step/apply_current,
     so this can never change a real playlist on its own."""
-    sp = get_authenticated_client()
+    sp = get_authenticated_client(long_running=True)
     if sp is None:
         logger.warning("cascade auto-scan: no authenticated client, skipping")
         _notify_reauth_needed()
