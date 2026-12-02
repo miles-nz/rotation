@@ -122,7 +122,8 @@ details.fix-group > summary { cursor: pointer; font-weight: 600; }
     }
 
     // To fix is ordered like the server orders it: artists by their
-    // most-played song, each artist's songs together, most played first.
+    // most-played song, each artist's songs together by destination album
+    // (A-Z), most played first within an album.
     function sortToFix(list) {
         const rows = [...list.children];
         const top = {};
@@ -130,6 +131,7 @@ details.fix-group > summary { cursor: pointer; font-weight: 600; }
         const cmp = (a, b) =>
             top[b.dataset.artist] - top[a.dataset.artist]
             || (a.dataset.artist < b.dataset.artist ? -1 : a.dataset.artist > b.dataset.artist ? 1 : 0)
+            || (a.dataset.album < b.dataset.album ? -1 : a.dataset.album > b.dataset.album ? 1 : 0)
             || Number(b.dataset.plays) - Number(a.dataset.plays)
             || (a.dataset.song < b.dataset.song ? -1 : a.dataset.song > b.dataset.song ? 1 : 0);
         rows.sort(cmp).forEach((row, i) => {

@@ -31,7 +31,7 @@
 {%- endmacro %}
 
 {% macro fix_row(item) -%}
-<div class="fix-row" data-key="{{ item.key }}" data-plays="{{ item.total_single_plays }}" data-sort="{{ (item.artist ~ ' ' ~ item.name) | lower }}" data-artist="{{ item.artist | lower }}" data-song="{{ item.name | lower }}">
+<div class="fix-row" data-key="{{ item.key }}" data-plays="{{ item.total_single_plays }}" data-sort="{{ (item.artist ~ ' ' ~ item.name) | lower }}" data-artist="{{ item.artist | lower }}" data-album="{{ item.to_album.name | lower }}" data-song="{{ item.name | lower }}">
     {{ art(item) }}
     <div class="fix-details">
         <div><span class="fix-song">{{ item.name }}</span> <span class="fix-artist">· {{ item.artist }}</span></div>

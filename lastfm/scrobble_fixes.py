@@ -232,15 +232,22 @@ def view_item(key: str) -> dict | None:
 
 def _sort_to_fix(items: list[dict]) -> list[dict]:
     """Artists ordered by their most-played song, each artist's songs kept
-    together right after it (most played first). The page's script applies
-    the same order when a song moves back onto the list."""
+    together right after it, grouped by the album they should be on (A-Z) and
+    most played first within an album. The page's script applies the same
+    order when a song moves back onto the list."""
     top: dict[str, int] = {}
     for item in items:
         artist = item["artist"].lower()
         top[artist] = max(top.get(artist, 0), item["total_single_plays"])
     return sorted(
         items,
-        key=lambda i: (-top[i["artist"].lower()], i["artist"].lower(), -i["total_single_plays"], i["name"].lower()),
+        key=lambda i: (
+            -top[i["artist"].lower()],
+            i["artist"].lower(),
+            i["to_album"]["name"].lower(),
+            -i["total_single_plays"],
+            i["name"].lower(),
+        ),
     )
 
 
