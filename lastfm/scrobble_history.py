@@ -308,13 +308,17 @@ def track_scrobble_times() -> list[dict]:
     return list(tracks.values())
 
 
-def release_plays() -> list[dict]:
+def release_plays(artist: str | None = None, track: str | None = None) -> list[dict]:
     """Plays of every track under every release it was scrobbled from, as
     [{"artist", "name", "album", "plays", "first", "last"}, ...] - names
     exactly as stored ("album" is "" for scrobbles with no album), first and
-    last being unix timestamps. One pass over the store."""
+    last being unix timestamps. One pass over the store, or just one track's
+    rows when artist and track (as stored) are given."""
     if not _PATH.exists():
         return []
+    where, params = "", ()
+    if artist is not None and track is not None:
+        where, params = "WHERE ar.name = ? AND t.name = ? ", (artist, track)
     with closing(_connect()) as conn:
         rows = conn.execute(
             "SELECT ar.name, t.name, COALESCE(al.name, ''), COUNT(*), MIN(s.timestamp), MAX(s.timestamp) "
@@ -322,7 +326,9 @@ def release_plays() -> list[dict]:
             "JOIN tracks t ON t.id = s.track_id "
             "JOIN artists ar ON ar.id = t.artist_id "
             "LEFT JOIN albums al ON al.id = s.album_id "
-            "GROUP BY t.id, s.album_id"
+            + where
+            + "GROUP BY t.id, s.album_id",
+            params,
         ).fetchall()
     return [
         {"artist": artist, "name": name, "album": album, "plays": plays, "first": first, "last": last}

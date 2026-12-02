@@ -16,6 +16,12 @@
 .fix-actions form { margin: 0; }
 .fix-actions .button { margin-right: 0; padding: 0.4rem 0.75rem; font-size: 0.85rem; }
 .scan-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0; }
+.fix-row { transition: opacity 0.2s ease; }
+.fix-row.leaving { opacity: 0; }
+.fix-row.arrived { animation: fix-arrive 1.2s ease; }
+@keyframes fix-arrive { from { background: var(--hover-bg); } to { background: transparent; } }
+.fix-toast { position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); max-width: min(90vw, 28rem); padding: 0.6rem 1rem; border-radius: 8px; background: #222; color: #fff; font-size: 0.9rem; box-shadow: 0 4px 16px rgba(0,0,0,0.3); z-index: 10; }
+.fix-toast[hidden] { display: none; }
 details.fix-group { margin-top: 1.5rem; }
 details.fix-group > summary { cursor: pointer; font-weight: 600; }
 @media (max-width: 600px) {
@@ -25,33 +31,7 @@ details.fix-group > summary { cursor: pointer; font-weight: 600; }
 {% block content %}
 <h1>Scrobble Fixes</h1>
 
-{% macro art(item) -%}
-  {% if item.to_album.image_url %}<img class="fix-art" src="{{ item.to_album.image_url }}" alt="" />{% else %}<span class="fix-art"></span>{% endif %}
-{%- endmacro %}
-
-{% macro copy_buttons(item) -%}
-  <div class="fix-copy">
-    <button type="button" data-copy="{{ item.artist }}">Copy artist</button>
-    <button type="button" data-copy="{{ item.name }}">Copy track</button>
-    <button type="button" data-copy="{{ item.to_album.name }}">Copy album</button>
-    {% if item.to_track != item.name %}<button type="button" data-copy="{{ item.to_track }}">Copy album’s track name</button>{% endif %}
-  </div>
-{%- endmacro %}
-
-{% macro key_form(action, item, label, cls="secondary") -%}
-  <form method="post" action="{{ url_for('scrobble_fixes_action', action=action) }}">
-    <input type="hidden" name="key" value="{{ item.key }}" />
-    <button class="button {{ cls }}" type="submit">{{ label }}</button>
-  </form>
-{%- endmacro %}
-
-{% macro verify_form(item) -%}
-  <form method="post" action="{{ url_for('scrobble_fixes_verify') }}"
-        onsubmit="return confirm('This re-reads every scrobble between this song’s first and last play from Last.fm, which can take a few minutes for a song you’ve played for years. Continue?');">
-    <input type="hidden" name="key" value="{{ item.key }}" />
-    <button class="button secondary" type="submit">Verify with Last.fm</button>
-  </form>
-{%- endmacro %}
+{% from "_scrobble_fix_row.html" import fix_row %}
 
 {% if needs_credentials %}
 <p class="warning">
@@ -87,65 +67,27 @@ details.fix-group > summary { cursor: pointer; font-weight: 600; }
     <span class="hint">Only adds songs that aren’t already below. “Saved lookups only” makes no Spotify requests, so it works while Spotify is limiting the app, but skips artists a full scan hasn’t looked up yet.</span>
 </div>
 
-<h2>To fix ({{ fixes.to_fix | length }})</h2>
-{% if not fixes.to_fix %}
-<p class="hint">Nothing waiting. Scan to look for more, or apply an Album Swap - the songs it swaps are added here.</p>
-{% endif %}
-{% for item in fixes.to_fix %}
-<div class="fix-row">
-    {{ art(item) }}
-    <div class="fix-details">
-        <div><span class="fix-song">{{ item.name }}</span> <span class="fix-artist">· {{ item.artist }}</span></div>
-        <div class="fix-line">
-            Filed under
-            {% for p in item.single_plays %}<strong>{{ p.album }}</strong> ({{ p.plays }} play{{ 's' if p.plays != 1 }}){{ ", " if not loop.last }}{% else %}{{ item.from_albums | join(", ") }} (no scrobbles left locally){% endfor %}
-        </div>
-        <div class="fix-line">Should be on <strong>{{ item.to_album.name }}</strong>{% if item.to_album.release_date %} · {{ item.to_album.release_date[:4] }}{% endif %}{% if item.to_track != item.name %} · called “{{ item.to_track }}” there{% endif %}</div>
-        {{ copy_buttons(item) }}
-        <div class="fix-actions">
-            {% if item.lastfm_url %}<a class="button secondary" href="{{ item.lastfm_url }}" target="_blank" rel="noopener">Open on Last.fm</a>{% endif %}
-            {{ key_form("mark-fixed", item, "Mark fixed", "") }}
-            {{ verify_form(item) }}
-            {{ key_form("dismiss", item, "Leave on single") }}
-        </div>
-    </div>
+<h2>To fix (<span data-count="to_fix">{{ fixes.to_fix | length }}</span>)</h2>
+<p class="hint" id="empty-hint" {% if fixes.to_fix %}hidden{% endif %}>Nothing waiting. Scan to look for more, or apply an Album Swap - the songs it swaps are added here.</p>
+<div id="list-to_fix">
+{% for item in fixes.to_fix %}{{ fix_row(item) }}{% endfor %}
 </div>
-{% endfor %}
 
-{% if fixes.fixed %}
-<details class="fix-group">
-    <summary>Fixed ({{ fixes.fixed | length }})</summary>
-    {% for item in fixes.fixed %}
-    <div class="fix-row">
-        {{ art(item) }}
-        <div class="fix-details">
-            <div><span class="fix-song">{{ item.name }}</span> <span class="fix-artist">· {{ item.artist }}</span></div>
-            <div class="fix-line">On <strong>{{ item.to_album.name }}</strong>{% if item.album_plays %} · {{ item.album_plays }} scrobble{{ 's' if item.album_plays != 1 }}{% endif %}</div>
-            <div class="fix-actions">
-                {{ verify_form(item) }}
-                {{ key_form("restore", item, "Move back to to-fix") }}
-            </div>
-        </div>
+<details class="fix-group" id="section-fixed" {% if not fixes.fixed %}hidden{% endif %}>
+    <summary>Fixed (<span data-count="fixed">{{ fixes.fixed | length }}</span>)</summary>
+    <div id="list-fixed">
+    {% for item in fixes.fixed %}{{ fix_row(item) }}{% endfor %}
     </div>
-    {% endfor %}
 </details>
-{% endif %}
 
-{% if fixes.dismissed %}
-<details class="fix-group">
-    <summary>Left on the single ({{ fixes.dismissed | length }})</summary>
-    {% for item in fixes.dismissed %}
-    <div class="fix-row">
-        {{ art(item) }}
-        <div class="fix-details">
-            <div><span class="fix-song">{{ item.name }}</span> <span class="fix-artist">· {{ item.artist }}</span></div>
-            <div class="fix-line">Would go on <strong>{{ item.to_album.name }}</strong></div>
-            <div class="fix-actions">{{ key_form("restore", item, "Put back on the list") }}</div>
-        </div>
+<details class="fix-group" id="section-dismissed" {% if not fixes.dismissed %}hidden{% endif %}>
+    <summary>Left on the single (<span data-count="dismissed">{{ fixes.dismissed | length }}</span>)</summary>
+    <div id="list-dismissed">
+    {% for item in fixes.dismissed %}{{ fix_row(item) }}{% endfor %}
     </div>
-    {% endfor %}
 </details>
-{% endif %}
+
+<div class="fix-toast" id="fix-toast" role="status" aria-live="polite" hidden></div>
 
 <script>
     document.addEventListener("click", async (event) => {
@@ -166,6 +108,73 @@ details.fix-group > summary { cursor: pointer; font-weight: 600; }
         button.dataset.label = original;
         button.textContent = "Copied";
         setTimeout(() => { button.textContent = original; }, 1200);
+    });
+
+    // Mark fixed / Leave on single / move back: post in the background and
+    // move the row, so the page (and scroll position) stays put.
+    const toast = document.getElementById("fix-toast");
+    let toastTimer;
+    function showToast(message) {
+        toast.textContent = message;
+        toast.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toast.hidden = true; }, 4000);
+    }
+
+    function insertRow(list, row, state) {
+        // Keep each list in its server order: to fix by plays (most first),
+        // left-on-single alphabetically, fixed newest first.
+        let before = null;
+        if (state === "to_fix") {
+            const plays = Number(row.dataset.plays);
+            before = [...list.children].find((r) => Number(r.dataset.plays) < plays) || null;
+        } else if (state === "dismissed") {
+            before = [...list.children].find((r) => r.dataset.sort > row.dataset.sort) || null;
+        } else {
+            before = list.firstElementChild;
+        }
+        list.insertBefore(row, before);
+    }
+
+    function applyCounts(counts) {
+        for (const [state, n] of Object.entries(counts)) {
+            document.querySelector(`[data-count="${state}"]`).textContent = n;
+        }
+        document.getElementById("empty-hint").hidden = counts.to_fix > 0;
+        document.getElementById("section-fixed").hidden = counts.fixed === 0;
+        document.getElementById("section-dismissed").hidden = counts.dismissed === 0;
+    }
+
+    document.addEventListener("submit", async (event) => {
+        const form = event.target.closest("form[data-ajax]");
+        if (!form) return;
+        event.preventDefault();
+        const row = form.closest(".fix-row");
+        const buttons = row.querySelectorAll("button");
+        buttons.forEach((b) => { b.disabled = true; });
+        try {
+            const response = await fetch(form.action, {
+                method: "POST",
+                body: new FormData(form),
+                headers: { "X-Requested-With": "fetch", "Accept": "application/json" },
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || "That didn’t work.");
+            row.classList.add("leaving");
+            setTimeout(() => {
+                row.remove();
+                const holder = document.createElement("div");
+                holder.innerHTML = data.html.trim();
+                const fresh = holder.firstElementChild;
+                insertRow(document.getElementById("list-" + data.state), fresh, data.state);
+                fresh.classList.add("arrived");
+                applyCounts(data.counts);
+            }, 200);
+            showToast(data.message);
+        } catch (err) {
+            buttons.forEach((b) => { b.disabled = false; });
+            showToast(err.message && err.message !== "Failed to fetch" ? err.message : "That didn’t work - check your connection and try again.");
+        }
     });
 </script>
 {% endif %}

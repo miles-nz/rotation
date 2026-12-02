@@ -201,6 +201,35 @@ def lastfm_track_url(artist: str, track: str) -> str | None:
     )
 
 
+def _enrich(item: dict, by_album: dict[str, int]) -> dict:
+    single_plays = [{"album": a, "plays": by_album[a]} for a in item["from_albums"] if a in by_album]
+    return {
+        **item,
+        "single_plays": single_plays,
+        "total_single_plays": sum(p["plays"] for p in single_plays),
+        "album_plays": by_album.get(item["to_album"]["name"], 0),
+        "lastfm_url": lastfm_track_url(item["artist"], item["name"]),
+    }
+
+
+def counts() -> dict[str, int]:
+    """How many songs are in each state."""
+    with _lock:
+        stored = list(_read().values())
+    return {state: sum(1 for i in stored if i["state"] == state) for state in (TO_FIX, FIXED, DISMISSED)}
+
+
+def view_item(key: str) -> dict | None:
+    """One song as view() shows it, without reading the whole history."""
+    item = get(key)
+    if item is None:
+        return None
+    by_album = {
+        row["album"]: row["plays"] for row in scrobble_history.release_plays(item["artist"], item["name"])
+    }
+    return _enrich(item, by_album)
+
+
 def view() -> dict[str, list[dict]]:
     """The list as {"to_fix": [...], "fixed": [...], "dismissed": [...]}, each
     song with its live scrobble counts from the local history:
@@ -215,17 +244,7 @@ def view() -> dict[str, list[dict]]:
 
     grouped: dict[str, list[dict]] = {TO_FIX: [], FIXED: [], DISMISSED: []}
     for item in stored:
-        by_album = plays.get((item["artist"], item["name"]), {})
-        single_plays = [{"album": a, "plays": by_album[a]} for a in item["from_albums"] if a in by_album]
-        grouped[item["state"]].append(
-            {
-                **item,
-                "single_plays": single_plays,
-                "total_single_plays": sum(p["plays"] for p in single_plays),
-                "album_plays": by_album.get(item["to_album"]["name"], 0),
-                "lastfm_url": lastfm_track_url(item["artist"], item["name"]),
-            }
-        )
+        grouped[item["state"]].append(_enrich(item, plays.get((item["artist"], item["name"]), {})))
     grouped[TO_FIX].sort(key=lambda i: (-i["total_single_plays"], i["artist"].lower(), i["name"].lower()))
     grouped[FIXED].sort(key=lambda i: i["updated"], reverse=True)
     grouped[DISMISSED].sort(key=lambda i: (i["artist"].lower(), i["name"].lower()))

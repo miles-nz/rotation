@@ -7,7 +7,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 from dotenv import load_dotenv
-from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
+from flask import Flask, flash, get_template_attribute, jsonify, redirect, render_template, request, session, url_for
 from spotipy import Spotify
 from spotipy.cache_handler import MemoryCacheHandler
 
@@ -2389,18 +2389,36 @@ def scrobble_fixes_action(action):
     if action not in handlers:
         return redirect(url_for("scrobble_fixes_page"))
 
+    # The page posts these in the background (so it doesn't reload) and asks
+    # for JSON; a plain form post still redirects back with a flash message.
+    wants_json = request.headers.get("X-Requested-With") == "fetch"
     key = request.form.get("key", "")
     item = scrobble_fixes_module.get(key)
-    if item is not None:
-        handlers[action](key)
-        label = f"{item['artist']} - {item['name']}"
-        flash(
+    if item is None:
+        if wants_json:
+            return jsonify({"ok": False, "message": "That song isn't on the list any more."}), 404
+        return redirect(url_for("scrobble_fixes_page"))
+
+    handlers[action](key)
+    label = f"{item['artist']} - {item['name']}"
+    message = {
+        "mark-fixed": f"{label} marked as fixed.",
+        "dismiss": f"{label} dismissed - it's left on the single.",
+        "restore": f"{label} is back on the to-fix list.",
+    }[action]
+    if wants_json:
+        fix_row = get_template_attribute("_scrobble_fix_row.html", "fix_row")
+        updated = scrobble_fixes_module.view_item(key)
+        return jsonify(
             {
-                "mark-fixed": f"{label} marked as fixed.",
-                "dismiss": f"{label} dismissed - it's left on the single.",
-                "restore": f"{label} is back on the to-fix list.",
-            }[action]
+                "ok": True,
+                "message": message,
+                "state": updated["state"],
+                "html": str(fix_row(updated)),
+                "counts": scrobble_fixes_module.counts(),
+            }
         )
+    flash(message)
     return redirect(url_for("scrobble_fixes_page"))
 
 
