@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+{% block title %}Listen Through - Rotation{% endblock %}
+{% block extra_style %}
+.notice { border: 1px solid var(--accent); border-radius: 8px; padding: 0.6rem 0.8rem; margin: 0.75rem 0; }
+.lt-card { border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1rem; margin: 1rem 0; background: var(--panel-bg); }
+.lt-card h2 { margin: 0 0 0.4rem; font-size: 1.15rem; }
+.lt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
+.lt-actions .button { margin-right: 0; }
+.lt-small { font-size: 0.85rem; padding: 0.35rem 0.75rem !important; }
+
+.source-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.6rem 0; }
+.source-tools input[type="search"] { flex: 1; min-width: 10rem; padding: 0.45rem 0.6rem; border: 1px solid var(--border-light); border-radius: 6px; }
+.source-list { max-height: 22rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 0.25rem 0.6rem; }
+.source-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+.source-row:last-child { border-bottom: none; }
+.source-row input, .pick-row input { width: 1.15rem; height: 1.15rem; flex-shrink: 0; }
+.source-row .count { margin-left: auto; color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+.source-row[hidden] { display: none; }
+.source-row.liked { font-weight: 600; }
+
+.counts { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; margin: 0.5rem 0; max-width: 28rem; }
+.counts .num { text-align: right; font-variant-numeric: tabular-nums; }
+.counts .total { font-weight: 700; border-top: 1px solid var(--border); padding-top: 0.3rem; }
+.counts a { color: inherit; }
+.counts .minus { color: var(--muted); }
+
+.artist-add { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0; }
+.artist-add input[type="text"] { flex: 1; min-width: 10rem; padding: 0.5rem 0.6rem; border: 1px solid var(--border-light); border-radius: 6px; }
+details.artist { border: 1px solid var(--border); border-radius: 8px; margin: 0.6rem 0; }
+details.artist > summary { cursor: pointer; padding: 0.65rem 0.8rem; font-weight: 600; }
+details.artist > summary .hint { font-weight: 400; font-size: 0.85rem; }
+details.artist > form { padding: 0 0.8rem 0.8rem; }
+.pick-list { max-height: 26rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 0.15rem 0.6rem; }
+.pick-row { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.45rem 0; border-bottom: 1px solid var(--border); cursor: pointer; line-height: 1.3; }
+.pick-row:last-child { border-bottom: none; }
+.pick-row .meta { color: var(--muted); font-size: 0.82rem; }
+.pick-row .plays { margin-left: auto; color: var(--muted); font-size: 0.82rem; white-space: nowrap; padding-left: 0.5rem; }
+.badge { font-size: 0.7rem; padding: 0.05rem 0.4rem; border: 1px solid var(--border-light); border-radius: 999px; color: var(--muted); margin-left: 0.3rem; vertical-align: 0.1em; }
+details.import { margin-top: 0.8rem; }
+details.import summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
+details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem; margin-top: 0.5rem; font-family: monospace; font-size: 0.85rem; border: 1px solid var(--border-light); border-radius: 6px; padding: 0.5rem; }
+{% endblock %}
+{% block content %}
+<h1>Listen Through</h1>
+
+{% if needs_credentials %}
+<p class="warning">
+    No Spotify credentials found. Copy <code>.env.example</code> to
+    <code>.env</code> and fill in <code>SPOTIFY_CLIENT_ID</code> and
+    <code>SPOTIFY_CLIENT_SECRET</code>, then restart the app. See the README for
+    how to register a Spotify app.
+</p>
+{% elif needs_lastfm %}
+<p class="warning">
+    Listen Through needs Last.fm, to tell which songs you've heard. Set
+    <code>LASTFM_API_KEY</code> and <code>LASTFM_USERNAME</code> (see the
+    README), then restart the app.
+</p>
+{% else %}
+
+{% for message in get_flashed_messages() %}
+<p class="notice">{{ message }}</p>
+{% endfor %}
+
+<p>
+    Hear a large part of your library once, in one shuffled order. First the
+    song list: choose the playlists it comes from, tick which of some artists'
+    songs to keep, and the same song on different releases is collapsed to one.
+    Nothing here changes a playlist.
+</p>
+
+<section class="lt-card" id="sources">
+    <h2>1. Sources</h2>
+    <form method="post" action="{{ url_for('listen_through_sources') }}">
+        <label class="source-row liked">
+            <input type="checkbox" name="liked" {% if state.liked %}checked{% endif %} />
+            Liked Songs
+        </label>
+        <div class="source-tools">
+            <input type="search" id="source-filter" placeholder="Filter playlists" aria-label="Filter playlists" autocomplete="off" />
+            <button class="button secondary lt-small" type="button" id="select-shown">Tick shown</button>
+            <button class="button secondary lt-small" type="button" id="clear-shown">Untick shown</button>
+        </div>
+        <div class="source-list" id="source-list">
+            {% for p in playlists %}
+            <label class="source-row" data-name="{{ p.name | lower }}">
+                <input type="checkbox" name="playlist_id" value="{{ p.id }}" {% if p.selected %}checked{% endif %} />
+                <span>{{ p.name }}</span>
+                <span class="count">{{ "{:,}".format(p.total) }}</span>
+            </label>
+            {% endfor %}
+        </div>
+        <p class="hint"><span id="source-count"></span> Playlists you own or collaborate on; Spotify doesn't let the app read others.</p>
+        <div class="lt-actions">
+            <button class="button" type="submit" name="then" value="build">Save and build song list</button>
+            <button class="button secondary" type="submit">Save</button>
+        </div>
+    </form>
+    {% if pool %}
+    <p class="hint">
+        Built {{ pool.built_at[:10] }} at {{ pool.built_at[11:16] }} UTC from {{ pool.sources | length }} source{{ "s" if pool.sources | length != 1 }}.
+        {% if sources_changed %}<strong class="warning">The sources have changed since - build the song list again to use them.</strong>{% endif %}
+        Rebuild after adding songs to a playlist to pick them up.
+    </p>
+    {% endif %}
+</section>
+
+{% if pool %}
+<section class="lt-card" id="artists">
+    <h2>2. Artists to filter</h2>
+    <p>
+        For an artist you add, only the songs you tick are kept - including songs
+        they're a feature on. Everything else by them is left out. Artists you don't
+        add keep all their songs. Most played songs are first.
+    </p>
+    <form class="artist-add" method="post" action="{{ url_for('listen_through_artist_add') }}">
+        <input type="text" name="name" id="artist-name" list="artist-suggestions" placeholder="Artist name" autocomplete="off" aria-label="Artist name" />
+        <datalist id="artist-suggestions"></datalist>
+        <button class="button" type="submit">Add artist</button>
+    </form>
+
+    {% for review in reviews %}
+    <details class="artist" id="artist-{{ loop.index }}" {% if reviews | length == 1 %}open{% endif %}>
+        <summary>
+            {{ review.name }}
+            <span class="hint">· {{ review.ticked }} of {{ review.total }} song{{ "s" if review.total != 1 }} kept</span>
+        </summary>
+        <form method="post" action="{{ url_for('listen_through_picks') }}">
+            <input type="hidden" name="anchor" value="artist-{{ loop.index }}" />
+            <input type="hidden" name="name" value="{{ review.name }}" />
+            <div class="lt-actions" style="margin: 0 0 0.6rem">
+                <button class="button lt-small" type="submit">Save ticks</button>
+                <button class="button secondary lt-small" type="button" data-tick="all">Tick all</button>
+                <button class="button secondary lt-small" type="button" data-tick="none">Untick all</button>
+                <button class="button secondary lt-small" type="submit" formaction="{{ url_for('listen_through_artist_remove') }}"
+                        data-name="{{ review.name }}"
+                        onclick="return confirm('Stop filtering ' + this.dataset.name + '? All their songs go into the list.');">Remove artist</button>
+            </div>
+            {% if review.rows %}
+            <div class="pick-list">
+                {% for row in review.rows %}
+                <label class="pick-row">
+                    <input type="hidden" name="shown" value="{{ row.key }}" />
+                    <input type="checkbox" name="tick" value="{{ row.key }}" {% if row.ticked %}checked{% endif %} />
+                    <span>
+                        {{ row.name }}{% if not row.main %}<span class="badge">feature</span>{% endif %}
+                        <span class="meta"><br />{{ row.artists }}{% if row.albums %} · {{ row.albums | join(" / ") }}{% endif %}</span>
+                    </span>
+                    <span class="plays">{{ row.plays }} play{{ "s" if row.plays != 1 }}</span>
+                </label>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="hint">No songs by {{ review.name }} in the song list.</p>
+            {% endif %}
+        </form>
+    </details>
+    {% else %}
+    <p class="hint">No artists filtered yet.</p>
+    {% endfor %}
+
+    <details class="import">
+        <summary>Import picks made elsewhere</summary>
+        <form method="post" action="{{ url_for('listen_through_import') }}">
+            <textarea name="picks" placeholder='{"song key": true, "another song key": false}' aria-label="Picks as JSON"></textarea>
+            <div class="lt-actions">
+                <button class="button secondary lt-small" type="submit">Import picks</button>
+            </div>
+        </form>
+        <p class="hint">
+            Paste a JSON object of song keys and true or false. The keys are made the way this
+            page makes them, so ticks saved by an earlier picks page line up with the songs here.
+            Imported ticks win over the ones already saved.
+        </p>
+    </details>
+</section>
+
+<section class="lt-card" id="song-list">
+    <h2>3. The song list</h2>
+    {% set c = songs.counts %}
+    <div class="counts">
+        <span>Songs read from the sources</span><span class="num">{{ "{:,}".format(c.entries) }}</span>
+        <span class="minus">Same song in more than one place</span><span class="num minus">−{{ "{:,}".format(c.entries - c.unique) }}</span>
+        <span>Different songs</span><span class="num">{{ "{:,}".format(c.unique) }}</span>
+        <span class="minus"><a href="{{ url_for('listen_through_list', kind='held_back') }}">Held back by the artist filter</a></span><span class="num minus">−{{ "{:,}".format(c.held_back) }}</span>
+        <span class="minus"><a href="{{ url_for('listen_through_list', kind='local') }}">Local files</a> (swaps come next)</span><span class="num minus">−{{ "{:,}".format(c.local) }}</span>
+        <span class="minus"><a href="{{ url_for('listen_through_list', kind='duplicates') }}">Duplicates on other releases</a></span><span class="num minus">−{{ "{:,}".format(c.duplicates) }}</span>
+        <span class="total"><a href="{{ url_for('listen_through_list', kind='songs') }}">In the song list</a></span><span class="num total">{{ "{:,}".format(c.songs) }}</span>
+    </div>
+    <p class="hint">
+        Duplicates are the same artists and title (ignoring remaster and similar labels) at
+        nearly the same length. The album version is kept over a single's, and the earliest
+        release over a later edition.
+    </p>
+</section>
+{% endif %}
+
+<script>
+    const filterInput = document.getElementById("source-filter");
+    const rows = [...document.querySelectorAll("#source-list .source-row")];
+    const countEl = document.getElementById("source-count");
+
+    function updateCount() {
+        const ticked = rows.filter((r) => r.querySelector("input").checked).length;
+        countEl.textContent = ticked + " of " + rows.length + " playlists ticked.";
+    }
+    function shownRows() { return rows.filter((r) => !r.hidden); }
+
+    filterInput.addEventListener("input", () => {
+        const needle = filterInput.value.trim().toLowerCase();
+        rows.forEach((r) => { r.hidden = needle !== "" && !r.dataset.name.includes(needle); });
+    });
+    document.getElementById("select-shown").addEventListener("click", () => {
+        shownRows().forEach((r) => { r.querySelector("input").checked = true; });
+        updateCount();
+    });
+    document.getElementById("clear-shown").addEventListener("click", () => {
+        shownRows().forEach((r) => { r.querySelector("input").checked = false; });
+        updateCount();
+    });
+    document.getElementById("source-list").addEventListener("change", updateCount);
+    updateCount();
+
+    document.querySelectorAll("button[data-tick]").forEach((button) => {
+        button.addEventListener("click", () => {
+            const on = button.dataset.tick === "all";
+            button.closest("form").querySelectorAll('input[name="tick"]').forEach((box) => { box.checked = on; });
+        });
+    });
+
+    // After saving an artist's ticks the page reloads at that artist.
+    const openArtist = document.querySelector("details.artist" + (location.hash.startsWith("#artist-") ? location.hash : "#none"));
+    if (openArtist) { openArtist.open = true; openArtist.scrollIntoView(); }
+
+    const artistInput = document.getElementById("artist-name");
+    const suggestions = document.getElementById("artist-suggestions");
+    let suggestTimer;
+    if (artistInput) {
+        artistInput.addEventListener("input", () => {
+            clearTimeout(suggestTimer);
+            const typed = artistInput.value.trim();
+            if (!typed) { suggestions.innerHTML = ""; return; }
+            suggestTimer = setTimeout(async () => {
+                try {
+                    const response = await fetch("{{ url_for('api_listen_through_artists') }}?q=" + encodeURIComponent(typed));
+                    const found = await response.json();
+                    suggestions.innerHTML = "";
+                    for (const a of found) {
+                        const option = document.createElement("option");
+                        option.value = a.name;
+                        option.label = a.songs + " song" + (a.songs === 1 ? "" : "s");
+                        suggestions.appendChild(option);
+                    }
+                } catch (err) { /* suggestions are a convenience */ }
+            }, 150);
+        });
+    }
+</script>
+{% endif %}
+{% endblock %}

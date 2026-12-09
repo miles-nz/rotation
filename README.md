@@ -236,6 +236,29 @@ functions. Currently available:
   roll back to - or write the result to a new playlist. Local files stay
   where they are when reordering in place and are left out of a new
   playlist. BPM isn't available, as Spotify has retired it for new apps.
+- **Listen Through** - hear a large part of your library once, in one
+  shuffled order. This first part builds the song list; nothing on it
+  changes a playlist. Requires Last.fm to be configured (see Setup). Tick
+  the playlists you own (and optionally Liked Songs) that it should draw
+  from, then **Save and build song list**, which reads them (ones that
+  haven't changed come from the saved copy) and syncs your scrobbles. The
+  choices are saved with the app's data (`listen_through.json`, and the
+  song list itself in `listen_through_pool.json`; both gitignored), so
+  they're the same from every device. **Artists to filter**: add an artist
+  and only the songs you tick are kept, including songs they're a feature
+  on, most played first; artists you don't add keep all their songs. Picks
+  made somewhere else can be pasted in as JSON (song key to true or false,
+  keys made the same way the page makes them). Then the same song on
+  different releases is collapsed to one - the same match as Duplicate
+  Finder: same artists, same title ignoring labels like "Remastered", at
+  nearly the same length - keeping the album version over a single's and a
+  compilation's, and the earliest release over a later edition. The page
+  counts how the list got to its size, with each step (held back by the
+  artist filter, duplicates removed, local files) open to browse and search.
+  Local files can't be added to a Spotify playlist, so they aren't in the
+  list yet. Later parts (not built yet): swapping local files for Spotify
+  versions, joining songs that sit next to each other on an album, then
+  starting the listen-through and keeping track of it.
 - **Snapshots** - once a day (at the hour set on the **Settings** page,
   4am UTC by default), every
   playlist you own plus Liked Songs is snapshotted if it's changed since

@@ -45,6 +45,8 @@ import lastfm.lastfm_client as lastfm_client_module
 import lastfm.most_played as most_played_module
 import lastfm.old_songs as old_songs_module
 import lastfm.scrobble_fixes as scrobble_fixes_module
+import listen_through.songs as listen_songs_module
+import listen_through.store as listen_store_module
 import spotify.rate_limit as spotify_rate_limit
 import visuals.artist_river as artist_river_module
 import visuals.listening_shape as listening_shape_module
@@ -222,6 +224,9 @@ _swap_job = BackgroundJob(
     ]
 )
 _fixes_job = BackgroundJob(["lastfm.scrobble_fixes", "lastfm.scrobble_history", "app"])
+_listen_job = BackgroundJob(
+    ["listen_through.songs", "playlists.playlist_cache", "lastfm.scrobble_history", "app"]
+)
 _forgotten_job = BackgroundJob(
     [
         "lastfm.forgotten_favourites",
@@ -2420,6 +2425,256 @@ def scrobble_fixes_action(action):
         )
     flash(message)
     return redirect(url_for("scrobble_fixes_page"))
+
+
+# --- Listen Through ----------------------------------------------------------
+# Hear a large part of the library once, in one shuffled order. This is the
+# song list: pick the source playlists, tick which of a few artists' songs
+# to keep, and see what's left once the same song on different releases is
+# collapsed to one. Nothing here changes a playlist.
+
+LISTEN_PAGE_SIZE = 100
+
+
+def _owned_playlists(sp: Spotify) -> list[dict]:
+    """The playlists the user owns or collaborates on - the ones whose songs
+    Spotify lets the app read - as [{"id", "name", "total"}], by name."""
+    me = sp.current_user()["id"]
+    playlists = []
+    results = sp.current_user_playlists(limit=50)
+    while results:
+        for playlist in results["items"]:
+            if playlist["owner"]["id"] == me or playlist.get("collaborative"):
+                playlists.append(
+                    {
+                        "id": playlist["id"],
+                        "name": playlist["name"],
+                        "total": playlist_cache_module.listing_info(playlist)["total"],
+                    }
+                )
+        results = sp.next(results) if results.get("next") else None
+    return sorted(playlists, key=lambda p: p["name"].casefold())
+
+
+@app.route("/listen-through")
+def listen_through_page():
+    if not _credentials_configured():
+        return render_template("listen_through.html", needs_credentials=True)
+    if not _lastfm_configured():
+        return render_template("listen_through.html", needs_credentials=False, needs_lastfm=True)
+    sp = get_authenticated_client()
+    if sp is None:
+        return redirect(url_for("login"))
+
+    state = listen_store_module.load()
+    pool = listen_songs_module.load_pool()
+    chosen = set(state["playlist_ids"])
+    playlists = [{**p, "selected": p["id"] in chosen} for p in _owned_playlists(sp)]
+    built_ids = {s["id"] for s in pool["sources"]} if pool else set()
+    wanted_ids = chosen | ({listen_songs_module.LIKED_SONGS_ID} if state["liked"] else set())
+    return render_template(
+        "listen_through.html",
+        needs_credentials=False,
+        needs_lastfm=False,
+        playlists=playlists,
+        state=state,
+        pool=pool,
+        sources_changed=pool is not None and built_ids != wanted_ids,
+        songs=listen_songs_module.view(pool, state) if pool else None,
+        reviews=listen_songs_module.artist_review(pool, state) if pool else [],
+    )
+
+
+@app.route("/listen-through/sources", methods=["POST"])
+def listen_through_sources():
+    listen_store_module.set_sources(request.form.getlist("playlist_id"), "liked" in request.form)
+    if request.form.get("then") == "build":
+        return redirect(url_for("listen_through_build"))
+    flash("Sources saved. Build the song list to read them.")
+    return redirect(url_for("listen_through_page"))
+
+
+@app.route("/listen-through/build")
+def listen_through_build():
+    if not _credentials_configured() or not _lastfm_configured():
+        return redirect(url_for("listen_through_page"))
+    if get_authenticated_client() is None:
+        return redirect(url_for("login"))
+    if not listen_store_module.load()["playlist_ids"] and not listen_store_module.load()["liked"]:
+        flash("Choose at least one source first.")
+        return redirect(url_for("listen_through_page"))
+
+    def target(cancel_check):
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
+        return listen_songs_module.build_pool(sp, listen_store_module.load(), cancel_check)
+
+    _listen_job.start(target)
+    return render_template(
+        "progress.html",
+        status_url=url_for("listen_through_job_status"),
+        cancel_url=url_for("listen_through_job_cancel"),
+        result_url=url_for("listen_through_job_result"),
+        back_url=url_for("listen_through_page"),
+        heading="Building the song list…",
+        description=(
+            "Reading your chosen playlists and Liked Songs (ones that haven't changed since last time come from "
+            "the saved copy) and syncing your scrobbles to count plays. Nothing is changed in Spotify."
+        ),
+    )
+
+
+@app.route("/listen-through/job/status")
+def listen_through_job_status():
+    return jsonify(_listen_job.status())
+
+
+@app.route("/listen-through/job/cancel", methods=["POST"])
+def listen_through_job_cancel():
+    _listen_job.cancel()
+    return jsonify({"ok": True})
+
+
+@app.route("/listen-through/job/result")
+def listen_through_job_result():
+    result = _listen_job.result
+    _listen_job.result = None
+    if result is not None:
+        message = f"Read {result['tracks']:,} songs from {result['sources']} sources."
+        if result["missing"]:
+            message += f" {result['missing']} chosen playlist(s) are no longer in your library and were skipped."
+        flash(message)
+    return redirect(url_for("listen_through_page"))
+
+
+@app.route("/api/listen-through/artists")
+def api_listen_through_artists():
+    pool = listen_songs_module.load_pool()
+    if pool is None:
+        return jsonify([])
+    return jsonify(listen_songs_module.suggest_artists(pool, request.args.get("q", "")))
+
+
+@app.route("/listen-through/artists/add", methods=["POST"])
+def listen_through_artist_add():
+    typed = request.form.get("name", "").strip()
+    pool = listen_songs_module.load_pool()
+    if pool is None:
+        flash("Build the song list first, so there are artists to find.")
+    elif not typed:
+        flash("Type an artist's name.")
+    elif (name := listen_songs_module.find_artist(pool, typed)) is None:
+        similar = [a["name"] for a in listen_songs_module.suggest_artists(pool, typed, limit=5)]
+        flash(
+            f"No artist called {typed} in the song list."
+            + (f" Did you mean {', '.join(similar)}?" if similar else "")
+        )
+    else:
+        listen_store_module.add_artist(name)
+        flash(f"{name} added - tick the songs to keep.")
+    return redirect(url_for("listen_through_page") + "#artists")
+
+
+@app.route("/listen-through/artists/remove", methods=["POST"])
+def listen_through_artist_remove():
+    name = request.form.get("name", "")
+    listen_store_module.remove_artist(name)
+    flash(f"{name} is no longer filtered - all their songs are in the list.")
+    return redirect(url_for("listen_through_page") + "#artists")
+
+
+@app.route("/listen-through/picks", methods=["POST"])
+def listen_through_picks():
+    # "shown" is every song in the form, "tick" the ones ticked - an
+    # unticked box isn't submitted, so both are needed to save an untick.
+    ticked = set(request.form.getlist("tick"))
+    listen_store_module.set_picks({key: key in ticked for key in request.form.getlist("shown")})
+    anchor = request.form.get("anchor", "artists")
+    return redirect(url_for("listen_through_page") + "#" + anchor)
+
+
+@app.route("/listen-through/import", methods=["POST"])
+def listen_through_import():
+    try:
+        picks = listen_songs_module.parse_picks(request.form.get("picks", ""))
+    except ValueError as exc:
+        flash(f"Couldn't import: {exc}")
+        return redirect(url_for("listen_through_page") + "#artists")
+    listen_store_module.set_picks(picks)
+    pool = listen_songs_module.load_pool()
+    matched = 0
+    if pool is not None:
+        state = listen_store_module.load()
+        matched = sum(
+            1 for review in listen_songs_module.artist_review(pool, state) for r in review["rows"] if r["key"] in picks
+        )
+    flash(
+        f"Imported {len(picks)} picks ({sum(picks.values())} ticked); {matched} match songs by the artists "
+        "listed below." if pool is not None else f"Imported {len(picks)} picks."
+    )
+    return redirect(url_for("listen_through_page") + "#artists")
+
+
+LISTEN_LISTS = {
+    "songs": ("Songs in the list", "songs", "What the shuffle will draw from, one version of each song."),
+    "duplicates": (
+        "Duplicates removed",
+        "duplicates",
+        "The same song on more than one release. The album version is kept; the others are left out.",
+    ),
+    "held_back": (
+        "Held back by the artist filter",
+        "held_back",
+        "Songs by a filtered artist that aren't ticked.",
+    ),
+    "local": (
+        "Local files",
+        "local",
+        "Local files can't be added to a Spotify playlist. Swapping each for its Spotify version comes next; until then they aren't in the list.",
+    ),
+}
+
+
+def _listen_sort_key(track: dict):
+    artists = (track.get("artists") or "").casefold()
+    if artists.startswith("the "):
+        artists = artists[4:]
+    return (artists, (track.get("album") or "").casefold(), track.get("disc_number") or 0, track.get("track_number") or 0)
+
+
+@app.route("/listen-through/list/<kind>")
+def listen_through_list(kind: str):
+    pool = listen_songs_module.load_pool()
+    if kind not in LISTEN_LISTS or pool is None:
+        return redirect(url_for("listen_through_page"))
+    title, key, blurb = LISTEN_LISTS[kind]
+    songs = listen_songs_module.view(pool, listen_store_module.load())
+
+    query = request.args.get("q", "").strip().casefold()
+
+    def matches(track: dict) -> bool:
+        return query in f"{track['artists']} {track['name']} {track['album']}".casefold()
+
+    if kind == "duplicates":
+        rows = [d for d in songs["duplicates"] if not query or any(matches(t) for t in [d["kept"], *d["dropped"]])]
+        rows.sort(key=lambda d: _listen_sort_key(d["kept"]))
+    else:
+        rows = sorted((t for t in songs[key] if not query or matches(t)), key=_listen_sort_key)
+
+    pages = max(1, -(-len(rows) // LISTEN_PAGE_SIZE))
+    page = min(max(1, request.args.get("page", 1, type=int)), pages)
+    start = (page - 1) * LISTEN_PAGE_SIZE
+    return render_template(
+        "listen_through_list.html",
+        kind=kind,
+        title=title,
+        blurb=blurb,
+        rows=rows[start : start + LISTEN_PAGE_SIZE],
+        total=len(rows),
+        page=page,
+        pages=pages,
+        q=request.args.get("q", "").strip(),
+        source_names=[s["name"] for s in pool["sources"]],
+    )
 
 
 # --- Most Played -----------------------------------------------------------

@@ -22,7 +22,7 @@ CACHE_DIR = DATA_DIR / ".playlist_cache"
 # written under an older shape is treated as stale (forcing a full re-fetch)
 # instead of silently missing fields newer code expects - snapshot_id alone
 # doesn't change just because this app's own field set changed.
-_SCHEMA_VERSION = 3
+_SCHEMA_VERSION = 4
 
 
 def _cache_path(playlist_id: str) -> Path:
@@ -58,11 +58,15 @@ def _save_cached_tracks(playlist_id: str, snapshot_id: str, tracks: list[dict]) 
 
 
 # Superset of every field any cascade step needs, so a playlist is only ever
-# paged through once no matter how many steps use it.
-_FIELDS = (
-    "items(added_at,track(uri,name,artists,explicit,popularity,is_local,"
-    "duration_ms,album(name,release_date))),next"
+# paged through once no matter how many steps use it. Spotify's February 2026
+# API changes renamed a playlist entry's "track" to "item" (and Development
+# Mode apps no longer get "popularity"); the old name still comes back for
+# apps that predate the change, so both are asked for and either is read.
+_TRACK_FIELDS = (
+    "uri,name,artists,explicit,popularity,is_local,duration_ms,disc_number,track_number,"
+    "album(id,name,album_type,total_tracks,release_date)"
 )
+_FIELDS = f"items(added_at,item({_TRACK_FIELDS}),track({_TRACK_FIELDS})),next"
 
 
 def _parse_year(release_date: str | None) -> int | None:
@@ -72,6 +76,41 @@ def _parse_year(release_date: str | None) -> int | None:
         return int(release_date[:4])
     except ValueError:
         return None
+
+
+def track_dict(track: dict, added_at: str | None) -> dict:
+    """The cache's shape for one track from Spotify's API. "artists" is the
+    names joined with ", " - fine to show, but a name can itself contain a
+    comma ("Tyler, The Creator"), so anything that needs to tell the artists
+    apart uses "artist_names", the list."""
+    artists = track.get("artists") or []
+    album = track.get("album") or {}
+    return {
+        "uri": track["uri"],
+        "name": track["name"],
+        "artists": ", ".join(a["name"] for a in artists),
+        "artist_names": [a["name"] for a in artists],
+        "artist_id": artists[0]["id"] if artists else None,
+        "album": album.get("name") or "",
+        "album_id": album.get("id"),
+        "album_type": album.get("album_type"),
+        "album_total_tracks": album.get("total_tracks"),
+        "disc_number": track.get("disc_number"),
+        "track_number": track.get("track_number"),
+        "is_local": bool(track.get("is_local")),
+        "explicit": bool(track.get("explicit")),
+        "popularity": track.get("popularity"),
+        "duration_ms": track.get("duration_ms"),
+        "release_year": _parse_year(album.get("release_date")),
+        "release_date": album.get("release_date"),
+        "added_at": added_at,
+    }
+
+
+def _entry_track(entry: dict) -> dict | None:
+    """The track in a playlist or Liked Songs entry - under "item" since
+    February 2026, "track" before."""
+    return entry.get("item") or entry.get("track")
 
 
 def _fetch_playlist_tracks(
@@ -90,27 +129,9 @@ def _fetch_playlist_tracks(
     while results:
         for item in results["items"]:
             processed += 1
-            track = item.get("track")
+            track = _entry_track(item)
             if track and track.get("uri"):
-                artists = track.get("artists") or []
-                tracks.append(
-                    {
-                        "uri": track["uri"],
-                        "name": track["name"],
-                        "artists": ", ".join(a["name"] for a in artists),
-                        "artist_id": artists[0]["id"] if artists else None,
-                        "album": (track.get("album") or {}).get("name") or "",
-                        "is_local": bool(track.get("is_local")),
-                        "explicit": bool(track.get("explicit")),
-                        "popularity": track.get("popularity"),
-                        "duration_ms": track.get("duration_ms"),
-                        "release_year": _parse_year(
-                            (track.get("album") or {}).get("release_date")
-                        ),
-                        "release_date": (track.get("album") or {}).get("release_date"),
-                        "added_at": item.get("added_at"),
-                    }
-                )
+                tracks.append(track_dict(track, item.get("added_at")))
         # "progress" (rather than a plain message) lets a BackgroundJob
         # update this playlist's bar in place instead of appending a new
         # log line for every page.
@@ -256,21 +277,7 @@ def track_details_for_uris(sp: Spotify, uris) -> dict[str, dict]:
         for track in sp.tracks(ids[i : i + 50])["tracks"]:
             if not track:
                 continue
-            artists = track.get("artists") or []
-            details[track["uri"]] = {
-                "uri": track["uri"],
-                "name": track["name"],
-                "artists": ", ".join(a["name"] for a in artists),
-                "artist_id": artists[0]["id"] if artists else None,
-                "album": (track.get("album") or {}).get("name") or "",
-                "is_local": False,
-                "explicit": bool(track.get("explicit")),
-                "popularity": track.get("popularity"),
-                "duration_ms": track.get("duration_ms"),
-                "release_year": _parse_year((track.get("album") or {}).get("release_date")),
-                "release_date": (track.get("album") or {}).get("release_date"),
-                "added_at": now,
-            }
+            details[track["uri"]] = {**track_dict(track, now), "is_local": False}
     return details
 
 
@@ -285,27 +292,9 @@ def _fetch_liked_tracks(
     while results:
         for item in results["items"]:
             processed += 1
-            track = item.get("track")
+            track = _entry_track(item)
             if track and track.get("uri"):
-                artists = track.get("artists") or []
-                tracks.append(
-                    {
-                        "uri": track["uri"],
-                        "name": track["name"],
-                        "artists": ", ".join(a["name"] for a in artists),
-                        "artist_id": artists[0]["id"] if artists else None,
-                        "album": (track.get("album") or {}).get("name") or "",
-                        "is_local": bool(track.get("is_local")),
-                        "explicit": bool(track.get("explicit")),
-                        "popularity": track.get("popularity"),
-                        "duration_ms": track.get("duration_ms"),
-                        "release_year": _parse_year(
-                            (track.get("album") or {}).get("release_date")
-                        ),
-                        "release_date": (track.get("album") or {}).get("release_date"),
-                        "added_at": item.get("added_at"),
-                    }
-                )
+                tracks.append(track_dict(track, item.get("added_at")))
         logger.info(
             "liked songs: %d/%d tracks fetched",
             processed,
@@ -392,9 +381,8 @@ class PlaylistCache:
     a cascade's steps can share one fetch per playlist instead of each step
     re-paging through the same tracks.
 
-    Track dicts: {"uri", "name", "artists", "artist_id", "album", "is_local",
-    "explicit", "popularity", "duration_ms", "release_year", "added_at"} -
-    a superset covering every field any of the five functions look at.
+    Track dicts: see track_dict() - a superset covering every field any of the
+    functions look at.
     "genres" is added on top by ensure_genres(), once resolved.
     """
 

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} - Listen Through - Rotation{% endblock %}
+{% block nav %}<p class="nav"><a href="{{ url_for('listen_through_page') }}">← Listen Through</a></p>{% endblock %}
+{% block extra_style %}
+.lt-search { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8rem 0; }
+.lt-search input[type="search"] { flex: 1; min-width: 10rem; padding: 0.5rem 0.6rem; border: 1px solid var(--border-light); border-radius: 6px; }
+.lt-search .button { margin-right: 0; }
+.lt-row { padding: 0.5rem 0; border-bottom: 1px solid var(--border); line-height: 1.35; }
+.lt-row .meta { color: var(--muted); font-size: 0.82rem; }
+.lt-row .dropped { color: var(--muted); font-size: 0.85rem; margin-top: 0.15rem; }
+.lt-row .tag { font-size: 0.7rem; padding: 0.05rem 0.4rem; border: 1px solid var(--border-light); border-radius: 999px; margin-left: 0.3rem; vertical-align: 0.1em; }
+.lt-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0; }
+.lt-pager a { color: inherit; }
+{% endblock %}
+{% block content %}
+{% macro meta(t) -%}
+    {{ t.album }}{% if t.release_date %} · {{ t.release_date[:4] }}{% endif %}{% if t.album_type %} · {{ t.album_type }}{% endif %}{% if t.plays %} · {{ t.plays }} play{{ "s" if t.plays != 1 }}{% endif %}
+{%- endmacro %}
+
+<h1>{{ title }}</h1>
+<p class="hint">{{ blurb }}</p>
+
+<form class="lt-search" method="get" action="{{ url_for('listen_through_list', kind=kind) }}">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search artist, song or album" aria-label="Search" />
+    <button class="button secondary" type="submit">Search</button>
+    {% if q %}<a class="button secondary" href="{{ url_for('listen_through_list', kind=kind) }}">Clear</a>{% endif %}
+</form>
+
+<p><strong>{{ "{:,}".format(total) }}</strong> {{ "result" if q else "song" }}{{ "s" if total != 1 }}</p>
+
+{% for row in rows %}
+    {% if kind == "duplicates" %}
+    <div class="lt-row">
+        <div>{{ row.kept.artists }} – {{ row.kept.name }}<span class="tag">kept</span></div>
+        <div class="meta">{{ meta(row.kept) }}</div>
+        {% for t in row.dropped %}
+        <div class="dropped">Left out: {{ t.name }} · {{ meta(t) }}</div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="lt-row">
+        <div>{{ row.artists }} – {{ row.name }}</div>
+        <div class="meta">
+            {{ meta(row) }}
+            {% if row.sources %}· in {% for i in row.sources %}{{ source_names[i] }}{{ ", " if not loop.last }}{% endfor %}{% endif %}
+        </div>
+    </div>
+    {% endif %}
+{% else %}
+<p class="hint">Nothing here.</p>
+{% endfor %}
+
+{% if pages > 1 %}
+<div class="lt-pager">
+    {% if page > 1 %}<a href="{{ url_for('listen_through_list', kind=kind, q=q or None, page=page - 1) }}">← Previous</a>{% endif %}
+    <span>Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a href="{{ url_for('listen_through_list', kind=kind, q=q or None, page=page + 1) }}">Next →</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

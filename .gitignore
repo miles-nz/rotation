@@ -24,3 +24,5 @@ settings.json
 settings.json.tmp
 settings.json.unreadable
 scrobble_fixes.json
+listen_through.json
+listen_through_pool.json
