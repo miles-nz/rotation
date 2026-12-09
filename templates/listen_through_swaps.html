@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Local files - Listen Through - Rotation{% endblock %}
+{% block nav %}<p class="nav"><a href="{{ url_for('listen_through_page') }}#local-files">← Listen Through</a></p>{% endblock %}
+{% block extra_style %}
+.notice { border: 1px solid var(--accent); border-radius: 8px; padding: 0.6rem 0.8rem; margin: 0.75rem 0; }
+.lt-filters { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.8rem 0; }
+.lt-filters a { padding: 0.3rem 0.75rem; border: 1px solid var(--border); border-radius: 999px; text-decoration: none; color: inherit; font-size: 0.9rem; }
+.lt-filters a.on { border-color: var(--accent); background: var(--banner-bg); color: var(--banner-text); font-weight: 600; }
+.lt-search { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8rem 0; }
+.lt-search input[type="search"] { flex: 1; min-width: 10rem; padding: 0.5rem 0.6rem; border: 1px solid var(--border-light); border-radius: 6px; }
+.lt-search .button { margin-right: 0; }
+.swap { border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem 0.8rem; margin: 0.7rem 0; }
+.swap .local { font-weight: 600; line-height: 1.3; }
+.swap .meta { color: var(--muted); font-size: 0.82rem; }
+.swap label { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.4rem 0; cursor: pointer; line-height: 1.3; }
+.swap input[type="radio"] { width: 1.1rem; height: 1.1rem; flex-shrink: 0; margin-top: 0.15rem; }
+.swap .cand + .cand, .swap .other { border-top: 1px solid var(--border); }
+.swap a.open { font-size: 0.8rem; color: var(--muted); margin-left: 0.4rem; }
+.tag { font-size: 0.7rem; padding: 0.05rem 0.4rem; border: 1px solid var(--accent); color: var(--banner-text); border-radius: 999px; margin-left: 0.3rem; vertical-align: 0.1em; }
+.lt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1rem 0; }
+.lt-actions .button { margin-right: 0; }
+.lt-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0; }
+.lt-pager a { color: inherit; }
+{% endblock %}
+{% block content %}
+<h1>Local files</h1>
+{% for message in get_flashed_messages() %}<p class="notice">{{ message }}</p>{% endfor %}
+<p>
+    Pick the Spotify version to swap each local file for, or leave it out. Nothing is used until
+    you approve it, and nothing in a playlist changes.
+</p>
+<p class="hint">
+    {{ summary.files }} local files: {{ summary.approved }} swapped, {{ summary.skipped }} left out,
+    {{ summary.undecided }} to review, {{ summary.unmatched }} with no match found,
+    {{ summary.files - summary.looked_up }} not looked up yet.
+</p>
+{% if not looked_up_all %}
+<p><a class="button" href="{{ url_for('listen_through_swaps_find') }}">Look for Spotify versions</a></p>
+{% endif %}
+
+<div class="lt-filters">
+    {% for key, label in filters.items() %}
+    <a href="{{ url_for('listen_through_swaps', show=key, q=q or None) }}" class="{{ 'on' if key == show }}">{{ label }}</a>
+    {% endfor %}
+</div>
+<form class="lt-search" method="get" action="{{ url_for('listen_through_swaps') }}">
+    <input type="hidden" name="show" value="{{ show }}" />
+    <input type="search" name="q" value="{{ q }}" placeholder="Search artist, song or album" aria-label="Search" />
+    <button class="button secondary" type="submit">Search</button>
+</form>
+
+<p><strong>{{ total }}</strong> local file{{ "s" if total != 1 }}</p>
+
+{% if rows %}
+<form method="post" action="{{ url_for('listen_through_swaps_decide') }}">
+    <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}" />
+    <div class="lt-actions">
+        <button class="button" type="submit">Save choices</button>
+        <button class="button secondary" type="submit" name="bulk" value="close"
+                title="Approves the first suggestion for each file below that has no choice yet and matches the title, first artist and length">Also approve close matches</button>
+    </div>
+    {% for row in rows %}
+    <div class="swap">
+        <input type="hidden" name="shown" value="{{ row.id }}" />
+        <div class="local">{{ row.local.artists }} – {{ row.local.name }}</div>
+        <div class="meta">Local file{% if row.local.album %} · {{ row.local.album }}{% endif %}{% if row.local.duration_ms %} · {{ row.local.duration_ms | duration }}{% endif %}</div>
+        {% for c in row.candidates %}
+        <label class="cand">
+            <input type="radio" name="choice:{{ row.id }}" value="{{ c.uri }}" {% if row.chosen == c.uri %}checked{% endif %} />
+            <span>
+                {{ c.artists }} – {{ c.name }}{% if c.close %}<span class="tag">close match</span>{% endif %}
+                <a class="open" href="https://open.spotify.com/track/{{ c.uri.split(':')[-1] }}" target="_blank" rel="noopener">Open</a>
+                <span class="meta"><br />{{ c.album }}{% if c.release_date %} · {{ c.release_date[:4] }}{% endif %}{% if c.album_type %} · {{ c.album_type }}{% endif %}{% if c.duration_ms %} · {{ c.duration_ms | duration }}{% endif %}{% if c.plays %} · {{ c.plays }} play{{ "s" if c.plays != 1 }}{% endif %}</span>
+            </span>
+        </label>
+        {% else %}
+        <p class="meta">No Spotify version found.</p>
+        {% endfor %}
+        <label class="other">
+            <input type="radio" name="choice:{{ row.id }}" value="skip" {% if row.decision == "skipped" %}checked{% endif %} />
+            <span>Leave this file out</span>
+        </label>
+        <label>
+            <input type="radio" name="choice:{{ row.id }}" value="" {% if not row.decision %}checked{% endif %} />
+            <span>Decide later</span>
+        </label>
+    </div>
+    {% endfor %}
+    <div class="lt-actions"><button class="button" type="submit">Save choices</button></div>
+</form>
+{% else %}
+<p class="hint">Nothing here.</p>
+{% endif %}
+
+{% if pages > 1 %}
+<div class="lt-pager">
+    {% if page > 1 %}<a href="{{ url_for('listen_through_swaps', show=show, q=q or None, page=page - 1) }}">← Previous</a>{% endif %}
+    <span>Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a href="{{ url_for('listen_through_swaps', show=show, q=q or None, page=page + 1) }}">Next →</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

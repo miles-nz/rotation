@@ -19,12 +19,12 @@ _lock = threading.Lock()
 
 
 def _empty() -> dict:
-    return {"playlist_ids": [], "liked": False, "artists": [], "picks": {}}
+    return {"playlist_ids": [], "liked": False, "artists": [], "picks": {}, "links": {}}
 
 
 def load() -> dict:
     """The saved choices: {"playlist_ids": [...], "liked": bool, "artists":
-    [display names], "picks": {song key: bool}}."""
+    [display names], "picks": {song key: bool}, "links": {pair id: answer}}."""
     if not STATE_PATH.exists():
         return _empty()
     try:
@@ -72,3 +72,17 @@ def set_picks(picks: dict[str, bool]) -> dict:
     """Sets each song key in picks ticked or not; keys not in it are left as
     they are."""
     return _update(lambda state: state["picks"].update(picks))
+
+
+def set_links(answers: dict[str, str | None]) -> dict:
+    """Saves the answers to suggested transitions - {pair id: "join" |
+    "split" | None}, None taking an answer back."""
+
+    def change(state: dict) -> None:
+        for pair, answer in answers.items():
+            if answer is None:
+                state["links"].pop(pair, None)
+            else:
+                state["links"][pair] = answer
+
+    return _update(change)

@@ -423,6 +423,21 @@ def track_plays() -> list[tuple[str, str, int]]:
         ).fetchall()
 
 
+def plays_in_order() -> list[tuple[int, str, str]]:
+    """Every scrobble as (unix timestamp, artist, track), oldest first -
+    names exactly as stored. For finding what was played right after what."""
+    if not _PATH.exists():
+        return []
+    with closing(_connect()) as conn:
+        return conn.execute(
+            "SELECT s.timestamp, ar.name, t.name "
+            "FROM scrobbles s "
+            "JOIN tracks t ON t.id = s.track_id "
+            "JOIN artists ar ON ar.id = t.artist_id "
+            "ORDER BY s.timestamp"
+        ).fetchall()
+
+
 def lookup(data: dict, artist: str, name: str) -> dict:
     """Looks up a track's {"first", "last"} unix timestamps in an
     already-loaded index (see load()). Empty dict if never scrobbled or

@@ -26,3 +26,5 @@ settings.json.unreadable
 scrobble_fixes.json
 listen_through.json
 listen_through_pool.json
+listen_through_swaps.json
+listen_through_pairs.json

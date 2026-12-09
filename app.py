@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -8,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 from dotenv import load_dotenv
 from flask import Flask, flash, get_template_attribute, jsonify, redirect, render_template, request, session, url_for
-from spotipy import Spotify
+from spotipy import Spotify, SpotifyException
 from spotipy.cache_handler import MemoryCacheHandler
 
 from core.background_job import BackgroundJob
@@ -45,8 +46,11 @@ import lastfm.lastfm_client as lastfm_client_module
 import lastfm.most_played as most_played_module
 import lastfm.old_songs as old_songs_module
 import lastfm.scrobble_fixes as scrobble_fixes_module
+import listen_through.listing as listen_listing_module
 import listen_through.songs as listen_songs_module
 import listen_through.store as listen_store_module
+import listen_through.swaps as listen_swaps_module
+import listen_through.transitions as listen_transitions_module
 import spotify.rate_limit as spotify_rate_limit
 import visuals.artist_river as artist_river_module
 import visuals.listening_shape as listening_shape_module
@@ -225,7 +229,14 @@ _swap_job = BackgroundJob(
 )
 _fixes_job = BackgroundJob(["lastfm.scrobble_fixes", "lastfm.scrobble_history", "app"])
 _listen_job = BackgroundJob(
-    ["listen_through.songs", "playlists.playlist_cache", "lastfm.scrobble_history", "app"]
+    [
+        "listen_through.songs",
+        "listen_through.swaps",
+        "listen_through.transitions",
+        "playlists.playlist_cache",
+        "lastfm.scrobble_history",
+        "app",
+    ]
 )
 _forgotten_job = BackgroundJob(
     [
@@ -2472,6 +2483,7 @@ def listen_through_page():
     playlists = [{**p, "selected": p["id"] in chosen} for p in _owned_playlists(sp)]
     built_ids = {s["id"] for s in pool["sources"]} if pool else set()
     wanted_ids = chosen | ({listen_songs_module.LIKED_SONGS_ID} if state["liked"] else set())
+    current = listen_listing_module.current(pool, state) if pool else None
     return render_template(
         "listen_through.html",
         needs_credentials=False,
@@ -2480,7 +2492,10 @@ def listen_through_page():
         state=state,
         pool=pool,
         sources_changed=pool is not None and built_ids != wanted_ids,
-        songs=listen_songs_module.view(pool, state) if pool else None,
+        songs=current["view"] if current else None,
+        swaps=listen_swaps_module.summary([t["uri"] for t in pool["tracks"] if t["is_local"]]) if current else None,
+        transitions=listen_transitions_module.summary(current["pairs"], current["chains"]) if current else None,
+        pairs_built=listen_transitions_module.load() is not None,
         reviews=listen_songs_module.artist_review(pool, state) if pool else [],
     )
 
@@ -2538,7 +2553,9 @@ def listen_through_job_cancel():
 def listen_through_job_result():
     result = _listen_job.result
     _listen_job.result = None
-    if result is not None:
+    if result is not None and "message" in result:
+        flash(result["message"])
+    elif result is not None:
         message = f"Read {result['tracks']:,} songs from {result['sources']} sources."
         if result["missing"]:
             message += f" {result['missing']} chosen playlist(s) are no longer in your library and were skipped."
@@ -2614,6 +2631,265 @@ def listen_through_import():
     return redirect(url_for("listen_through_page") + "#artists")
 
 
+# --- Listen Through: local files ------------------------------------------------
+
+
+def _listen_ready():
+    """(pool, state) once there's a song list to work on, else None."""
+    pool = listen_songs_module.load_pool()
+    return (pool, listen_store_module.load()) if pool else None
+
+
+def _listen_job_page(heading: str, description: str):
+    return render_template(
+        "progress.html",
+        status_url=url_for("listen_through_job_status"),
+        cancel_url=url_for("listen_through_job_cancel"),
+        result_url=url_for("listen_through_job_result"),
+        back_url=url_for("listen_through_page"),
+        heading=heading,
+        description=description,
+    )
+
+
+def _short_id(uri: str) -> str:
+    return hashlib.sha1(uri.encode()).hexdigest()[:12]
+
+
+@app.route("/listen-through/swaps/find")
+def listen_through_swaps_find():
+    ready = _listen_ready()
+    if not ready or not _lastfm_configured() or get_authenticated_client() is None:
+        return redirect(url_for("listen_through_page"))
+    pool, _ = ready
+    local_files = [t for t in pool["tracks"] if t["is_local"]]
+
+    def target(cancel_check):
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
+        result = listen_swaps_module.find_proposals(sp, local_files, cancel_check)
+        return {"message": (
+            f"Looked up {result['searched']} local file{'s' if result['searched'] != 1 else ''}: "
+            f"{result['matched']} with a Spotify version to review, {result['unmatched']} with none found."
+        )}
+
+    _listen_job.start(target)
+    return _listen_job_page(
+        "Looking for Spotify versions…",
+        "Searching Spotify for each local file that hasn't been looked up yet. Searches are spaced out to stay "
+        "under Spotify's rate limit, so this takes a few minutes; what it finds is saved as it goes and it's safe to cancel. "
+        "Nothing is swapped until you approve it.",
+    )
+
+
+SWAP_FILTERS = {
+    "undecided": "To review",
+    "approved": "Approved",
+    "skipped": "Left out",
+    "unmatched": "No match found",
+    "all": "All",
+}
+SWAPS_PER_PAGE = 25
+
+
+@app.route("/listen-through/swaps")
+def listen_through_swaps():
+    ready = _listen_ready()
+    if not ready:
+        return redirect(url_for("listen_through_page"))
+    pool, state = ready
+    view = listen_listing_module.current(pool, state)["view"]
+    saved = listen_swaps_module.load()
+    # Local files whose swap is approved have left the list's "local" bucket,
+    # so go by the pool, not the view.
+    local_files = [t for t in pool["tracks"] if t["is_local"]]
+
+    show = request.args.get("show", "undecided")
+    if show not in SWAP_FILTERS:
+        show = "undecided"
+    query = request.args.get("q", "").strip().casefold()
+    rows = []
+    for track in local_files:
+        entry = saved.get(track["uri"])
+        if entry is None:
+            continue
+        if show == "undecided" and not (entry["candidates"] and entry["decision"] is None):
+            continue
+        if show == "approved" and entry["decision"] != "approved":
+            continue
+        if show == "skipped" and entry["decision"] != "skipped":
+            continue
+        if show == "unmatched" and entry["candidates"]:
+            continue
+        if query and query not in f"{track['artists']} {track['name']} {track['album']}".casefold():
+            continue
+        rows.append({"id": _short_id(track["uri"]), "local": track, **entry})
+    rows.sort(key=lambda r: _listen_sort_key(r["local"]))
+
+    pages = max(1, -(-len(rows) // SWAPS_PER_PAGE))
+    page = min(max(1, request.args.get("page", 1, type=int)), pages)
+    start = (page - 1) * SWAPS_PER_PAGE
+    return render_template(
+        "listen_through_swaps.html",
+        rows=rows[start : start + SWAPS_PER_PAGE],
+        total=len(rows),
+        page=page,
+        pages=pages,
+        show=show,
+        filters=SWAP_FILTERS,
+        q=request.args.get("q", "").strip(),
+        summary=listen_swaps_module.summary([t["uri"] for t in local_files]),
+        looked_up_all=all(t["uri"] in saved for t in local_files),
+        counts=view["counts"],
+    )
+
+
+@app.route("/listen-through/swaps/decide", methods=["POST"])
+def listen_through_swaps_decide():
+    saved = listen_swaps_module.load()
+    by_id = {_short_id(uri): uri for uri in saved}
+    decisions: dict[str, str | None] = {}
+    for short_id in request.form.getlist("shown"):
+        uri = by_id.get(short_id)
+        if uri is None:
+            continue
+        choice = request.form.get(f"choice:{short_id}", "")
+        entry = saved[uri]
+        if request.form.get("bulk") == "close" and not choice and entry["candidates"] and entry["candidates"][0].get("close"):
+            choice = entry["candidates"][0]["uri"]
+        decisions[uri] = choice or None
+    changed = listen_swaps_module.decide(decisions)
+    flash(f"Saved {changed} change{'s' if changed != 1 else ''}.")
+    return redirect(request.form.get("next") or url_for("listen_through_swaps"))
+
+
+# --- Listen Through: transitions -------------------------------------------------------
+
+
+@app.route("/listen-through/transitions/find")
+def listen_through_transitions_find():
+    ready = _listen_ready()
+    if not ready or not _lastfm_configured() or get_authenticated_client() is None:
+        return redirect(url_for("listen_through_page"))
+    pool, state = ready
+    songs = listen_listing_module.current(pool, state)["view"]["songs"]
+
+    def target(cancel_check):
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
+        result = listen_transitions_module.find_pairs(sp, songs, cancel_check)
+        return {"message": (
+            f"Suggested {result['both'] + result['missing']:,} transitions: {result['both']:,} between two songs "
+            f"already in the list and {result['missing']:,} that would add a song."
+        )}
+
+    _listen_job.start(target)
+    return _listen_job_page(
+        "Finding transitions…",
+        "Syncing your scrobbles, then working out which songs sit next to each other on an album and how often "
+        "you've played them back to back. Albums with a song that might need adding are looked up on Spotify.",
+    )
+
+
+TRANSITION_STATUSES = {"undecided": "To review", "join": "Joined", "split": "Not joined", "all": "All"}
+TRANSITION_EVIDENCE = {"played": "Played back to back", "all": "Every neighbouring pair"}
+ALBUMS_PER_PAGE = 20
+
+
+@app.route("/listen-through/transitions")
+def listen_through_transitions():
+    ready = _listen_ready()
+    if not ready:
+        return redirect(url_for("listen_through_page"))
+    pool, state = ready
+    current = listen_listing_module.current(pool, state)
+
+    status = request.args.get("status", "undecided")
+    status = status if status in TRANSITION_STATUSES else "undecided"
+    evidence = request.args.get("evidence", "played")
+    evidence = evidence if evidence in TRANSITION_EVIDENCE else "played"
+    query = request.args.get("q", "").strip().casefold()
+
+    albums: dict[str, dict] = {}
+    for pair in current["pairs"]:
+        if evidence == "played" and not pair["together"]:
+            continue
+        if status == "undecided" and pair["answer"] is not None:
+            continue
+        if status in ("join", "split") and pair["answer"] != status:
+            continue
+        if query and query not in f"{pair['a']['artists']} {pair['album']} {pair['a']['name']} {pair['b']['name']}".casefold():
+            continue
+        group = albums.setdefault(
+            pair["a"]["album_id"], {"album": pair["album"], "artists": pair["a"]["artists"], "pairs": [], "best": 0}
+        )
+        group["pairs"].append(pair)
+        group["best"] = max(group["best"], pair["together"])
+    groups = sorted(albums.values(), key=lambda g: (-g["best"], g["artists"].casefold(), g["album"].casefold()))
+    for group in groups:
+        group["pairs"].sort(key=lambda p: p["a"].get("track_number") or 0)
+
+    pages = max(1, -(-len(groups) // ALBUMS_PER_PAGE))
+    page = min(max(1, request.args.get("page", 1, type=int)), pages)
+    start = (page - 1) * ALBUMS_PER_PAGE
+    return render_template(
+        "listen_through_transitions.html",
+        groups=groups[start : start + ALBUMS_PER_PAGE],
+        total_pairs=sum(len(g["pairs"]) for g in groups),
+        total_albums=len(groups),
+        page=page,
+        pages=pages,
+        status=status,
+        evidence=evidence,
+        statuses=TRANSITION_STATUSES,
+        evidences=TRANSITION_EVIDENCE,
+        q=request.args.get("q", "").strip(),
+        summary=listen_transitions_module.summary(current["pairs"], current["chains"]),
+        pairs_built=listen_transitions_module.load() is not None,
+    )
+
+
+@app.route("/listen-through/transitions/answer", methods=["POST"])
+def listen_through_transitions_answer():
+    answers: dict[str, str | None] = {}
+    for pid in request.form.getlist("shown"):
+        answer = request.form.get(f"answer:{pid}", "")
+        answers[pid] = answer if answer in (listen_transitions_module.JOIN, listen_transitions_module.SPLIT) else None
+    listen_store_module.set_links(answers)
+    flash("Saved.")
+    return redirect(request.form.get("next") or url_for("listen_through_transitions"))
+
+
+@app.route("/listen-through/play", methods=["POST"])
+def listen_through_play():
+    """Plays the end of one song running into the next, on the Spotify device
+    that's active, to hear whether the join works. Needs Spotify Premium."""
+    ready = _listen_ready()
+    sp = get_authenticated_client()
+    if sp is None:
+        return jsonify({"ok": False, "message": "Log in with Spotify again."}), 401
+    pair_id = request.form.get("pair", "")
+    pair = next((p for p in (listen_listing_module.current(*ready)["pairs"] if ready else []) if p["id"] == pair_id), None)
+    if pair is None:
+        return jsonify({"ok": False, "message": "That pair isn't in the list any more."}), 404
+    lead_in_ms = 12_000
+    try:
+        sp.start_playback(
+            uris=[pair["a"]["uri"], pair["b"]["uri"]],
+            position_ms=max(0, (pair["a"].get("duration_ms") or 0) - lead_in_ms),
+        )
+    except SpotifyException as exc:
+        reason = (getattr(exc, "reason", None) or "").upper()
+        if exc.http_status == 404 or reason == "NO_ACTIVE_DEVICE":
+            message = "No active Spotify device. Start playing something in Spotify on a phone or computer, then try again."
+        elif reason == "PREMIUM_REQUIRED":
+            message = "Playing a song from here needs Spotify Premium."
+        elif exc.http_status in (401, 403):
+            message = "Spotify wouldn't allow it - log out and log in again to give the app playback control."
+        else:
+            message = f"Spotify couldn't play it ({exc.http_status})."
+        return jsonify({"ok": False, "message": message}), 400
+    return jsonify({"ok": True, "message": f"Playing the end of {pair['a']['name']} into {pair['b']['name']}."})
+
+
 LISTEN_LISTS = {
     "songs": ("Songs in the list", "songs", "What the shuffle will draw from, one version of each song."),
     "duplicates": (
@@ -2647,7 +2923,7 @@ def listen_through_list(kind: str):
     if kind not in LISTEN_LISTS or pool is None:
         return redirect(url_for("listen_through_page"))
     title, key, blurb = LISTEN_LISTS[kind]
-    songs = listen_songs_module.view(pool, listen_store_module.load())
+    songs = listen_listing_module.current(pool, listen_store_module.load())["view"]
 
     query = request.args.get("q", "").strip().casefold()
 

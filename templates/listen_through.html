@@ -175,16 +175,64 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
     </details>
 </section>
 
+<section class="lt-card" id="local-files">
+    <h2>3. Local files</h2>
+    {% if swaps.files %}
+    <p>
+        Spotify's API can't add a local file to a playlist, so each one is swapped for the Spotify
+        version of the song - found by search, and used only once you approve it. A local file
+        without an approved swap is left out.
+    </p>
+    <p>
+        <strong>{{ swaps.files }}</strong> local file{{ "s" if swaps.files != 1 }} in your sources:
+        {{ swaps.approved }} swapped, {{ swaps.skipped }} left out,
+        {{ swaps.undecided }} to review, {{ swaps.unmatched }} with no match found,
+        {{ swaps.files - swaps.looked_up }} not looked up yet.
+    </p>
+    <div class="lt-actions">
+        {% if swaps.looked_up < swaps.files %}
+        <a class="button" href="{{ url_for('listen_through_swaps_find') }}">Look for Spotify versions</a>
+        {% endif %}
+        <a class="button {{ 'secondary' if swaps.looked_up < swaps.files else '' }}" href="{{ url_for('listen_through_swaps') }}">Review swaps</a>
+    </div>
+    {% else %}
+    <p class="hint">There are no local files in your sources.</p>
+    {% endif %}
+</section>
+
+<section class="lt-card" id="transitions">
+    <h2>4. Transitions</h2>
+    <p>
+        Songs that run into each other on an album can stay together, in order, in the shuffle.
+        Confirm or reject each pair of songs that sit next to each other on an album, and play the
+        join to hear it. Where only one song of a pair is in the list, joining the pair adds the other.
+    </p>
+    {% if pairs_built %}
+    <p>
+        <strong>{{ "{:,}".format(transitions.pairs) }}</strong> neighbouring pairs
+        ({{ "{:,}".format(transitions.played) }} you've played back to back, {{ "{:,}".format(transitions.needs_song) }} that would add a song):
+        {{ "{:,}".format(transitions.joined) }} joined in {{ "{:,}".format(transitions.chains) }} run{{ "s" if transitions.chains != 1 }},
+        {{ "{:,}".format(transitions.split) }} not joined, {{ "{:,}".format(transitions.undecided) }} to review.
+    </p>
+    {% endif %}
+    <div class="lt-actions">
+        <a class="button {{ 'secondary' if pairs_built else '' }}" href="{{ url_for('listen_through_transitions_find') }}">{{ "Find transitions again" if pairs_built else "Find transitions" }}</a>
+        {% if pairs_built %}<a class="button" href="{{ url_for('listen_through_transitions') }}">Review transitions</a>{% endif %}
+    </div>
+    {% if pairs_built %}<p class="hint">Find them again after changing the sources, swaps or artist ticks, to include the new songs. Your answers are kept.</p>{% endif %}
+</section>
+
 <section class="lt-card" id="song-list">
-    <h2>3. The song list</h2>
+    <h2>5. The song list</h2>
     {% set c = songs.counts %}
     <div class="counts">
         <span>Songs read from the sources</span><span class="num">{{ "{:,}".format(c.entries) }}</span>
         <span class="minus">Same song in more than one place</span><span class="num minus">−{{ "{:,}".format(c.entries - c.unique) }}</span>
         <span>Different songs</span><span class="num">{{ "{:,}".format(c.unique) }}</span>
         <span class="minus"><a href="{{ url_for('listen_through_list', kind='held_back') }}">Held back by the artist filter</a></span><span class="num minus">−{{ "{:,}".format(c.held_back) }}</span>
-        <span class="minus"><a href="{{ url_for('listen_through_list', kind='local') }}">Local files</a> (swaps come next)</span><span class="num minus">−{{ "{:,}".format(c.local) }}</span>
+        <span class="minus"><a href="{{ url_for('listen_through_list', kind='local') }}">Local files without a swap</a></span><span class="num minus">−{{ "{:,}".format(c.local) }}</span>
         <span class="minus"><a href="{{ url_for('listen_through_list', kind='duplicates') }}">Duplicates on other releases</a></span><span class="num minus">−{{ "{:,}".format(c.duplicates) }}</span>
+        {% if c.extras %}<span class="minus">Added to complete joined transitions</span><span class="num minus">+{{ "{:,}".format(c.extras) }}</span>{% endif %}
         <span class="total"><a href="{{ url_for('listen_through_list', kind='songs') }}">In the song list</a></span><span class="num total">{{ "{:,}".format(c.songs) }}</span>
     </div>
     <p class="hint">

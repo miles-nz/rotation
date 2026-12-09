@@ -21,6 +21,8 @@ SCOPES = " ".join(
         "playlist-read-collaborative",
         "playlist-modify-public",
         "playlist-modify-private",
+        # Listen Through's "play this join" button. Needs Premium too.
+        "user-modify-playback-state",
     ]
 )
 

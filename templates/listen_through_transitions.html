@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Transitions - Listen Through - Rotation{% endblock %}
+{% block nav %}<p class="nav"><a href="{{ url_for('listen_through_page') }}#transitions">← Listen Through</a></p>{% endblock %}
+{% block extra_style %}
+.notice { border: 1px solid var(--accent); border-radius: 8px; padding: 0.6rem 0.8rem; margin: 0.75rem 0; }
+.lt-filters { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }
+.lt-filters a { padding: 0.3rem 0.75rem; border: 1px solid var(--border); border-radius: 999px; text-decoration: none; color: inherit; font-size: 0.9rem; }
+.lt-filters a.on { border-color: var(--accent); background: var(--banner-bg); color: var(--banner-text); font-weight: 600; }
+.lt-search { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8rem 0; }
+.lt-search input[type="search"] { flex: 1; min-width: 10rem; padding: 0.5rem 0.6rem; border: 1px solid var(--border-light); border-radius: 6px; }
+.lt-search .button { margin-right: 0; }
+.album { border: 1px solid var(--border); border-radius: 10px; margin: 0.8rem 0; overflow: hidden; }
+.album-head { padding: 0.6rem 0.8rem; background: var(--hover-bg); display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; }
+.album-head .title { font-weight: 600; flex: 1; min-width: 12rem; line-height: 1.3; }
+.album-head .title span { font-weight: 400; color: var(--muted); }
+.album-head button { font: inherit; font-size: 0.8rem; padding: 0.25rem 0.65rem; border: 1px solid var(--border-light); border-radius: 999px; background: var(--bg); color: inherit; cursor: pointer; }
+.pair { padding: 0.6rem 0.8rem; border-top: 1px solid var(--border); }
+.pair .songs { line-height: 1.35; }
+.pair .arrow { color: var(--muted); }
+.pair .meta { color: var(--muted); font-size: 0.82rem; margin-top: 0.15rem; }
+.pair .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1rem; margin-top: 0.45rem; }
+.pair .controls label { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+.pair .controls input { width: 1.1rem; height: 1.1rem; }
+.pair .play { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.8rem; border: 1px solid var(--accent); border-radius: 999px; background: var(--bg); color: inherit; cursor: pointer; }
+.pair .play:disabled { opacity: 0.6; cursor: default; }
+.tag { font-size: 0.7rem; padding: 0.05rem 0.4rem; border: 1px solid var(--border-light); border-radius: 999px; margin-left: 0.3rem; vertical-align: 0.1em; color: var(--muted); }
+.tag.adds { border-color: var(--warning); color: var(--warning); }
+.lt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1rem 0; }
+.lt-actions .button { margin-right: 0; }
+.lt-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0; }
+.lt-pager a { color: inherit; }
+.toast { position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); max-width: min(90vw, 28rem); padding: 0.6rem 1rem; border-radius: 8px; background: #222; color: #fff; font-size: 0.9rem; box-shadow: 0 4px 16px rgba(0,0,0,0.3); z-index: 10; }
+.toast[hidden] { display: none; }
+{% endblock %}
+{% block content %}
+<h1>Transitions</h1>
+{% for message in get_flashed_messages() %}<p class="notice">{{ message }}</p>{% endfor %}
+<p>
+    Songs that sit next to each other on an album. Join a pair and the two stay together, in order,
+    when the list is shuffled; pairs that follow on from each other join into a run. Play the join
+    to hear it on your active Spotify device (needs Spotify Premium).
+</p>
+{% if not pairs_built %}
+<p><a class="button" href="{{ url_for('listen_through_transitions_find') }}">Find transitions</a></p>
+{% else %}
+<p class="hint">
+    {{ "{:,}".format(summary.pairs) }} pairs: {{ "{:,}".format(summary.joined) }} joined
+    ({{ summary.chains }} run{{ "s" if summary.chains != 1 }}{% if summary.added %}, adding {{ summary.added }} song{{ "s" if summary.added != 1 }}{% endif %}),
+    {{ "{:,}".format(summary.split) }} not joined, {{ "{:,}".format(summary.undecided) }} to review.
+    "Played back to back" means you've played the second song straight after the first.
+</p>
+
+<div class="lt-filters">
+    {% for key, label in evidences.items() %}
+    <a href="{{ url_for('listen_through_transitions', status=status, evidence=key, q=q or None) }}" class="{{ 'on' if key == evidence }}">{{ label }}</a>
+    {% endfor %}
+</div>
+<div class="lt-filters">
+    {% for key, label in statuses.items() %}
+    <a href="{{ url_for('listen_through_transitions', status=key, evidence=evidence, q=q or None) }}" class="{{ 'on' if key == status }}">{{ label }}</a>
+    {% endfor %}
+</div>
+<form class="lt-search" method="get" action="{{ url_for('listen_through_transitions') }}">
+    <input type="hidden" name="status" value="{{ status }}" />
+    <input type="hidden" name="evidence" value="{{ evidence }}" />
+    <input type="search" name="q" value="{{ q }}" placeholder="Search artist, album or song" aria-label="Search" />
+    <button class="button secondary" type="submit">Search</button>
+</form>
+
+<p><strong>{{ "{:,}".format(total_pairs) }}</strong> pair{{ "s" if total_pairs != 1 }} on <strong>{{ "{:,}".format(total_albums) }}</strong> album{{ "s" if total_albums != 1 }}</p>
+
+{% if groups %}
+<form method="post" action="{{ url_for('listen_through_transitions_answer') }}">
+    <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}" />
+    <div class="lt-actions"><button class="button" type="submit">Save answers</button></div>
+    {% for group in groups %}
+    <div class="album">
+        <div class="album-head">
+            <div class="title">{{ group.album }} <span>· {{ group.artists }}</span></div>
+            <button type="button" data-set="join">Join all</button>
+            <button type="button" data-set="split">Don't join any</button>
+            <button type="button" data-set="">Clear</button>
+        </div>
+        {% for p in group.pairs %}
+        <div class="pair">
+            <input type="hidden" name="shown" value="{{ p.id }}" />
+            <div class="songs">
+                {{ p.a.track_number }}. {{ p.a.name }}{% if p.missing == "a" %}<span class="tag adds">not in your list - joining adds it</span>{% endif %}
+                <span class="arrow">→</span>
+                {{ p.b.track_number }}. {{ p.b.name }}{% if p.missing == "b" %}<span class="tag adds">not in your list - joining adds it</span>{% endif %}
+            </div>
+            <div class="meta">
+                {% if p.together %}Played back to back {{ p.together }} time{{ "s" if p.together != 1 }}{% if p.plays %} of {{ p.plays }} play{{ "s" if p.plays != 1 }} of the first{% endif %}{% else %}Not played back to back{% endif %}
+            </div>
+            <div class="controls">
+                <button class="play" type="button" data-pair="{{ p.id }}">▶ Play the join</button>
+                <label><input type="radio" name="answer:{{ p.id }}" value="join" {% if p.answer == "join" %}checked{% endif %} /> Join</label>
+                <label><input type="radio" name="answer:{{ p.id }}" value="split" {% if p.answer == "split" %}checked{% endif %} /> Don't join</label>
+                <label><input type="radio" name="answer:{{ p.id }}" value="" {% if not p.answer %}checked{% endif %} /> Decide later</label>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endfor %}
+    <div class="lt-actions"><button class="button" type="submit">Save answers</button></div>
+</form>
+{% else %}
+<p class="hint">Nothing here.</p>
+{% endif %}
+
+{% if pages > 1 %}
+<div class="lt-pager">
+    {% if page > 1 %}<a href="{{ url_for('listen_through_transitions', status=status, evidence=evidence, q=q or None, page=page - 1) }}">← Previous</a>{% endif %}
+    <span>Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a href="{{ url_for('listen_through_transitions', status=status, evidence=evidence, q=q or None, page=page + 1) }}">Next →</a>{% endif %}
+</div>
+{% endif %}
+<p class="hint">Save before moving to another page - answers you haven't saved are dropped.</p>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script>
+    document.querySelectorAll(".album-head button[data-set]").forEach((button) => {
+        button.addEventListener("click", () => {
+            const album = button.closest(".album");
+            album.querySelectorAll(".pair").forEach((pair) => {
+                const radio = pair.querySelector('input[type="radio"][value="' + button.dataset.set + '"]');
+                if (radio) radio.checked = true;
+            });
+        });
+    });
+
+    const toast = document.getElementById("toast");
+    let toastTimer;
+    function showToast(message) {
+        toast.textContent = message;
+        toast.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toast.hidden = true; }, 5000);
+    }
+    document.querySelectorAll("button.play").forEach((button) => {
+        button.addEventListener("click", async () => {
+            button.disabled = true;
+            try {
+                const body = new FormData();
+                body.append("pair", button.dataset.pair);
+                const response = await fetch("{{ url_for('listen_through_play') }}", {
+                    method: "POST", body, headers: { "Accept": "application/json" },
+                });
+                const data = await response.json();
+                showToast(data.message || "That didn't work.");
+            } catch (err) {
+                showToast("That didn't work - check your connection and try again.");
+            } finally {
+                button.disabled = false;
+            }
+        });
+    });
+</script>
+{% endif %}
+{% endblock %}

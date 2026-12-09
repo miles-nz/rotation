@@ -5,8 +5,10 @@ import json
 import logging
 import os
 import threading
+import time
 from datetime import datetime, timezone
 
+import requests
 from spotipy import Spotify
 
 from core.cancellation import CancelCheck, check_cancelled
@@ -72,7 +74,7 @@ def song_key(track: dict) -> str:
 # --- Last.fm plays -----------------------------------------------------------
 
 
-def _plays_index() -> dict[tuple[str, str], int]:
+def plays_index() -> dict[tuple[str, str], int]:
     index: dict[tuple[str, str], int] = {}
     for artist, name, count in scrobble_history.track_plays():
         key = (artist.strip().casefold(), name.strip().casefold())
@@ -98,7 +100,25 @@ def plays_for(track: dict, index: dict[tuple[str, str], int]) -> int:
 # --- Building the pool --------------------------------------------------------
 
 
-def _compact(track: dict) -> dict:
+def retry_network(call, attempts: int = 3):
+    """Runs call(), trying again after a timeout or dropped connection (a long
+    run of lookups meets a few); raises the last error if every attempt
+    fails. Spotify errors, like a rate limit, are left to the caller."""
+    for attempt in range(1, attempts + 1):
+        try:
+            return call()
+        except requests.exceptions.RequestException:
+            if attempt == attempts:
+                raise
+            logger.warning("network error talking to Spotify, trying again", exc_info=True)
+            time.sleep(2 * attempt)
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def compact(track: dict) -> dict:
     return {field: track.get(field) for field in _KEPT_FIELDS}
 
 
@@ -131,7 +151,7 @@ def build_pool(sp: Spotify, state: dict, cancel_check: CancelCheck | None = None
         for track in tracks:
             entry = by_uri.get(track["uri"])
             if entry is None:
-                entry = by_uri[track["uri"]] = {**_compact(track), "sources": []}
+                entry = by_uri[track["uri"]] = {**compact(track), "sources": []}
             if index not in entry["sources"]:
                 entry["sources"].append(index)
 
@@ -145,13 +165,13 @@ def build_pool(sp: Spotify, state: dict, cancel_check: CancelCheck | None = None
 
     logger.info("syncing your scrobbles to count plays")
     scrobble_history.sync(cancel_check)
-    index = _plays_index()
+    index = plays_index()
     tracks = list(by_uri.values())
     for track in tracks:
         track["plays"] = plays_for(track, index)
 
     pool = {
-        "built_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "built_at": now(),
         "sources": sources,
         "tracks": tracks,
     }
@@ -208,32 +228,59 @@ def _artist_set(track: dict) -> set[str]:
 
 
 _view_lock = threading.Lock()
-_view_cache: tuple[tuple, dict] | None = None
+_view_cache: dict[tuple, dict] = {}
 
 
-def view(pool: dict, state: dict) -> dict:
+def view(
+    pool: dict,
+    state: dict,
+    swapped: dict[str, dict] | None = None,
+    extras: list[dict] | None = None,
+    inputs_version: tuple = (),
+) -> dict:
     """The song list worked out from the pool and the saved choices:
     {"songs": [...], "held_back": [...], "local": [...], "duplicates":
     [{"kept", "dropped": [...]}], "counts": {...}}. Kept until the pool or
-    the choices change."""
-    global _view_cache
+    the choices change.
+
+    swapped maps a local file's URI to the Spotify track approved to replace
+    it, which then goes through the artist filter and duplicate removal like
+    any other song; a local file with no swap is left out. extras are songs
+    added to the list on purpose (the missing half of a joined pair), kept
+    whatever the artist filter says. inputs_version stands for whatever
+    swapped and extras were made from, so the result is rebuilt when it
+    changes."""
+    swapped = swapped or {}
+    extras = extras or []
     signature = (
         pool["built_at"],
         json.dumps([state["artists"], sorted(state["picks"].items())]),
+        inputs_version,
     )
     with _view_lock:
-        if _view_cache is not None and _view_cache[0] == signature:
-            return _view_cache[1]
+        if signature in _view_cache:
+            return _view_cache[signature]
 
     picks = state["picks"]
     filtered = {name.casefold() for name in state["artists"]}
+    pool_uris = {t["uri"] for t in pool["tracks"]}
     kept: list[dict] = []
     held_back: list[dict] = []
     local: list[dict] = []
+    swapped_in = 0
+    swapped_already_there = 0
     for track in pool["tracks"]:
         if track["is_local"]:
-            local.append(track)
-        elif filtered & _artist_set(track) and not picks.get(song_key(track)):
+            replacement = swapped.get(track["uri"])
+            if replacement is None:
+                local.append(track)
+                continue
+            swapped_in += 1
+            if replacement["uri"] in pool_uris:
+                swapped_already_there += 1
+                continue  # already in the pool as itself
+            track = replacement
+        if filtered & _artist_set(track) and not picks.get(song_key(track)):
             held_back.append(track)
         else:
             kept.append(track)
@@ -245,6 +292,9 @@ def view(pool: dict, state: dict) -> dict:
         duplicates.append({"kept": best, "dropped": others})
         dropped.update(t["uri"] for t in others)
     songs = [t for t in kept if t["uri"] not in dropped]
+    have = {t["uri"] for t in songs}
+    added = [t for t in extras if t["uri"] not in have]
+    songs.extend(added)
 
     result = {
         "songs": songs,
@@ -256,12 +306,18 @@ def view(pool: dict, state: dict) -> dict:
             "unique": len(pool["tracks"]),
             "held_back": len(held_back),
             "local": len(local),
-            "duplicates": len(dropped),
+            "swapped": swapped_in,
+            "duplicates": len(dropped) + swapped_already_there,
+            "extras": len(added),
             "songs": len(songs),
         },
     }
     with _view_lock:
-        _view_cache = (signature, result)
+        # A few are kept: building the list takes two passes (see
+        # listing.current), and the first must not push out the second.
+        while len(_view_cache) >= 4:
+            _view_cache.pop(next(iter(_view_cache)))
+        _view_cache[signature] = result
     return result
 
 
