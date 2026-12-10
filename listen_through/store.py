@@ -100,14 +100,12 @@ def set_links(answers: dict[str, str | None]) -> dict:
     return _update(change)
 
 
-def add_song(track: dict, joins: list[str]) -> dict:
-    """Adds a song to the list by hand, joining it in the pairs given."""
+def add_song(track: dict) -> dict:
+    """Adds a song to the list by hand."""
 
     def change(state: dict) -> None:
         if track["uri"] not in {t["uri"] for t in state["added"]}:
             state["added"].append(track)
-        for pair in joins:
-            state["links"][pair] = "join"
 
     return _update(change)
 

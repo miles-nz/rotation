@@ -2857,10 +2857,12 @@ def listen_through_transitions():
     evidence = request.args.get("evidence", "played")
     evidence = evidence if evidence in TRANSITION_EVIDENCE else "played"
     query = request.args.get("q", "").strip().casefold()
+    added_uris = {t["uri"] for t in state["added"]}
 
     albums: dict[str, dict] = {}
     for pair in current["pairs"]:
-        if evidence == "played" and not pair["together"]:
+        by_hand = pair["a"]["uri"] in added_uris or pair["b"]["uri"] in added_uris
+        if evidence == "played" and not pair["together"] and not by_hand:
             continue
         if status == "undecided" and pair["answer"] is not None:
             continue
@@ -2893,6 +2895,7 @@ def listen_through_transitions():
         evidences=TRANSITION_EVIDENCE,
         q=request.args.get("q", "").strip(),
         added=state["added"],
+        added_uris=added_uris,
         summary=listen_transitions_module.summary(current["pairs"], current["chains"]),
         pairs_built=listen_transitions_module.load() is not None,
     )
@@ -2946,16 +2949,16 @@ def listen_through_transitions_add():
         return back
 
     pairs = listen_transitions_module.neighbours(track, songs)
-    listen_store_module.add_song(track, [listen_transitions_module.pair_id(p["a"], p["b"]) for p in pairs])
+    listen_store_module.add_song(track)
     where = f"track {track['track_number']} of {track['album']}" if track.get("track_number") else track["album"]
     if pairs:
         others = [p["a"] if p["b"]["uri"] == track["uri"] else p["b"] for p in pairs]
         joined = " and ".join(f"{t['track_number']}. {t['name']}" for t in others)
-        flash(f"Added {label} ({where}) and joined it to {joined}.")
+        flash(f"Added {label} ({where}). Its pairs with {joined} are below - join them or not.")
     else:
         flash(
             f"Added {label} ({where}). Neither song next to it on that album is in the list, "
-            "so it isn't joined to anything."
+            "so there's nothing to join it to."
         )
     return redirect(url_for("listen_through_transitions", status="all", evidence="all", q=track["album"]))
 

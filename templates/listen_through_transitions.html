@@ -49,9 +49,9 @@
 <details class="add-song" id="add-song" {% if added %}open{% endif %}>
     <summary>Add a song that's missing</summary>
     <p class="hint">
-        Paste a Spotify song link (Share → Copy Song Link). The song goes into the list, and is joined
-        to the songs either side of it on its album if they're in the list - copy the link from the same
-        album as those songs.
+        Paste a Spotify song link (Share → Copy Song Link). The song goes into the list, and its pairs
+        with the songs either side of it on its album show up below to join or not - copy the link from
+        the same album as those songs.
     </p>
     <form class="lt-search" method="post" action="{{ url_for('listen_through_transitions_add') }}">
         <input type="search" name="link" placeholder="https://open.spotify.com/track/…" aria-label="Spotify song link" />
@@ -118,9 +118,9 @@
         <div class="pair">
             <input type="hidden" name="shown" value="{{ p.id }}" />
             <div class="songs">
-                {{ p.a.track_number }}. {{ p.a.name }}{% if p.missing == "a" %}<span class="tag adds">not in your list - joining adds it</span>{% endif %}
+                {{ p.a.track_number }}. {{ p.a.name }}{% if p.missing == "a" %}<span class="tag adds">not in your list - joining adds it</span>{% endif %}{% if p.a.uri in added_uris %}<span class="tag">added by you</span>{% endif %}
                 <span class="arrow">→</span>
-                {{ p.b.track_number }}. {{ p.b.name }}{% if p.missing == "b" %}<span class="tag adds">not in your list - joining adds it</span>{% endif %}{% if p.added %}<span class="tag">added by you</span>{% endif %}
+                {{ p.b.track_number }}. {{ p.b.name }}{% if p.missing == "b" %}<span class="tag adds">not in your list - joining adds it</span>{% endif %}{% if p.b.uri in added_uris %}<span class="tag">added by you</span>{% endif %}
             </div>
             <div class="meta">
                 {% if p.together %}Played back to back {{ p.together }} time{{ "s" if p.together != 1 }}{% if p.plays %} of {{ p.plays }} play{{ "s" if p.plays != 1 }} of the first{% endif %}{% else %}Not played back to back{% endif %}

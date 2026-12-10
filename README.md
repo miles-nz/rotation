@@ -282,8 +282,9 @@ functions. Currently available:
   string together into one run. Your answers are saved, so finding
   transitions again (after changing the sources or ticks) never loses them.
   **Add a song that's missing** takes a Spotify song link: the song goes
-  into the list (no playlist is changed) and is joined to the songs either
-  side of it on its album that are in the list. It can be taken out again.
+  into the list (no playlist is changed), and its pairs with the songs
+  either side of it on its album are suggested like any others. It can be
+  taken out again.
 
   **Start** (tick to confirm the list is final) shuffles the song list with
   each artist's songs spread apart and joined runs kept together, saves the
