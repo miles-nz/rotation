@@ -247,7 +247,8 @@ def view(
     it, which then goes through the artist filter and duplicate removal like
     any other song; a local file with no swap is left out. extras are songs
     added to the list on purpose (the missing half of a joined pair), kept
-    whatever the artist filter says. inputs_version stands for whatever
+    whatever the artist filter says, and kept over the same song from
+    another release. inputs_version stands for whatever
     swapped and extras were made from, so the result is rebuilt when it
     changes."""
     swapped = swapped or {}
@@ -285,16 +286,20 @@ def view(
         else:
             kept.append(track)
 
+    # Extras join in the duplicate check and win it, so a song added by hand
+    # from one release replaces the same song from another.
+    extra_uris = {t["uri"] for t in extras}
+    kept_uris = {t["uri"] for t in kept}
+    added = [t for t in extras if t["uri"] not in kept_uris]
+    kept.extend(added)
+
     duplicates = []
     dropped: set[str] = set()
     for cluster in duplicates_module._release_clusters(kept):
-        best, *others = sorted(cluster, key=_preference)
+        best, *others = sorted(cluster, key=lambda t: (t["uri"] not in extra_uris, _preference(t)))
         duplicates.append({"kept": best, "dropped": others})
         dropped.update(t["uri"] for t in others)
     songs = [t for t in kept if t["uri"] not in dropped]
-    have = {t["uri"] for t in songs}
-    added = [t for t in extras if t["uri"] not in have]
-    songs.extend(added)
 
     result = {
         "songs": songs,

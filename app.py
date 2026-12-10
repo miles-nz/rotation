@@ -2940,15 +2940,24 @@ def listen_through_transitions_add():
 
     songs = listen_listing_module.current(pool, state)["view"]["songs"]
     in_list = any(t["uri"] == track["uri"] for t in songs)
-    pasted_from = None
+    def where_is(t: dict) -> str:
+        return f"track {t['track_number']} of {t['album']}" if t.get("track_number") else t["album"]
+
+    replaced = used_listed = None
     if not in_list:
-        # The same song from another release is in the list: use that one.
+        # The same song from another release is in the list. Use whichever
+        # release sits with the rest of its album in the list: the pasted
+        # one (it then replaces the other) or else the one already there.
         key = listen_songs_module.song_key(track)
         other = next((t for t in songs if listen_songs_module.song_key(t) == key), None)
         if other is not None:
-            pasted_from = track["album"]
-            track, in_list = dict(other), True
-            label = f"{track['name']} by {track['artists']}"
+            fits = bool(listen_transitions_module.neighbours(track, songs))
+            other_fits = bool(listen_transitions_module.neighbours(other, songs))
+            if fits and not other_fits:
+                replaced = other
+            else:
+                used_listed, track, in_list = track, dict(other), True
+                label = f"{track['name']} by {track['artists']}"
     album_view = redirect(url_for("listen_through_transitions", status="all", evidence="all", q=track["album"]))
     if track["uri"] in {t["uri"] for t in state["added"]}:
         flash(f"{label} is already added - its pairs are below.")
@@ -2958,9 +2967,21 @@ def listen_through_transitions_add():
     # album even when they haven't been played back to back.
     pairs = listen_transitions_module.neighbours(track, songs)
     listen_store_module.add_song(track)
-    where = f"track {track['track_number']} of {track['album']}" if track.get("track_number") else track["album"]
-    if pasted_from is not None:
-        done = f"Your list has {label} as {where}, not from {pasted_from}, so that version is used."
+    where = where_is(track)
+
+    def release(t: dict, versus: dict) -> str:
+        if t["album"].casefold() == versus["album"].casefold():
+            total = f"{t['album_total_tracks']}-track " if t.get("album_total_tracks") else ""
+            return f"the {total}release of {t['album']}"
+        return t["album"]
+
+    if replaced is not None:
+        done = (
+            f"Added {label} from {release(track, replaced)} (track {track['track_number']}) in place of "
+            f"the copy from {release(replaced, track)}, so it sits with the rest of its album."
+        )
+    elif used_listed is not None:
+        done = f"Your list already has {label} from {release(track, used_listed)}, so that version is used."
     elif in_list:
         done = f"{label} ({where}) was already in the song list."
     else:
@@ -2982,10 +3003,17 @@ def listen_through_transitions_remove_added():
     pool = listen_songs_module.load_pool()
     if added is not None and pool is not None:
         without = {**state, "added": [t for t in state["added"] if t["uri"] != uri]}
-        stays = any(t["uri"] == uri for t in listen_listing_module.current(pool, without)["view"]["songs"])
+        remaining = listen_listing_module.current(pool, without)["view"]["songs"]
+        stays = any(t["uri"] == uri for t in remaining)
+        key = listen_songs_module.song_key(added)
+        other = None if stays else next((t for t in remaining if listen_songs_module.song_key(t) == key), None)
         listen_store_module.remove_song(uri, clear_links=not stays)
         if stays:
             flash(f"{added['name']} by {added['artists']} is in your chosen playlists, so it stays in the list.")
+        elif other is not None:
+            total = f"{other['album_total_tracks']}-track " if other.get("album_total_tracks") else ""
+            album = f"the {total}release of {other['album']}" if other["album"].casefold() == added["album"].casefold() else other["album"]
+            flash(f"{added['name']} by {added['artists']} is back to the copy from {album}.")
         else:
             flash(f"Took {added['name']} by {added['artists']} back out of the list.")
     return redirect(url_for("listen_through_transitions") + "#add-song")
