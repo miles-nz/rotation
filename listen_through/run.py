@@ -80,6 +80,12 @@ def _change(change) -> dict | None:
         return run
 
 
+def replace(run: dict) -> None:
+    """Puts a listen-through back from a backup (see transfer)."""
+    with _write_lock:
+        _save({"put_back": [], "updated_at": None, "update_error": None, **run})
+
+
 def end() -> None:
     """Forgets the listen-through. The up next playlist is left as it is."""
     with _write_lock:

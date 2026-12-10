@@ -2655,11 +2655,12 @@ def listen_through_import():
 
 @app.route("/listen-through/export")
 def listen_through_export():
-    body = json.dumps(listen_transfer_module.export())
+    data = listen_transfer_module.export()
+    name = "listen-through-backup" if data["run"] else "listen-through-setup"
     return app.response_class(
-        body,
+        json.dumps(data),
         mimetype="application/json",
-        headers={"Content-Disposition": "attachment; filename=listen-through-setup.json"},
+        headers={"Content-Disposition": f"attachment; filename={name}-{data['exported_at'][:10]}.json"},
     )
 
 
@@ -2667,7 +2668,7 @@ def listen_through_export():
 def listen_through_restore():
     back = redirect(url_for("listen_through_page") + "#move")
     if listen_run_module.load() is not None:
-        flash("A listen-through is under way - end it before replacing the setup.")
+        flash("A listen-through is under way here - end it before importing over it.")
         return back
     if "confirm" not in request.form:
         flash("Tick the box to confirm replacing this copy's setup.")
@@ -2682,12 +2683,21 @@ def listen_through_restore():
         flash(f"Couldn't import: {exc}")
         return back
     c = listen_transfer_module.restore(data)
-    flash(
+    message = (
         f"Imported {c['playlists']} playlists{' and Liked Songs' if c['liked'] else ''}, "
         f"{c['artists']} filtered artists with {c['picks']} ticks, {c['swaps']} local file suggestions "
-        f"and {c['pairs']:,} transition suggestions ({c['links']:,} answered). "
-        "Build the song list to read them."
+        f"and {c['pairs']:,} transition suggestions ({c['links']:,} answered)."
     )
+    if c["run"]:
+        session.pop("listen_setup", None)
+        listen_run_module.update_in_background(lambda: get_authenticated_client(long_running=True), min_age_seconds=0)
+        flash(
+            f"{message} Your listen-through is back too ({len(c['run']['songs']):,} songs, started "
+            f"{_ago(c['run']['started_at'])}); your progress comes from your scrobbles, and up next is being "
+            "updated. Build the song list before changing it."
+        )
+    else:
+        flash(f"{message} Build the song list to read them.")
     return redirect(url_for("listen_through_page"))
 
 

@@ -318,6 +318,9 @@ functions. Currently available:
   Each copy of the app keeps its own setup; **Move this setup to another
   copy** downloads the sources, artist ticks, local file and transition
   suggestions and answers as one file, which the other copy imports.
+  During a listen-through the file includes it too (**Download a backup**
+  on its page): if a copy loses the listen-through, importing the file
+  brings the order back, and progress comes back from your scrobbles.
 - **Snapshots** - once a day (at the hour set on the **Settings** page,
   4am UTC by default), every
   playlist you own plus Liked Songs is snapshotted if it's changed since

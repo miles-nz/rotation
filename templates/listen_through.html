@@ -299,10 +299,11 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
         <p class="hint">
             Each copy (a local run, Railway) keeps its own setup. Download it here and import it on
             the other copy to carry over the chosen sources, filtered artists and their ticks, local
-            file suggestions and transition suggestions, with your answers. Then build the song list there.
+            file suggestions and transition suggestions, with your answers - and the listen-through, if
+            one is under way, so the file is a backup of it too. Then build the song list there.
         </p>
         <div class="lt-actions">
-            <a class="button secondary lt-small" href="{{ url_for('listen_through_export') }}">Download setup</a>
+            <a class="button secondary lt-small" href="{{ url_for('listen_through_export') }}">Download {{ "backup" if run_counts else "setup" }}</a>
         </div>
         <form method="post" action="{{ url_for('listen_through_restore') }}" enctype="multipart/form-data">
             <p><input type="file" name="setup" accept=".json,application/json" aria-label="Exported setup file" /></p>

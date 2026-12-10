@@ -94,6 +94,12 @@ details.end input[type="text"] { padding: 0.45rem 0.6rem; border: 1px solid var(
     <a href="{{ url_for('listen_through_page', setup=1) }}">Change the song list</a> - what you've
     heard and skipped stays as it is.
 </p>
+<p class="hint">
+    <a href="{{ url_for('listen_through_export') }}">Download a backup</a> of the listen-through (its
+    order, with your setup) every so often. If this copy of the app ever loses it, import the file
+    under "Move this setup" at the bottom of the Listen Through page; your progress comes back from
+    your scrobbles.
+</p>
 
 <details class="end" id="end">
     <summary>End this listen-through</summary>
