@@ -290,7 +290,9 @@ functions. Currently available:
   the listed one is used. It can be taken out again.
 
   **Start** (tick to confirm the list is final) shuffles the song list with
-  each artist's songs spread apart and joined runs kept together, saves the
+  each artist's songs spread apart (by the first artist credited, so a song
+  with a featured artist counts as the main artist's) and joined runs kept
+  together, saves the
   order (`listen_through_run.json`, gitignored) and makes a private
   playlist, "Listen Through: up next", with the first 500 songs - play it in
   order with shuffle off. The app holds the full order, since a Spotify

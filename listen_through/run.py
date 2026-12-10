@@ -240,8 +240,12 @@ def shuffle(songs: list[dict], chains: list[list[dict]], rng: random.Random) -> 
     units.extend([t] for t in songs if t["uri"] not in chained)
 
     # Each unit goes in as its first song, so a run lands where its first
-    # artist is spread to.
-    order = playlist_reorder_module._shuffle_spread_artists([unit[0] for unit in units], rng)
+    # artist is spread to. The artist is the first one credited, so a song
+    # with a featured artist counts as its main artist's ("Flume" and
+    # "Flume, Tove Lo" are kept apart).
+    order = playlist_reorder_module._shuffle_spread_artists(
+        [{**unit[0], "artist_id": _first_artist(unit[0])} for unit in units], rng
+    )
     shuffled = []
     for number, index in enumerate(order):
         for track in units[index]:
