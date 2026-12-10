@@ -4,6 +4,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import secrets
 import time
 from datetime import datetime, timedelta, timezone
@@ -2891,6 +2892,7 @@ def listen_through_transitions():
         statuses=TRANSITION_STATUSES,
         evidences=TRANSITION_EVIDENCE,
         q=request.args.get("q", "").strip(),
+        added=state["added"],
         summary=listen_transitions_module.summary(current["pairs"], current["chains"]),
         pairs_built=listen_transitions_module.load() is not None,
     )
@@ -2905,6 +2907,67 @@ def listen_through_transitions_answer():
     listen_store_module.set_links(answers)
     flash("Saved.")
     return redirect(request.form.get("next") or url_for("listen_through_transitions"))
+
+
+_SPOTIFY_TRACK_ID = re.compile(r"track[/:]([A-Za-z0-9]{22})(?![A-Za-z0-9])|^([A-Za-z0-9]{22})$")
+
+
+@app.route("/listen-through/transitions/add", methods=["POST"])
+def listen_through_transitions_add():
+    back = redirect(url_for("listen_through_transitions") + "#add-song")
+    ready = _listen_ready()
+    sp = get_authenticated_client()
+    if not ready:
+        return redirect(url_for("listen_through_page"))
+    if sp is None:
+        return redirect(url_for("login"))
+    pool, state = ready
+    match = _SPOTIFY_TRACK_ID.search(request.form.get("link", "").strip())
+    if match is None:
+        flash("Paste a Spotify song link (Share → Copy Song Link in Spotify).")
+        return back
+    try:
+        raw = sp.track(match.group(1) or match.group(2))
+    except SpotifyException:
+        flash("Spotify couldn't find that song.")
+        return back
+    track = listen_songs_module.compact(playlist_cache_module.track_dict(raw, None))
+    track["plays"] = listen_songs_module.plays_for(track, listen_songs_module.plays_index())
+    label = f"{track['name']} by {track['artists']}"
+
+    songs = listen_listing_module.current(pool, state)["view"]["songs"]
+    if any(t["uri"] == track["uri"] for t in songs):
+        flash(f"{label} is already in the song list.")
+        return back
+    key = listen_songs_module.song_key(track)
+    other = next((t for t in songs if listen_songs_module.song_key(t) == key), None)
+    if other is not None:
+        flash(f"{label} is already in the song list, from {other['album']}.")
+        return back
+
+    pairs = listen_transitions_module.neighbours(track, songs)
+    listen_store_module.add_song(track, [listen_transitions_module.pair_id(p["a"], p["b"]) for p in pairs])
+    where = f"track {track['track_number']} of {track['album']}" if track.get("track_number") else track["album"]
+    if pairs:
+        others = [p["a"] if p["b"]["uri"] == track["uri"] else p["b"] for p in pairs]
+        joined = " and ".join(f"{t['track_number']}. {t['name']}" for t in others)
+        flash(f"Added {label} ({where}) and joined it to {joined}.")
+    else:
+        flash(
+            f"Added {label} ({where}). Neither song next to it on that album is in the list, "
+            "so it isn't joined to anything."
+        )
+    return redirect(url_for("listen_through_transitions", status="all", evidence="all", q=track["album"]))
+
+
+@app.route("/listen-through/transitions/remove-added", methods=["POST"])
+def listen_through_transitions_remove_added():
+    uri = request.form.get("uri", "")
+    added = next((t for t in listen_store_module.load()["added"] if t["uri"] == uri), None)
+    if added is not None:
+        listen_store_module.remove_song(uri)
+        flash(f"Took {added['name']} by {added['artists']} back out of the list.")
+    return redirect(url_for("listen_through_transitions") + "#add-song")
 
 
 @app.route("/listen-through/play", methods=["POST"])

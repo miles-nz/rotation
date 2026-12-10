@@ -31,6 +31,12 @@
 .lt-pager a { color: inherit; }
 .toast { position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); max-width: min(90vw, 28rem); padding: 0.6rem 1rem; border-radius: 8px; background: #222; color: #fff; font-size: 0.9rem; box-shadow: 0 4px 16px rgba(0,0,0,0.3); z-index: 10; }
 .toast[hidden] { display: none; }
+.add-song { border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 0.8rem; margin: 0.8rem 0; }
+.add-song summary { cursor: pointer; font-weight: 600; }
+.added-list { list-style: none; padding: 0; margin: 0.3rem 0 0; }
+.added-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.35rem 0; border-top: 1px solid var(--border); }
+.added-list .muted { color: var(--muted); }
+.added-list button { font: inherit; font-size: 0.8rem; padding: 0.25rem 0.65rem; border: 1px solid var(--border-light); border-radius: 999px; background: var(--bg); color: inherit; cursor: pointer; flex-shrink: 0; }
 {% endblock %}
 {% block content %}
 <h1>Transitions</h1>
@@ -40,6 +46,33 @@
     when the list is shuffled; pairs that follow on from each other join into a run. Play the join
     to hear it on your active Spotify device (needs Spotify Premium).
 </p>
+<details class="add-song" id="add-song" {% if added %}open{% endif %}>
+    <summary>Add a song that's missing</summary>
+    <p class="hint">
+        Paste a Spotify song link (Share → Copy Song Link). The song goes into the list, and is joined
+        to the songs either side of it on its album if they're in the list - copy the link from the same
+        album as those songs.
+    </p>
+    <form class="lt-search" method="post" action="{{ url_for('listen_through_transitions_add') }}">
+        <input type="search" name="link" placeholder="https://open.spotify.com/track/…" aria-label="Spotify song link" />
+        <button class="button" type="submit">Add</button>
+    </form>
+    {% if added %}
+    <p class="hint">Added by hand:</p>
+    <ul class="added-list">
+        {% for t in added %}
+        <li>
+            <span>{{ t.name }} <span class="muted">· {{ t.artists }} · {{ t.album }}</span></span>
+            <form method="post" action="{{ url_for('listen_through_transitions_remove_added') }}">
+                <input type="hidden" name="uri" value="{{ t.uri }}" />
+                <button type="submit">Remove</button>
+            </form>
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+</details>
+
 {% if not pairs_built %}
 <p><a class="button" href="{{ url_for('listen_through_transitions_find') }}">Find transitions</a></p>
 {% else %}
@@ -87,7 +120,7 @@
             <div class="songs">
                 {{ p.a.track_number }}. {{ p.a.name }}{% if p.missing == "a" %}<span class="tag adds">not in your list - joining adds it</span>{% endif %}
                 <span class="arrow">→</span>
-                {{ p.b.track_number }}. {{ p.b.name }}{% if p.missing == "b" %}<span class="tag adds">not in your list - joining adds it</span>{% endif %}
+                {{ p.b.track_number }}. {{ p.b.name }}{% if p.missing == "b" %}<span class="tag adds">not in your list - joining adds it</span>{% endif %}{% if p.added %}<span class="tag">added by you</span>{% endif %}
             </div>
             <div class="meta">
                 {% if p.together %}Played back to back {{ p.together }} time{{ "s" if p.together != 1 }}{% if p.plays %} of {{ p.plays }} play{{ "s" if p.plays != 1 }} of the first{% endif %}{% else %}Not played back to back{% endif %}

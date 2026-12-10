@@ -19,12 +19,13 @@ _lock = threading.Lock()
 
 
 def _empty() -> dict:
-    return {"playlist_ids": [], "liked": False, "artists": [], "picks": {}, "links": {}}
+    return {"playlist_ids": [], "liked": False, "artists": [], "picks": {}, "links": {}, "added": []}
 
 
 def load() -> dict:
     """The saved choices: {"playlist_ids": [...], "liked": bool, "artists":
-    [display names], "picks": {song key: bool}, "links": {pair id: answer}}."""
+    [display names], "picks": {song key: bool}, "links": {pair id: answer},
+    "added": [songs added to the list by hand]}."""
     if not STATE_PATH.exists():
         return _empty()
     try:
@@ -95,5 +96,30 @@ def set_links(answers: dict[str, str | None]) -> dict:
                 state["links"].pop(pair, None)
             else:
                 state["links"][pair] = answer
+
+    return _update(change)
+
+
+def add_song(track: dict, joins: list[str]) -> dict:
+    """Adds a song to the list by hand, joining it in the pairs given."""
+
+    def change(state: dict) -> None:
+        if track["uri"] not in {t["uri"] for t in state["added"]}:
+            state["added"].append(track)
+        for pair in joins:
+            state["links"][pair] = "join"
+
+    return _update(change)
+
+
+def remove_song(uri: str) -> dict:
+    """Takes a song added by hand back out, with any answers about pairs it's
+    in."""
+
+    def change(state: dict) -> None:
+        state["added"] = [t for t in state["added"] if t["uri"] != uri]
+        track_id = uri.split(":")[-1]
+        for pair in [p for p in state["links"] if track_id in p.split(">")]:
+            del state["links"][pair]
 
     return _update(change)

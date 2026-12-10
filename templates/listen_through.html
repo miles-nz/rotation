@@ -232,7 +232,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
         <span class="minus"><a href="{{ url_for('listen_through_list', kind='held_back') }}">Held back by the artist filter</a></span><span class="num minus">−{{ "{:,}".format(c.held_back) }}</span>
         <span class="minus"><a href="{{ url_for('listen_through_list', kind='local') }}">Local files without a swap</a></span><span class="num minus">−{{ "{:,}".format(c.local) }}</span>
         <span class="minus"><a href="{{ url_for('listen_through_list', kind='duplicates') }}">Duplicates on other releases</a></span><span class="num minus">−{{ "{:,}".format(c.duplicates) }}</span>
-        {% if c.extras %}<span class="minus">Added to complete joined transitions</span><span class="num minus">+{{ "{:,}".format(c.extras) }}</span>{% endif %}
+        {% if c.extras %}<span class="minus">Added by hand or to complete joined transitions</span><span class="num minus">+{{ "{:,}".format(c.extras) }}</span>{% endif %}
         <span class="total"><a href="{{ url_for('listen_through_list', kind='songs') }}">In the song list</a></span><span class="num total">{{ "{:,}".format(c.songs) }}</span>
     </div>
     <p class="hint">

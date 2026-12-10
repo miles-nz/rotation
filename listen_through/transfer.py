@@ -46,6 +46,7 @@ def parse(raw: bytes) -> dict:
         and isinstance(settings.get("artists"), list)
         and isinstance(settings.get("picks"), dict)
         and isinstance(settings.get("links", {}), dict)
+        and isinstance(settings.get("added", []), list)
     ):
         raise ValueError("the settings in that export are incomplete.")
     if not isinstance(data.get("swaps"), dict):
@@ -71,4 +72,5 @@ def restore(data: dict) -> dict:
         "swaps": len(data["swaps"]),
         "pairs": len(data["pairs"]["pairs"]) if data["pairs"] else 0,
         "links": len(settings["links"]),
+        "added": len(settings["added"]),
     }

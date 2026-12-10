@@ -292,8 +292,55 @@ def current(saved: dict | None, links: dict[str, str], songs: list[dict]) -> lis
         present = [pair[side] for side in ("a", "b") if pair["missing"] != side]
         if all(t["uri"] in in_list for t in present):
             pid = pair_id(pair["a"], pair["b"])
-            current_pairs.append({**pair, "id": pid, "answer": links.get(pid)})
+            missing = pair["missing"]
+            if missing and pair[missing]["uri"] in in_list:
+                missing = None  # added to the list by hand since
+            current_pairs.append({**pair, "missing": missing, "id": pid, "answer": links.get(pid)})
     return current_pairs
+
+
+def _position(track: dict) -> tuple | None:
+    if not (track.get("album_id") and track.get("track_number")):
+        return None
+    return (track["album_id"], track.get("disc_number") or 1, track["track_number"])
+
+
+def neighbours(track: dict, songs: list[dict]) -> list[dict]:
+    """The pairs track makes with the songs either side of it on its album
+    that are in songs: [{"a", "b", ...}] in the saved pairs' shape, track
+    first or second."""
+    here = _position(track)
+    if here is None:
+        return []
+    by_position = {_position(t): t for t in songs if t["uri"] != track["uri"] and _position(t)}
+    album_id, disc, number = here
+    pairs = []
+    before = by_position.get((album_id, disc, number - 1))
+    after = by_position.get((album_id, disc, number + 1))
+    for first, second in ((before, track), (track, after)):
+        if first is not None and second is not None:
+            pairs.append(
+                {"a": first, "b": second, "album": track["album"], "together": 0,
+                 "plays": first.get("plays") or 0, "missing": None, "added": True}
+            )
+    return pairs
+
+
+def with_added(saved: dict | None, added: list[dict], songs: list[dict]) -> dict | None:
+    """The saved suggestions plus the pairs the songs added by hand make with
+    their album neighbours in songs (which are kept even when Find
+    transitions is run again, as they're worked out here each time)."""
+    extra = [pair for track in added for pair in neighbours(track, songs)]
+    if not extra:
+        return saved
+    pairs = list(saved["pairs"]) if saved else []
+    seen = {pair_id(p["a"], p["b"]) for p in pairs}
+    for pair in extra:
+        pid = pair_id(pair["a"], pair["b"])
+        if pid not in seen:
+            seen.add(pid)
+            pairs.append(pair)
+    return {**(saved or {"built_at": None}), "pairs": pairs}
 
 
 def missing_songs(pairs: list[dict]) -> list[dict]:
