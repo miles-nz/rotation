@@ -2938,38 +2938,51 @@ def listen_through_transitions_add():
     track["plays"] = listen_songs_module.plays_for(track, listen_songs_module.plays_index())
     label = f"{track['name']} by {track['artists']}"
 
+    album_view = redirect(url_for("listen_through_transitions", status="all", evidence="all", q=track["album"]))
     songs = listen_listing_module.current(pool, state)["view"]["songs"]
-    if any(t["uri"] == track["uri"] for t in songs):
-        flash(f"{label} is already in the song list.")
-        return back
-    key = listen_songs_module.song_key(track)
-    other = next((t for t in songs if listen_songs_module.song_key(t) == key), None)
-    if other is not None:
-        flash(f"{label} is already in the song list, from {other['album']}.")
-        return back
+    in_list = any(t["uri"] == track["uri"] for t in songs)
+    if track["uri"] in {t["uri"] for t in state["added"]}:
+        flash(f"{label} is already added - its pairs are below.")
+        return album_view
+    if not in_list:
+        key = listen_songs_module.song_key(track)
+        other = next((t for t in songs if listen_songs_module.song_key(t) == key), None)
+        if other is not None:
+            flash(
+                f"{label} is already in the song list from another release, {other['album']} - "
+                "paste the link from that release instead."
+            )
+            return back
 
+    # A song already in the list is kept here too, so its pairs show in its
+    # album even when they haven't been played back to back.
     pairs = listen_transitions_module.neighbours(track, songs)
     listen_store_module.add_song(track)
     where = f"track {track['track_number']} of {track['album']}" if track.get("track_number") else track["album"]
+    done = f"{label} ({where}) was already in the song list." if in_list else f"Added {label} ({where})."
     if pairs:
         others = [p["a"] if p["b"]["uri"] == track["uri"] else p["b"] for p in pairs]
         joined = " and ".join(f"{t['track_number']}. {t['name']}" for t in others)
-        flash(f"Added {label} ({where}). Its pairs with {joined} are below - join them or not.")
+        flash(f"{done} Its pairs with {joined} are below - join them or not.")
     else:
-        flash(
-            f"Added {label} ({where}). Neither song next to it on that album is in the list, "
-            "so there's nothing to join it to."
-        )
-    return redirect(url_for("listen_through_transitions", status="all", evidence="all", q=track["album"]))
+        flash(f"{done} Neither song next to it on that album is in the list, so there's nothing to join it to.")
+    return album_view
 
 
 @app.route("/listen-through/transitions/remove-added", methods=["POST"])
 def listen_through_transitions_remove_added():
     uri = request.form.get("uri", "")
-    added = next((t for t in listen_store_module.load()["added"] if t["uri"] == uri), None)
-    if added is not None:
-        listen_store_module.remove_song(uri)
-        flash(f"Took {added['name']} by {added['artists']} back out of the list.")
+    state = listen_store_module.load()
+    added = next((t for t in state["added"] if t["uri"] == uri), None)
+    pool = listen_songs_module.load_pool()
+    if added is not None and pool is not None:
+        without = {**state, "added": [t for t in state["added"] if t["uri"] != uri]}
+        stays = any(t["uri"] == uri for t in listen_listing_module.current(pool, without)["view"]["songs"])
+        listen_store_module.remove_song(uri, clear_links=not stays)
+        if stays:
+            flash(f"{added['name']} by {added['artists']} is in your chosen playlists, so it stays in the list.")
+        else:
+            flash(f"Took {added['name']} by {added['artists']} back out of the list.")
     return redirect(url_for("listen_through_transitions") + "#add-song")
 
 

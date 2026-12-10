@@ -49,9 +49,10 @@
 <details class="add-song" id="add-song" {% if added %}open{% endif %}>
     <summary>Add a song that's missing</summary>
     <p class="hint">
-        Paste a Spotify song link (Share → Copy Song Link). The song goes into the list, and its pairs
-        with the songs either side of it on its album show up below to join or not - copy the link from
-        the same album as those songs.
+        Paste a Spotify song link (Share → Copy Song Link). The song goes into the list if it isn't
+        already, and its pairs with the songs either side of it on its album always show in that album
+        to join or not, even if you've never played them back to back - copy the link from the same
+        album as those songs.
     </p>
     <form class="lt-search" method="post" action="{{ url_for('listen_through_transitions_add') }}">
         <input type="search" name="link" placeholder="https://open.spotify.com/track/…" aria-label="Spotify song link" />

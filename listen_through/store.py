@@ -110,14 +110,16 @@ def add_song(track: dict) -> dict:
     return _update(change)
 
 
-def remove_song(uri: str) -> dict:
+def remove_song(uri: str, clear_links: bool = True) -> dict:
     """Takes a song added by hand back out, with any answers about pairs it's
-    in."""
+    in unless clear_links is False (for a song that stays in the list
+    anyway, being in a source playlist)."""
 
     def change(state: dict) -> None:
         state["added"] = [t for t in state["added"] if t["uri"] != uri]
-        track_id = uri.split(":")[-1]
-        for pair in [p for p in state["links"] if track_id in p.split(">")]:
-            del state["links"][pair]
+        if clear_links:
+            track_id = uri.split(":")[-1]
+            for pair in [p for p in state["links"] if track_id in p.split(">")]:
+                del state["links"][pair]
 
     return _update(change)
