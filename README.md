@@ -310,6 +310,11 @@ functions. Currently available:
   **Add a song** on that page puts a song found by name (or link) in at a
   random place among the songs still to come, leaving the rest of the order
   and your progress as they are.
+  **Change the song list** opens the setup again during a listen-through:
+  change sources, artist ticks, local files or transitions, then **Apply
+  changes** keeps every song heard or skipped so far and reshuffles
+  everything still to come from the list as it now is, so nothing ever
+  needs a restart.
   Each copy of the app keeps its own setup; **Move this setup to another
   copy** downloads the sources, artist ticks, local file and transition
   suggestions and answers as one file, which the other copy imports.

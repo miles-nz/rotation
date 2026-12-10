@@ -2484,9 +2484,18 @@ def listen_through_page():
     if sp is None:
         return redirect(url_for("login"))
 
+    # With a listen-through under way, the setup can still be opened to
+    # change the song list (then applied without losing progress). Which of
+    # the two pages shows is remembered, so pages that send you back here
+    # keep you in the setup while you're changing it.
+    if request.args.get("setup") == "1":
+        session["listen_setup"] = True
+    elif request.args.get("setup") == "0":
+        session.pop("listen_setup", None)
     run = listen_run_module.load()
-    if run is not None:
+    if run is not None and not session.get("listen_setup"):
         return _listen_run_page(run)
+    run_counts = listen_run_module.progress(run)["counts"] if run is not None else None
 
     state = listen_store_module.load()
     pool = listen_songs_module.load_pool()
@@ -2509,6 +2518,7 @@ def listen_through_page():
         pairs_built=listen_transitions_module.load() is not None,
         up_next_size=listen_run_module.UP_NEXT_SIZE,
         reviews=listen_songs_module.artist_review(pool, state) if pool else [],
+        run_counts=run_counts,
     )
 
 
@@ -3068,6 +3078,7 @@ def listen_through_run_add():
         return back
     if result is None:
         return redirect(url_for("listen_through_page"))
+    listen_store_module.add_song(track)  # so changing the song list later keeps it
     ahead = result["ahead"]
     if ahead < listen_run_module.UP_NEXT_SIZE:
         # Into up next now, rather than at the next hourly update.
@@ -3201,6 +3212,31 @@ def listen_through_start():
         "Starting your listen-through…",
         "Shuffling the song list with each artist's songs spread apart, then making the up next playlist.",
     )
+
+
+@app.route("/listen-through/apply", methods=["POST"])
+def listen_through_apply():
+    """Applies the changed song list to the listen-through under way: what's
+    been heard or skipped stays, everything still to come is reshuffled
+    from the list as it is now."""
+    ready = _listen_ready()
+    if not ready or listen_run_module.load() is None:
+        return redirect(url_for("listen_through_page"))
+    if "confirm" not in request.form:
+        flash("Tick the box to confirm, then apply the changes.")
+        return redirect(url_for("listen_through_page") + "#start")
+    current = listen_listing_module.current(*ready)
+    result = listen_run_module.rebuild(current["view"]["songs"], current["chains"])
+    session.pop("listen_setup", None)
+    if result is None:
+        return redirect(url_for("listen_through_page"))
+    listen_run_module.update_in_background(lambda: get_authenticated_client(long_running=True), min_age_seconds=0)
+    flash(
+        f"Changes applied. Your {result['heard']:,} heard and {result['skipped']:,} skipped songs are kept; "
+        f"the {result['to_come']:,} songs still to come are reshuffled ({result['new']:,} new, "
+        f"{result['gone']:,} taken out). Up next is being updated."
+    )
+    return redirect(url_for("listen_through_page"))
 
 
 @app.route("/listen-through/skipped")

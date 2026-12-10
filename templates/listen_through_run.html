@@ -89,6 +89,12 @@ details.end input[type="text"] { padding: 0.45rem 0.6rem; border: 1px solid var(
     {{ song_search(url_for('listen_through_run_add'), 'run') }}
 </section>
 
+<p class="hint">
+    Want to change which songs are in it, or the transitions?
+    <a href="{{ url_for('listen_through_page', setup=1) }}">Change the song list</a> - what you've
+    heard and skipped stays as it is.
+</p>
+
 <details class="end" id="end">
     <summary>End this listen-through</summary>
     <form method="post" action="{{ url_for('listen_through_end') }}">

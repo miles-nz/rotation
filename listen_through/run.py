@@ -157,6 +157,65 @@ def add_song(track: dict, rng: random.Random | None = None) -> dict | None:
     return result if run is not None else None
 
 
+def rebuild(songs: list[dict], chains: list[list[dict]], rng: random.Random | None = None) -> dict | None:
+    """Applies a changed song list to the listen-through under way without
+    losing progress. The songs heard or skipped so far stay where they are,
+    first in the order (the skipped ones stay skipped, wherever they end
+    up); everything still to come is replaced by the songs in the new list
+    that aren't among them, shuffled again with the new joins - songs put
+    back first, then the rest.
+
+    Returns counts for a message, or None with no listen-through."""
+    rng = rng or random.Random()
+    result: dict = {}
+
+    def change(run: dict) -> None:
+        old = run["songs"]
+        state = progress(run)
+        heard_uris = set(state["heard"])
+        skipped = set(state["skipped"])
+        done = [song for i, song in enumerate(old) if song["uri"] in heard_uris or i in skipped]
+        done_uris = {song["uri"] for song in done}
+        done_keys = {key for song in done for key in _keys(song)}
+        old_to_come = {song["uri"] for song in old if song["uri"] not in done_uris}
+
+        to_come = [t for t in songs if t["uri"] not in done_uris and not done_keys & set(_keys(t))]
+        put_back = [t for t in to_come if t["uri"] in set(run["put_back"])]
+        rest = [t for t in to_come if t["uri"] not in {p["uri"] for p in put_back}]
+        order = [
+            {**{k: t.get(k) for k in ("uri", "name", "artists", "artist_names", "album", "duration_ms")}, "unit": None}
+            for t in put_back
+        ] + shuffle(rest, chains, rng)
+
+        # Units are numbered again from 0, a new one at each change of unit
+        # (a put-back song, with none, is a unit of its own).
+        renumbered: list[dict] = []
+        unit = -1
+        for group in (done, order):
+            previous = None
+            for song in group:
+                if song["unit"] is None or song["unit"] != previous:
+                    unit += 1
+                previous = song["unit"]
+                renumbered.append({**song, "unit": unit})
+
+        run["songs"] = renumbered
+        run["kept_skipped"] = sorted(
+            {song["uri"] for i, song in enumerate(old) if i in skipped} | set(run.get("kept_skipped", []))
+        )
+        new_to_come = {t["uri"] for t in to_come}
+        result.update(
+            heard=len(heard_uris & done_uris),
+            skipped=len(done) - len(heard_uris & done_uris),
+            to_come=len(to_come),
+            new=len(new_to_come - old_to_come),
+            gone=len(old_to_come - new_to_come),
+        )
+
+    run = _change(change)
+    return result if run is not None else None
+
+
 # --- Starting -------------------------------------------------------------------
 
 
@@ -264,9 +323,13 @@ def progress(run: dict) -> dict:
             last, last_at = hit, scrobble["timestamp"]
 
     put_back = set(run["put_back"])
+    kept_skipped = set(run.get("kept_skipped", []))  # skipped before the list was changed
     skipped = []
     for i, track in enumerate(songs):
         if i in heard_at or track["uri"] in put_back:
+            continue
+        if track["uri"] in kept_skipped:
+            skipped.append(i)
             continue
         after = range(i + 1, min(i + 1 + SKIP_WINDOW, len(songs)))
         if sum(1 for j in after if j in heard_at) >= SKIP_HEARD:
