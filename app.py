@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import secrets
+import time
 from datetime import datetime, timedelta, timezone
 
 from dotenv import load_dotenv
@@ -14,6 +15,7 @@ from spotipy.cache_handler import MemoryCacheHandler
 
 from core.background_job import BackgroundJob
 import core.cascade_scheduler as cascade_scheduler
+import core.listen_through_scheduler as listen_through_scheduler
 import core.snapshot_scheduler as snapshot_scheduler
 from core.paths import DATA_DIR
 import core.settings_store as settings_store
@@ -47,6 +49,7 @@ import lastfm.most_played as most_played_module
 import lastfm.old_songs as old_songs_module
 import lastfm.scrobble_fixes as scrobble_fixes_module
 import listen_through.listing as listen_listing_module
+import listen_through.run as listen_run_module
 import listen_through.songs as listen_songs_module
 import listen_through.store as listen_store_module
 import listen_through.swaps as listen_swaps_module
@@ -233,6 +236,7 @@ _listen_job = BackgroundJob(
         "listen_through.songs",
         "listen_through.swaps",
         "listen_through.transitions",
+        "listen_through.run",
         "playlists.playlist_cache",
         "lastfm.scrobble_history",
         "app",
@@ -297,6 +301,7 @@ _cascade_run: cascade_module.CascadeRun | None = None
 if __name__ != "__main__" or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
     cascade_scheduler.start_scheduler(_default_cascade_steps)
     snapshot_scheduler.start_scheduler()
+    listen_through_scheduler.start_scheduler()
 
 
 def _credentials_configured() -> bool:
@@ -2477,6 +2482,10 @@ def listen_through_page():
     if sp is None:
         return redirect(url_for("login"))
 
+    run = listen_run_module.load()
+    if run is not None:
+        return _listen_run_page(run)
+
     state = listen_store_module.load()
     pool = listen_songs_module.load_pool()
     chosen = set(state["playlist_ids"])
@@ -2496,6 +2505,7 @@ def listen_through_page():
         swaps=listen_swaps_module.summary([t["uri"] for t in pool["tracks"] if t["is_local"]]) if current else None,
         transitions=listen_transitions_module.summary(current["pairs"], current["chains"]) if current else None,
         pairs_built=listen_transitions_module.load() is not None,
+        up_next_size=listen_run_module.UP_NEXT_SIZE,
         reviews=listen_songs_module.artist_review(pool, state) if pool else [],
     )
 
@@ -2888,6 +2898,116 @@ def listen_through_play():
             message = f"Spotify couldn't play it ({exc.http_status})."
         return jsonify({"ok": False, "message": message}), 400
     return jsonify({"ok": True, "message": f"Playing the end of {pair['a']['name']} into {pair['b']['name']}."})
+
+
+# --- Listen Through: the listen-through itself ------------------------------------------
+
+
+def _ago(seconds: int | None) -> str:
+    if not seconds:
+        return ""
+    gone = max(0, int(time.time()) - seconds)
+    for size, unit in ((86400, "day"), (3600, "hour"), (60, "minute")):
+        if gone >= size:
+            count = gone // size
+            return f"{count} {unit}{'s' if count != 1 else ''} ago"
+    return "just now"
+
+
+def _listen_run_page(run: dict):
+    # Opening the page brings up next up to date (in the background, so the
+    # page doesn't wait on Spotify; it reloads itself when that finishes).
+    started_update = listen_run_module.update_in_background(lambda: get_authenticated_client(long_running=True))
+    state = listen_run_module.progress(run)
+    songs = run["songs"]
+    last = songs[state["last"]] if state["last"] is not None else None
+    up_next = [songs[i] for i in state["up_next"][:8]]
+    counts = state["counts"]
+    return render_template(
+        "listen_through_run.html",
+        run=run,
+        counts=counts,
+        done_share=(counts["heard"] + counts["skipped"]) / counts["total"] if counts["total"] else 0,
+        last=last,
+        last_ago=_ago(state["last_at"]),
+        up_next=up_next,
+        up_next_total=len(state["up_next"]),
+        started_ago=_ago(run["started_at"]),
+        updated_ago=_ago(run.get("updated_at")),
+        updating=started_update or listen_run_module.is_updating(),
+    )
+
+
+@app.route("/api/listen-through/updating")
+def api_listen_through_updating():
+    return jsonify({"updating": listen_run_module.is_updating()})
+
+
+@app.route("/listen-through/start", methods=["POST"])
+def listen_through_start():
+    ready = _listen_ready()
+    if not ready or listen_run_module.load() is not None or get_authenticated_client() is None:
+        return redirect(url_for("listen_through_page"))
+    if "confirm" not in request.form:
+        flash("Tick the box to confirm the song list is final, then start.")
+        return redirect(url_for("listen_through_page") + "#start")
+    current = listen_listing_module.current(*ready)
+    songs, chains = current["view"]["songs"], current["chains"]
+
+    def target(cancel_check):
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
+        run = listen_run_module.start(sp, songs, chains)
+        return {"message": (
+            f"Started: {len(run['songs']):,} songs shuffled, and the first ones are in your "
+            f"\"{run['playlist_name']}\" playlist."
+        )}
+
+    _listen_job.start(target)
+    return _listen_job_page(
+        "Starting your listen-through…",
+        "Shuffling the song list with each artist's songs spread apart, then making the up next playlist.",
+    )
+
+
+@app.route("/listen-through/skipped")
+def listen_through_skipped():
+    run = listen_run_module.load()
+    if run is None:
+        return redirect(url_for("listen_through_page"))
+    state = listen_run_module.progress(run)
+    rows = [{**run["songs"][i], "position": i + 1} for i in state["skipped"]]
+    pages = max(1, -(-len(rows) // LISTEN_PAGE_SIZE))
+    page = min(max(1, request.args.get("page", 1, type=int)), pages)
+    start = (page - 1) * LISTEN_PAGE_SIZE
+    return render_template(
+        "listen_through_skipped.html",
+        rows=rows[start : start + LISTEN_PAGE_SIZE],
+        total=len(rows),
+        page=page,
+        pages=pages,
+        put_back=len(run["put_back"]),
+    )
+
+
+@app.route("/listen-through/put-back", methods=["POST"])
+def listen_through_put_back():
+    uris = request.form.getlist("uri")
+    if uris:
+        listen_run_module.put_back(uris)
+        # Straight into up next, rather than at the next hourly update.
+        listen_run_module.update_in_background(lambda: get_authenticated_client(long_running=True), min_age_seconds=0)
+        flash(f"Put back {len(uris)} song{'s' if len(uris) != 1 else ''}. They're at the front of up next.")
+    return redirect(request.form.get("next") or url_for("listen_through_skipped"))
+
+
+@app.route("/listen-through/end", methods=["POST"])
+def listen_through_end():
+    if request.form.get("confirm", "").strip().lower() != "end":
+        flash("Type END to confirm.")
+        return redirect(url_for("listen_through_page") + "#end")
+    listen_run_module.end()
+    flash("Ended the listen-through. The up next playlist was left as it is.")
+    return redirect(url_for("listen_through_page"))
 
 
 LISTEN_LISTS = {

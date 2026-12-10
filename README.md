@@ -237,52 +237,69 @@ functions. Currently available:
   where they are when reordering in place and are left out of a new
   playlist. BPM isn't available, as Spotify has retired it for new apps.
 - **Listen Through** - hear a large part of your library once, in one
-  shuffled order. So far it builds the song list; nothing on it changes a
-  playlist. Requires Last.fm to be configured (see Setup). Tick
-  the playlists you own (and optionally Liked Songs) that it should draw
-  from, then **Save and build song list**, which reads them (ones that
-  haven't changed come from the saved copy) and syncs your scrobbles. The
-  choices are saved with the app's data (`listen_through.json`, and the
-  song list itself in `listen_through_pool.json`, with the local file swaps and
-  transition suggestions in `listen_through_swaps.json` and
-  `listen_through_pairs.json`; all gitignored), so
-  they're the same from every device. **Artists to filter**: add an artist
-  and only the songs you tick are kept, including songs they're a feature
-  on, most played first; artists you don't add keep all their songs. Picks
-  made somewhere else can be pasted in as JSON (song key to true or false,
-  keys made the same way the page makes them). Then the same song on
-  different releases is collapsed to one - the same match as Duplicate
-  Finder: same artists, same title ignoring labels like "Remastered", at
-  nearly the same length - keeping the album version over a single's and a
-  compilation's, and the earliest release over a later edition. The page
-  counts how the list got to its size, with each step (held back by the
-  artist filter, duplicates removed, local files) open to browse and search.
-  Local files can't be added to a Spotify playlist, so each one is swapped
-  for the Spotify version of the song: **Look for Spotify versions**
-  searches for every local file (a few minutes, saved as it goes), then
-  you review them - pick one of up to three suggestions, leave the file
-  out, or approve every close match (same title, first artist and about the
-  same length) in one go. Nothing is used until you approve it, and a local
-  file without an approved swap stays out of the list. An approved swap
-  goes through the artist filter and duplicate removal like any song.
+  shuffled order, keeping your place as you go. Requires Last.fm to be
+  configured (see Setup). Tick the playlists you own (and optionally Liked
+  Songs) that it should draw from, then **Save and build song list**, which
+  reads them (ones that haven't changed come from the saved copy) and syncs
+  your scrobbles. The choices are saved with the app's data
+  (`listen_through.json`, and the song list itself in
+  `listen_through_pool.json`, with the local file swaps and transition
+  suggestions in `listen_through_swaps.json` and
+  `listen_through_pairs.json`; all gitignored), so they're the same from
+  every device. **Artists to filter**: add an artist and only the songs you
+  tick are kept, including songs they're a feature on, most played first;
+  artists you don't add keep all their songs. Picks made somewhere else can
+  be pasted in as JSON (song key to true or false, keys made the same way
+  the page makes them). Then the same song on different releases is
+  collapsed to one - the same match as Duplicate Finder: same artists, same
+  title ignoring labels like "Remastered", at nearly the same length -
+  keeping the album version over a single's and a compilation's, and the
+  earliest release over a later edition. The page counts how the list got to
+  its size, with each step (held back by the artist filter, duplicates
+  removed, local files) open to browse and search. Local files can't be
+  added to a Spotify playlist, so each one is swapped for the Spotify
+  version of the song: **Look for Spotify versions** searches for every
+  local file (a few minutes, saved as it goes), then you review them - pick
+  one of up to three suggestions, leave the file out, or approve every close
+  match (same title, first artist and about the same length) in one go.
+  Nothing is used until you approve it, and a local file without an approved
+  swap stays out of the list. An approved swap goes through the artist
+  filter and duplicate removal like any song.
 
   **Transitions** keep songs that run into each other on an album together,
   in order, when the list is shuffled. **Find transitions** suggests every
   pair of songs that sit next to each other on an album (the same disc,
   track n and n + 1), with how many times you've played them back to back
-  according to your scrobbles, so the pairs you've actually listened to
-  that way come first. Confirm or reject each one (per pair, or a whole
-  album at a time), and ▶ **Play the join** to hear the last 12 seconds of
-  the first song run into the second on your active Spotify device - that
-  needs Spotify Premium and permission to control playback, so after this
-  update you'll be asked to log in again. Where only one song of a pair is
-  in the list (and you've played the two back to back a few times), the pair
-  is suggested too; joining it adds the missing song to the list, and
-  nothing is added unless you join it. Joined pairs that follow on from
-  each other string together into one run. Your answers are saved, so
-  finding transitions again (after changing the sources or ticks) never
-  loses them. Later parts (not built yet): starting the listen-through
-  and keeping track of it.
+  according to your scrobbles, so the pairs you've actually listened to that
+  way come first. Confirm or reject each one (per pair, or a whole album at
+  a time), and ▶ **Play the join** to hear the last 12 seconds of the first
+  song run into the second on your active Spotify device - that needs
+  Spotify Premium and permission to control playback, so after this update
+  you'll be asked to log in again. Where only one song of a pair is in the
+  list (and you've played the two back to back a few times), the pair is
+  suggested too; joining it adds the missing song to the list, and nothing
+  is added unless you join it. Joined pairs that follow on from each other
+  string together into one run. Your answers are saved, so finding
+  transitions again (after changing the sources or ticks) never loses them.
+
+  **Start** (tick to confirm the list is final) shuffles the song list with
+  each artist's songs spread apart and joined runs kept together, saves the
+  order (`listen_through_run.json`, gitignored) and makes a private
+  playlist, "Listen Through: up next", with the first 500 songs - play it in
+  order with shuffle off. The app holds the full order, since a Spotify
+  playlist can't hold more than 10,000 songs; that playlist is the only one
+  it changes, and the list is fixed from then on. A song counts as **heard**
+  the first time it's scrobbled after the start, from anywhere, and as
+  **skipped** once 5 of the 10 songs after it have been heard; skipped songs
+  are listed and can be put back (they go to the front of up next and aren't
+  counted as skipped again). Every hour, and when you open the page, the
+  scrobbles are synced and up next is brought up to date: heard and skipped
+  songs come out and it's topped back up to 500, never splitting a joined
+  run. When the songs it keeps are already in order it only takes songs out
+  and puts new ones in, so the song playing isn't disturbed. The page shows
+  where to start next, the last song you listened to, and how many songs are
+  heard, skipped and left. **End this listen-through** forgets the order and
+  progress (the playlist is left) so you can choose songs and start again.
 - **Snapshots** - once a day (at the hour set on the **Settings** page,
   4am UTC by default), every
   playlist you own plus Liked Songs is snapshotted if it's changed since

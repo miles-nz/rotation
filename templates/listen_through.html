@@ -241,6 +241,26 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
         release over a later edition.
     </p>
 </section>
+
+<section class="lt-card" id="start">
+    <h2>6. Start</h2>
+    <p>
+        Starting shuffles the {{ "{:,}".format(songs.counts.songs) }} songs with each artist's songs spread
+        apart{% if transitions and transitions.chains %}, keeping the {{ transitions.chains }} joined
+        run{{ "s" if transitions.chains != 1 }} together{% endif %}, and makes an <strong>up next</strong>
+        playlist with the first {{ up_next_size }}. Play that playlist in order (shuffle off).
+        From then on the song list is fixed: songs you add to playlists later aren't included.
+    </p>
+    {% if swaps and swaps.undecided %}<p class="hint">{{ swaps.undecided }} local file{{ "s" if swaps.undecided != 1 }} still to review - undecided ones are left out.</p>{% endif %}
+    {% if transitions and transitions.undecided %}<p class="hint">{{ "{:,}".format(transitions.undecided) }} transition{{ "s" if transitions.undecided != 1 }} still to review - undecided ones aren't joined.</p>{% endif %}
+    <form method="post" action="{{ url_for('listen_through_start') }}">
+        <label class="source-row" style="border-bottom: none;">
+            <input type="checkbox" name="confirm" value="1" />
+            <span>The song list is final - start the listen-through</span>
+        </label>
+        <div class="lt-actions"><button class="button" type="submit">Start</button></div>
+    </form>
+</section>
 {% endif %}
 
 <script>

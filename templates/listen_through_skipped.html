@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Skipped - Listen Through - Rotation{% endblock %}
+{% block nav %}<p class="nav"><a href="{{ url_for('listen_through_page') }}">← Listen Through</a></p>{% endblock %}
+{% block extra_style %}
+.notice { border: 1px solid var(--accent); border-radius: 8px; padding: 0.6rem 0.8rem; margin: 0.75rem 0; }
+.lt-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border); line-height: 1.35; }
+.lt-row .meta { color: var(--muted); font-size: 0.82rem; }
+.lt-row input { width: 1.15rem; height: 1.15rem; flex-shrink: 0; }
+.lt-row label { display: flex; align-items: center; gap: 0.6rem; flex: 1; cursor: pointer; }
+.lt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.8rem 0; }
+.lt-actions .button { margin-right: 0; }
+.lt-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0; }
+.lt-pager a { color: inherit; }
+{% endblock %}
+{% block content %}
+<h1>Skipped</h1>
+{% for message in get_flashed_messages() %}<p class="notice">{{ message }}</p>{% endfor %}
+<p class="hint">
+    Songs you haven't heard while 5 of the 10 after them have been. Put one back and it goes to the
+    front of up next, and isn't counted as skipped again.{% if put_back %} You've put back {{ put_back }} so far.{% endif %}
+</p>
+<p><strong>{{ "{:,}".format(total) }}</strong> skipped song{{ "s" if total != 1 }}</p>
+
+{% if rows %}
+<form method="post" action="{{ url_for('listen_through_put_back') }}">
+    <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}" />
+    {% for t in rows %}
+    <div class="lt-row">
+        <label>
+            <input type="checkbox" name="uri" value="{{ t.uri }}" />
+            <span>{{ t.artists }} – {{ t.name }}<br /><span class="meta">{{ t.album }} · song {{ "{:,}".format(t.position) }} in the order</span></span>
+        </label>
+    </div>
+    {% endfor %}
+    <div class="lt-actions"><button class="button" type="submit">Put back the ticked songs</button></div>
+</form>
+{% else %}
+<p class="hint">Nothing skipped.</p>
+{% endif %}
+
+{% if pages > 1 %}
+<div class="lt-pager">
+    {% if page > 1 %}<a href="{{ url_for('listen_through_skipped', page=page - 1) }}">← Previous</a>{% endif %}
+    <span>Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a href="{{ url_for('listen_through_skipped', page=page + 1) }}">Next →</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

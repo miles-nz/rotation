@@ -1,0 +1,376 @@
+from __future__ import annotations
+
+import json
+import logging
+import os
+import random
+import threading
+import time
+from datetime import datetime, timezone
+
+from spotipy import Spotify
+
+from core.cancellation import CancelCheck, check_cancelled
+from core.paths import DATA_DIR
+import lastfm.scrobble_history as scrobble_history
+import listen_through.songs as songs_module
+import playlists.duplicates as duplicates_module
+import playlists.playlist_reorder as playlist_reorder_module
+
+logger = logging.getLogger(__name__)
+
+# A started listen-through: the whole song list in its shuffled order, fixed
+# from the start (a Spotify playlist holds at most 10,000 songs, so the app
+# keeps the order and only ever puts the next UP_NEXT_SIZE in a playlist).
+#
+# {"started_at": unix seconds, "playlist_id", "playlist_name",
+#  "songs": [{uri, name, artists, artist_names, album, duration_ms, unit}],
+#  "put_back": [uri, ...], "updated_at": unix seconds | None,
+#  "update_error": str | None}
+#
+# "unit" numbers the runs of songs that stay together (joined transitions);
+# a song on its own is a unit of one. What's been heard and skipped isn't
+# stored - it's worked out from the scrobbles each time, so a scrobble that
+# reaches Last.fm late still counts.
+RUN_PATH = DATA_DIR / "listen_through_run.json"
+
+UP_NEXT_SIZE = 500
+PLAYLIST_NAME = "Listen Through: up next"
+PLAYLIST_DESCRIPTION = "The next songs in your listen-through, kept up to date by Rotation."
+
+# A song you haven't heard counts as skipped once SKIP_HEARD of the
+# SKIP_WINDOW songs after it have been heard.
+SKIP_WINDOW = 10
+SKIP_HEARD = 5
+
+BATCH_SIZE = 100  # most songs one playlist call takes
+
+_write_lock = threading.Lock()
+_update_lock = threading.Lock()
+_last_attempt = 0.0  # when update_in_background last started one
+
+
+# --- Storage ------------------------------------------------------------------
+
+
+def load() -> dict | None:
+    if not RUN_PATH.exists():
+        return None
+    try:
+        return json.loads(RUN_PATH.read_text())
+    except (json.JSONDecodeError, OSError):
+        logger.warning("listen-through run file unreadable", exc_info=True)
+        return None
+
+
+def _save(run: dict) -> None:
+    temp = RUN_PATH.with_suffix(".tmp")
+    temp.write_text(json.dumps(run))
+    os.replace(temp, RUN_PATH)
+
+
+def _change(change) -> dict | None:
+    """Applies change(run) to the saved run, under a lock, and saves it."""
+    with _write_lock:
+        run = load()
+        if run is None:
+            return None
+        change(run)
+        _save(run)
+        return run
+
+
+def end() -> None:
+    """Forgets the listen-through. The up next playlist is left as it is."""
+    with _write_lock:
+        if RUN_PATH.exists():
+            RUN_PATH.unlink()
+
+
+def put_back(uris: list[str]) -> None:
+    """Puts skipped songs back: they return to up next and aren't counted as
+    skipped again."""
+
+    def change(run: dict) -> None:
+        run["put_back"] = sorted(set(run["put_back"]) | set(uris))
+
+    _change(change)
+
+
+# --- Starting -------------------------------------------------------------------
+
+
+def shuffle(songs: list[dict], chains: list[list[dict]], rng: random.Random) -> list[dict]:
+    """The songs in a shuffled order with each artist's songs spread apart
+    (Smart Shuffle's "spread artists"), each chain kept together in order.
+    Returns the songs, each with "unit" numbering what stays together."""
+    by_uri = {t["uri"]: t for t in songs}
+    units: list[list[dict]] = []
+    chained: set[str] = set()
+    for chain in chains:
+        present = [by_uri[t["uri"]] for t in chain if t["uri"] in by_uri and t["uri"] not in chained]
+        if present:
+            units.append(present)
+            chained.update(t["uri"] for t in present)
+    units.extend([t] for t in songs if t["uri"] not in chained)
+
+    # Each unit goes in as its first song, so a run lands where its first
+    # artist is spread to.
+    order = playlist_reorder_module._shuffle_spread_artists([unit[0] for unit in units], rng)
+    shuffled = []
+    for number, index in enumerate(order):
+        for track in units[index]:
+            shuffled.append(
+                {
+                    **{k: track.get(k) for k in ("uri", "name", "artists", "artist_names", "album", "duration_ms")},
+                    "unit": number,
+                }
+            )
+    return shuffled
+
+
+def start(sp: Spotify, songs: list[dict], chains: list[list[dict]], create_playlist=None) -> dict:
+    """Shuffles the song list, saves the order and makes the up next
+    playlist. create_playlist(sp) -> playlist id makes the playlist; by
+    default a new private one called PLAYLIST_NAME."""
+    if load() is not None:
+        raise RuntimeError("A listen-through has already been started.")
+    order = shuffle(songs, chains, random.Random())
+    if create_playlist is None:
+        playlist = sp.current_user_playlist_create(PLAYLIST_NAME, public=False, description=PLAYLIST_DESCRIPTION)
+        playlist_id, playlist_name = playlist["id"], playlist.get("name") or PLAYLIST_NAME
+        logger.info("created the up next playlist")
+    else:
+        playlist_id, playlist_name = create_playlist(sp), PLAYLIST_NAME
+    run = {
+        "started_at": int(time.time()),
+        "playlist_id": playlist_id,
+        "playlist_name": playlist_name,
+        "songs": order,
+        "put_back": [],
+        "updated_at": None,
+        "update_error": None,
+    }
+    with _write_lock:
+        _save(run)
+    logger.info("saved the order of %d songs", len(order))
+    update(sp, sync=False)
+    return run
+
+
+# --- Progress --------------------------------------------------------------------
+
+
+def _keys(track: dict) -> list[tuple[str, str]]:
+    """How a scrobble of this song could be named: each run of its first
+    artists joined with ", " (so an artist whose name has a comma is matched
+    whole - see songs.plays_for) with the title as releases are matched."""
+    title = duplicates_module._release_title(track.get("name") or "")
+    artists = track.get("artist_names") or [track.get("artists") or ""]
+    return [(", ".join(artists[:end]).strip().casefold(), title) for end in range(1, len(artists) + 1)]
+
+
+def progress(run: dict) -> dict:
+    """Where the listen-through stands, from the scrobbles stored since it
+    started (sync them first for an up-to-date answer):
+
+    {"heard": {uri: unix seconds first heard}, "skipped": [index, ...],
+     "up_next": [index, ...], "last": index | None, "last_at": seconds,
+     "counts": {"total", "heard", "skipped", "left"}}
+
+    Indexes are into run["songs"]. A song counts as heard the first time
+    it's scrobbled after the start, from anywhere; when two songs in the list
+    match the same scrobble (the same title by the same artist), the earlier
+    one in the order not yet heard takes it."""
+    songs = run["songs"]
+    index: dict[tuple[str, str], list[int]] = {}
+    for i, track in enumerate(songs):
+        for key in _keys(track):
+            index.setdefault(key, []).append(i)
+
+    heard_at: dict[int, int] = {}
+    last, last_at = None, 0
+    for scrobble in scrobble_history.scrobbles_between(run["started_at"], int(time.time()) + 3600):
+        key = (scrobble["artist"].strip().casefold(), duplicates_module._release_title(scrobble["name"]))
+        candidates = index.get(key)
+        if not candidates:
+            continue
+        hit = next((i for i in candidates if i not in heard_at), None)
+        if hit is None:
+            hit = candidates[0]  # heard again
+        else:
+            heard_at[hit] = scrobble["timestamp"]
+        if scrobble["timestamp"] >= last_at:
+            last, last_at = hit, scrobble["timestamp"]
+
+    put_back = set(run["put_back"])
+    skipped = []
+    for i, track in enumerate(songs):
+        if i in heard_at or track["uri"] in put_back:
+            continue
+        after = range(i + 1, min(i + 1 + SKIP_WINDOW, len(songs)))
+        if sum(1 for j in after if j in heard_at) >= SKIP_HEARD:
+            skipped.append(i)
+
+    out = set(heard_at) | set(skipped)
+    up_next: list[int] = []
+    unit_members: list[int] = []
+    current_unit = None
+    for i, track in enumerate(songs + [{"unit": None}]):
+        if track["unit"] != current_unit:
+            if unit_members:
+                if up_next and len(up_next) + len(unit_members) > UP_NEXT_SIZE:
+                    break
+                up_next.extend(unit_members)
+                if len(up_next) >= UP_NEXT_SIZE:
+                    break
+            unit_members, current_unit = [], track["unit"]
+        if i < len(songs) and i not in out:
+            unit_members.append(i)
+
+    return {
+        "heard": {songs[i]["uri"]: at for i, at in heard_at.items()},
+        "skipped": skipped,
+        "up_next": up_next,
+        "last": last,
+        "last_at": last_at,
+        "counts": {
+            "total": len(songs),
+            "heard": len(heard_at),
+            "skipped": len(skipped),
+            "left": len(songs) - len(heard_at) - len(skipped),
+        },
+    }
+
+
+# --- Keeping up next up to date ---------------------------------------------------
+
+
+def _playlist_uris(sp: Spotify, playlist_id: str) -> list[str]:
+    uris = []
+    results = sp.playlist_items(playlist_id, fields="items(item(uri),track(uri)),next", limit=100)
+    while results:
+        for entry in results.get("items") or []:
+            track = entry.get("item") or entry.get("track") or {}
+            if track.get("uri"):
+                uris.append(track["uri"])
+        results = sp.next(results) if results.get("next") else None
+    return uris
+
+
+def _missing_runs(wanted: list[str], present: set[str]) -> list[tuple[int, list[str]]]:
+    """The stretches of wanted not in present, as (position, uris)."""
+    runs: list[tuple[int, list[str]]] = []
+    for position, uri in enumerate(wanted):
+        if uri in present:
+            continue
+        if runs and runs[-1][0] + len(runs[-1][1]) == position:
+            runs[-1][1].append(uri)
+        else:
+            runs.append((position, [uri]))
+    return runs
+
+
+# More separate insertions than this and the playlist is replaced instead.
+MAX_INSERT_RUNS = 20
+
+
+def write_up_next(sp: Spotify, playlist_id: str, wanted: list[str], cancel_check: CancelCheck | None = None) -> str:
+    """Makes the playlist hold wanted, in order, changing as little as it can:
+    when the songs it should keep are already in the right order, heard and
+    skipped songs are taken out and the rest put in where they go (new ones
+    at the end, put-back ones at the front), so the song playing isn't
+    disturbed. Otherwise the playlist is replaced. Returns what it did."""
+    current = _playlist_uris(sp, playlist_id)
+    if current == wanted:
+        return "unchanged"
+    wanted_set = set(wanted)
+    kept = [uri for uri in current if uri in wanted_set]
+    kept_set = set(kept)
+    runs = _missing_runs(wanted, kept_set)
+    if (
+        len(set(current)) == len(current)
+        and kept == [uri for uri in wanted if uri in kept_set]
+        and len(runs) <= MAX_INSERT_RUNS
+    ):
+        remove = [uri for uri in current if uri not in wanted_set]
+        for start in range(0, len(remove), BATCH_SIZE):
+            check_cancelled(cancel_check)
+            sp.playlist_remove_all_occurrences_of_items(playlist_id, remove[start : start + BATCH_SIZE])
+        # In position order, so each run's position already counts the
+        # songs put in before it.
+        for position, uris in runs:
+            for start in range(0, len(uris), BATCH_SIZE):
+                check_cancelled(cancel_check)
+                sp.playlist_add_items(playlist_id, uris[start : start + BATCH_SIZE], position=position + start)
+        return f"took out {len(remove)}, put in {sum(len(u) for _, u in runs)}"
+    sp.playlist_replace_items(playlist_id, wanted[:BATCH_SIZE])
+    for start in range(BATCH_SIZE, len(wanted), BATCH_SIZE):
+        check_cancelled(cancel_check)
+        sp.playlist_add_items(playlist_id, wanted[start : start + BATCH_SIZE])
+    return f"replaced with {len(wanted)}"
+
+
+def is_updating() -> bool:
+    return _update_lock.locked()
+
+
+def update(sp: Spotify, sync: bool = True, cancel_check: CancelCheck | None = None) -> dict | None:
+    """Syncs the scrobbles, then brings the up next playlist up to date:
+    heard and skipped songs out, topped back up to UP_NEXT_SIZE. Returns the
+    progress, or None when there's no listen-through or an update is already
+    running."""
+    if not _update_lock.acquire(blocking=False):
+        return None
+    try:
+        run = load()
+        if run is None:
+            return None
+        error = None
+        try:
+            if sync:
+                scrobble_history.sync(cancel_check)
+            state = progress(run)
+            wanted = [run["songs"][i]["uri"] for i in state["up_next"]]
+            outcome = songs_module.retry_network(lambda: write_up_next(sp, run["playlist_id"], wanted, cancel_check))
+            logger.info("up next: %s", outcome)
+        except Exception as exc:  # shown on the page; the next update tries again
+            logger.exception("listen-through update failed")
+            error = str(exc) or exc.__class__.__name__
+            state = None
+
+        def change(saved: dict) -> None:
+            saved["updated_at"] = int(time.time())
+            saved["update_error"] = error
+
+        _change(change)
+        return state
+    finally:
+        _update_lock.release()
+
+
+def update_in_background(get_client, min_age_seconds: int = 120) -> bool:
+    """Starts an update on its own thread unless one ran in the last
+    min_age_seconds or one is running. Returns whether it started one."""
+    global _last_attempt
+    run = load()
+    if run is None or is_updating():
+        return False
+    latest = max(run.get("updated_at") or 0, _last_attempt)
+    if time.time() - latest < min_age_seconds:
+        return False
+    _last_attempt = time.time()
+
+    def work() -> None:
+        sp = get_client()
+        if sp is not None:
+            update(sp)
+
+    threading.Thread(target=work, daemon=True).start()
+    return True
+
+
+def when(seconds: int | None) -> str:
+    if not seconds:
+        return ""
+    return datetime.fromtimestamp(seconds, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
