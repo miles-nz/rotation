@@ -286,9 +286,10 @@ def view(
         else:
             kept.append(track)
 
-    # Extras join in the duplicate check and win it, so a song added by hand
-    # from one release replaces the same song from another.
-    extra_uris = {t["uri"] for t in extras}
+    # Extras join in the duplicate check and win it (the latest one, if two
+    # are the same song), so a song added by hand from one release replaces
+    # the same song from another.
+    extra_order = {t["uri"]: i for i, t in enumerate(extras)}
     kept_uris = {t["uri"] for t in kept}
     added = [t for t in extras if t["uri"] not in kept_uris]
     kept.extend(added)
@@ -296,7 +297,10 @@ def view(
     duplicates = []
     dropped: set[str] = set()
     for cluster in duplicates_module._release_clusters(kept):
-        best, *others = sorted(cluster, key=lambda t: (t["uri"] not in extra_uris, _preference(t)))
+        best, *others = sorted(
+            cluster,
+            key=lambda t: (t["uri"] not in extra_order, -extra_order.get(t["uri"], 0), _preference(t)),
+        )
         duplicates.append({"kept": best, "dropped": others})
         dropped.update(t["uri"] for t in others)
     songs = [t for t in kept if t["uri"] not in dropped]

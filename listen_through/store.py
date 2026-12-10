@@ -100,10 +100,12 @@ def set_links(answers: dict[str, str | None]) -> dict:
     return _update(change)
 
 
-def add_song(track: dict) -> dict:
-    """Adds a song to the list by hand."""
+def add_song(track: dict, replaces: str | None = None) -> dict:
+    """Adds a song to the list by hand; replaces is the URI of the same song
+    from another release, taken off the added songs if it's there."""
 
     def change(state: dict) -> None:
+        state["added"] = [t for t in state["added"] if t["uri"] != replaces]
         if track["uri"] not in {t["uri"] for t in state["added"]}:
             state["added"].append(track)
 

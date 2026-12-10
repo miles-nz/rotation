@@ -2959,14 +2959,14 @@ def listen_through_transitions_add():
                 used_listed, track, in_list = track, dict(other), True
                 label = f"{track['name']} by {track['artists']}"
     album_view = redirect(url_for("listen_through_transitions", status="all", evidence="all", q=track["album"]))
-    if track["uri"] in {t["uri"] for t in state["added"]}:
+    if in_list and replaced is None and track["uri"] in {t["uri"] for t in state["added"]}:
         flash(f"{label} is already added - its pairs are below.")
         return album_view
 
     # A song already in the list is kept here too, so its pairs show in its
     # album even when they haven't been played back to back.
     pairs = listen_transitions_module.neighbours(track, songs)
-    listen_store_module.add_song(track)
+    listen_store_module.add_song(track, replaces=replaced["uri"] if replaced else None)
     where = where_is(track)
 
     def release(t: dict, versus: dict) -> str:
