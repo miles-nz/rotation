@@ -284,7 +284,8 @@ functions. Currently available:
   **Add a song that's missing** takes a Spotify song link: the song goes
   into the list if it isn't already (no playlist is changed), and its pairs
   with the songs either side of it on its album always show in that album,
-  even under "Played back to back", to join or not. It can be taken out
+  even under "Played back to back", to join or not. If the song is in the
+  list from another release, that version is used. It can be taken out
   again.
 
   **Start** (tick to confirm the list is final) shuffles the song list with

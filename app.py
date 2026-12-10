@@ -2938,28 +2938,33 @@ def listen_through_transitions_add():
     track["plays"] = listen_songs_module.plays_for(track, listen_songs_module.plays_index())
     label = f"{track['name']} by {track['artists']}"
 
-    album_view = redirect(url_for("listen_through_transitions", status="all", evidence="all", q=track["album"]))
     songs = listen_listing_module.current(pool, state)["view"]["songs"]
     in_list = any(t["uri"] == track["uri"] for t in songs)
-    if track["uri"] in {t["uri"] for t in state["added"]}:
-        flash(f"{label} is already added - its pairs are below.")
-        return album_view
+    pasted_from = None
     if not in_list:
+        # The same song from another release is in the list: use that one.
         key = listen_songs_module.song_key(track)
         other = next((t for t in songs if listen_songs_module.song_key(t) == key), None)
         if other is not None:
-            flash(
-                f"{label} is already in the song list from another release, {other['album']} - "
-                "paste the link from that release instead."
-            )
-            return back
+            pasted_from = track["album"]
+            track, in_list = dict(other), True
+            label = f"{track['name']} by {track['artists']}"
+    album_view = redirect(url_for("listen_through_transitions", status="all", evidence="all", q=track["album"]))
+    if track["uri"] in {t["uri"] for t in state["added"]}:
+        flash(f"{label} is already added - its pairs are below.")
+        return album_view
 
     # A song already in the list is kept here too, so its pairs show in its
     # album even when they haven't been played back to back.
     pairs = listen_transitions_module.neighbours(track, songs)
     listen_store_module.add_song(track)
     where = f"track {track['track_number']} of {track['album']}" if track.get("track_number") else track["album"]
-    done = f"{label} ({where}) was already in the song list." if in_list else f"Added {label} ({where})."
+    if pasted_from is not None:
+        done = f"Your list has {label} as {where}, not from {pasted_from}, so that version is used."
+    elif in_list:
+        done = f"{label} ({where}) was already in the song list."
+    else:
+        done = f"Added {label} ({where})."
     if pairs:
         others = [p["a"] if p["b"]["uri"] == track["uri"] else p["b"] for p in pairs]
         joined = " and ".join(f"{t['track_number']}. {t['name']}" for t in others)
