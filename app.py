@@ -53,6 +53,7 @@ import listen_through.run as listen_run_module
 import listen_through.songs as listen_songs_module
 import listen_through.store as listen_store_module
 import listen_through.swaps as listen_swaps_module
+import listen_through.transfer as listen_transfer_module
 import listen_through.transitions as listen_transitions_module
 import spotify.rate_limit as spotify_rate_limit
 import visuals.artist_river as artist_river_module
@@ -2639,6 +2640,44 @@ def listen_through_import():
         "listed below." if pool is not None else f"Imported {len(picks)} picks."
     )
     return redirect(url_for("listen_through_page") + "#artists")
+
+
+@app.route("/listen-through/export")
+def listen_through_export():
+    body = json.dumps(listen_transfer_module.export())
+    return app.response_class(
+        body,
+        mimetype="application/json",
+        headers={"Content-Disposition": "attachment; filename=listen-through-setup.json"},
+    )
+
+
+@app.route("/listen-through/restore", methods=["POST"])
+def listen_through_restore():
+    back = redirect(url_for("listen_through_page") + "#move")
+    if listen_run_module.load() is not None:
+        flash("A listen-through is under way - end it before replacing the setup.")
+        return back
+    if "confirm" not in request.form:
+        flash("Tick the box to confirm replacing this copy's setup.")
+        return back
+    upload = request.files.get("setup")
+    if upload is None or not upload.filename:
+        flash("Choose the exported file first.")
+        return back
+    try:
+        data = listen_transfer_module.parse(upload.read())
+    except ValueError as exc:
+        flash(f"Couldn't import: {exc}")
+        return back
+    c = listen_transfer_module.restore(data)
+    flash(
+        f"Imported {c['playlists']} playlists{' and Liked Songs' if c['liked'] else ''}, "
+        f"{c['artists']} filtered artists with {c['picks']} ticks, {c['swaps']} local file suggestions "
+        f"and {c['pairs']:,} transition suggestions ({c['links']:,} answered). "
+        "Build the song list to read them."
+    )
+    return redirect(url_for("listen_through_page"))
 
 
 # --- Listen Through: local files ------------------------------------------------

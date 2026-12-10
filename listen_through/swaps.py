@@ -64,6 +64,13 @@ def _write(swaps: dict[str, dict]) -> None:
     os.replace(temp, SWAPS_PATH)
 
 
+def replace(swaps: dict[str, dict]) -> None:
+    """Swaps all the saved suggestions and answers for these (from another
+    copy's export)."""
+    with _lock:
+        _write(swaps)
+
+
 def stamp() -> int:
     """Changes whenever the swaps are saved - for caching what's worked out
     from them."""

@@ -300,6 +300,9 @@ functions. Currently available:
   where to start next, the last song you listened to, and how many songs are
   heard, skipped and left. **End this listen-through** forgets the order and
   progress (the playlist is left) so you can choose songs and start again.
+  Each copy of the app keeps its own setup; **Move this setup to another
+  copy** downloads the sources, artist ticks, local file and transition
+  suggestions and answers as one file, which the other copy imports.
 - **Snapshots** - once a day (at the hour set on the **Settings** page,
   4am UTC by default), every
   playlist you own plus Liked Songs is snapshotted if it's changed since

@@ -48,6 +48,17 @@ def _update(change) -> dict:
         return state
 
 
+def replace(new_state: dict) -> dict:
+    """Swaps all the saved choices for new_state (from another copy's
+    export)."""
+
+    def change(state: dict) -> None:
+        state.clear()
+        state.update({**_empty(), **new_state})
+
+    return _update(change)
+
+
 def set_sources(playlist_ids: list[str], liked: bool) -> dict:
     return _update(
         lambda state: state.update(playlist_ids=list(dict.fromkeys(playlist_ids)), liked=bool(liked))

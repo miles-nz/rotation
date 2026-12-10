@@ -263,6 +263,30 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
 </section>
 {% endif %}
 
+<section class="lt-card" id="move">
+    <details class="import">
+        <summary>Move this setup to another copy of Rotation</summary>
+        <p class="hint">
+            Each copy (a local run, Railway) keeps its own setup. Download it here and import it on
+            the other copy to carry over the chosen sources, filtered artists and their ticks, local
+            file suggestions and transition suggestions, with your answers. Then build the song list there.
+        </p>
+        <div class="lt-actions">
+            <a class="button secondary lt-small" href="{{ url_for('listen_through_export') }}">Download setup</a>
+        </div>
+        <form method="post" action="{{ url_for('listen_through_restore') }}" enctype="multipart/form-data">
+            <p><input type="file" name="setup" accept=".json,application/json" aria-label="Exported setup file" /></p>
+            <label class="source-row" style="border-bottom: none;">
+                <input type="checkbox" name="confirm" value="1" />
+                <span>Replace this copy's setup with the file's</span>
+            </label>
+            <div class="lt-actions">
+                <button class="button secondary lt-small" type="submit">Import setup</button>
+            </div>
+        </form>
+    </details>
+</section>
+
 <script>
     const filterInput = document.getElementById("source-filter");
     const rows = [...document.querySelectorAll("#source-list .source-row")];

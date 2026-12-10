@@ -71,6 +71,21 @@ def load() -> dict | None:
         return None
 
 
+def _write(saved: dict) -> None:
+    temp = PAIRS_PATH.with_suffix(".tmp")
+    temp.write_text(json.dumps(saved))
+    os.replace(temp, PAIRS_PATH)
+
+
+def replace(saved: dict | None) -> None:
+    """Swaps the saved suggestions for these (from another copy's export);
+    None clears them."""
+    if saved is None:
+        PAIRS_PATH.unlink(missing_ok=True)
+    else:
+        _write(saved)
+
+
 def stamp() -> int:
     try:
         return PAIRS_PATH.stat().st_mtime_ns
@@ -256,9 +271,7 @@ def find_pairs(sp: Spotify, songs: list[dict], cancel_check: CancelCheck | None 
         "built_at": songs_module.now(),
         "pairs": pairs,
     }
-    temp = PAIRS_PATH.with_suffix(".tmp")
-    temp.write_text(json.dumps(saved))
-    os.replace(temp, PAIRS_PATH)
+    _write(saved)
     logger.info("suggested %d pairs (%d need a song added)", len(pairs), len(pairs) - both)
     return {"both": both, "missing": len(pairs) - both, "albums_looked_up": len(albums_to_look_up)}
 
