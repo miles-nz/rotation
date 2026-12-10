@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_song_search.html" import song_search %}
 {% block title %}Listen Through - Rotation{% endblock %}
 {% block extra_style %}
 .notice { border: 1px solid var(--accent); border-radius: 8px; padding: 0.6rem 0.8rem; margin: 0.75rem 0; }
@@ -77,6 +78,15 @@ details.end input[type="text"] { padding: 0.45rem 0.6rem; border: 1px solid var(
     <p class="hint" id="updated">
         {% if updating %}Updating up next now…{% else %}Up next ({{ up_next_total }} songs) was updated {{ updated_ago or "not yet" }}; it updates every hour and when you open this page.{% endif %}
     </p>
+</section>
+
+<section class="lt-card" id="add-song">
+    <h2>Add a song</h2>
+    <p class="hint" style="margin: 0;">
+        It goes in at a random place among the songs still to come, so nothing you've heard or the
+        order of the rest changes.
+    </p>
+    {{ song_search(url_for('listen_through_run_add'), 'run') }}
 </section>
 
 <details class="end" id="end">

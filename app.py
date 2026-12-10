@@ -2995,6 +2995,89 @@ def listen_through_transitions_add():
     return album_view
 
 
+@app.route("/api/listen-through/search")
+def api_listen_through_search():
+    """Spotify songs matching what's typed (or the one song a pasted link
+    is), each marked "in" if it's already in the song list - or, with
+    for=run, in the listen-through under way."""
+    sp = get_authenticated_client()
+    if sp is None:
+        return jsonify({"error": "not_authenticated"}), 401
+    typed = request.args.get("q", "").strip()
+    if len(typed) < 2:
+        return jsonify({"results": []})
+    match = _SPOTIFY_TRACK_ID.search(typed)
+    try:
+        if match is not None:
+            items = [sp.track(match.group(1) or match.group(2))]
+        else:
+            items = sp.search(typed, type="track", limit=10)["tracks"]["items"]
+    except SpotifyException:
+        return jsonify({"results": [], "error": "Spotify couldn't search just now."})
+    tracks = [listen_songs_module.compact(playlist_cache_module.track_dict(item, None)) for item in items if item]
+
+    if request.args.get("for") == "run":
+        run = listen_run_module.load() or {"songs": []}
+        keys = {key for song in run["songs"] for key in listen_run_module._keys(song)}
+        uris = {song["uri"] for song in run["songs"]}
+        is_in = lambda t: t["uri"] in uris or bool(keys & set(listen_run_module._keys(t)))
+    else:
+        ready = _listen_ready()
+        songs = listen_listing_module.current(*ready)["view"]["songs"] if ready else []
+        uris = {song["uri"] for song in songs}
+        is_in = lambda t: t["uri"] in uris
+    return jsonify(
+        {
+            "results": [
+                {
+                    "uri": t["uri"],
+                    "name": t["name"],
+                    "artists": t["artists"],
+                    "album": t["album"],
+                    "year": t.get("release_year"),
+                    "track_number": t.get("track_number"),
+                    "in": is_in(t),
+                }
+                for t in tracks
+            ]
+        }
+    )
+
+
+@app.route("/listen-through/run/add", methods=["POST"])
+def listen_through_run_add():
+    back = redirect(url_for("listen_through_page") + "#add-song")
+    sp = get_authenticated_client()
+    if sp is None:
+        return redirect(url_for("login"))
+    match = _SPOTIFY_TRACK_ID.search(request.form.get("link", "").strip())
+    if match is None:
+        flash("Search for a song, or paste a Spotify song link.")
+        return back
+    try:
+        raw = sp.track(match.group(1) or match.group(2))
+    except SpotifyException:
+        flash("Spotify couldn't find that song.")
+        return back
+    track = listen_songs_module.compact(playlist_cache_module.track_dict(raw, None))
+    label = f"{track['name']} by {track['artists']}"
+    try:
+        result = listen_run_module.add_song(track)
+    except listen_run_module.AlreadyIn as already:
+        flash(f"{label} is already in the listen-through{' - you heard it' if already.heard else ''}.")
+        return back
+    if result is None:
+        return redirect(url_for("listen_through_page"))
+    ahead = result["ahead"]
+    if ahead < listen_run_module.UP_NEXT_SIZE:
+        # Into up next now, rather than at the next hourly update.
+        listen_run_module.update_in_background(lambda: get_authenticated_client(long_running=True), min_age_seconds=0)
+        flash(f"Added {label}, {ahead:,} song{'s' if ahead != 1 else ''} from where you are - it's going into up next.")
+    else:
+        flash(f"Added {label}, {ahead:,} songs from where you are.")
+    return back
+
+
 @app.route("/listen-through/transitions/remove-added", methods=["POST"])
 def listen_through_transitions_remove_added():
     uri = request.form.get("uri", "")

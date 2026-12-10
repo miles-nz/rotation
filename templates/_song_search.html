@@ -1,0 +1,100 @@
+{# A box to find a Spotify song by name (or a pasted link) and add it: the
+   form posts the chosen song's URI as "link" to action. kind is "list" (the
+   song list) or "run" (the listen-through under way), for marking songs
+   that are already in. #}
+{% macro song_search(action, kind) %}
+<style>
+.song-search-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8rem 0 0.4rem; }
+.song-search-row input[type="search"] { flex: 1; min-width: 10rem; padding: 0.5rem 0.6rem; border: 1px solid var(--border-light); border-radius: 6px; font: inherit; }
+.song-search-row .button { margin-right: 0; }
+.song-results { list-style: none; margin: 0; padding: 0; }
+.song-results li { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.45rem 0; border-top: 1px solid var(--border); }
+.song-results .name { font-weight: 600; }
+.song-results .meta { color: var(--muted); font-size: 0.82rem; }
+.song-results button { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.8rem; border: 1px solid var(--accent); border-radius: 999px; background: var(--bg); color: inherit; cursor: pointer; flex-shrink: 0; }
+.song-results button:disabled { border-color: var(--border-light); color: var(--muted); cursor: default; }
+</style>
+<form class="song-search" method="post" action="{{ action }}" data-kind="{{ kind }}" data-search-url="{{ url_for('api_listen_through_search') }}?for={{ kind }}">
+    <div class="song-search-row">
+        <input type="search" name="link" autocomplete="off" placeholder="Search for a song, or paste a Spotify link" aria-label="Search for a song" />
+        <button class="button" type="submit">Search</button>
+    </div>
+    <p class="hint song-search-status" hidden></p>
+    <ul class="song-results" hidden></ul>
+</form>
+<script>
+(() => {
+    const form = document.currentScript.previousElementSibling;
+    const input = form.querySelector('input[name="link"]');
+    const list = form.querySelector(".song-results");
+    const status = form.querySelector(".song-search-status");
+    const isLink = (text) => /track[/:][A-Za-z0-9]{22}|^[A-Za-z0-9]{22}$/.test(text.trim());
+    let timer = null;
+    let latest = 0;
+
+    function say(text) {
+        status.textContent = text;
+        status.hidden = !text;
+    }
+
+    function add(uri) {
+        input.value = uri;
+        form.submit();
+    }
+
+    async function search() {
+        const typed = input.value.trim();
+        const mine = ++latest;
+        if (typed.length < 2) {
+            list.hidden = true;
+            say("");
+            return;
+        }
+        say("Searching…");
+        try {
+            const response = await fetch(form.dataset.searchUrl + "&q=" + encodeURIComponent(typed));
+            const data = await response.json();
+            if (mine !== latest) return;
+            list.replaceChildren();
+            for (const song of data.results || []) {
+                const item = document.createElement("li");
+                const text = document.createElement("div");
+                const name = document.createElement("div");
+                name.className = "name";
+                name.textContent = song.name;
+                const meta = document.createElement("div");
+                meta.className = "meta";
+                meta.textContent = [song.artists, song.album + (song.year ? " (" + song.year + ")" : ""), song.track_number ? "track " + song.track_number : ""]
+                    .filter(Boolean).join(" · ");
+                text.append(name, meta);
+                const button = document.createElement("button");
+                button.type = "button";
+                // In the song list, picking a song that's in already still shows its
+                // pairs; in a listen-through under way there's nothing to do.
+                const showsPairs = form.dataset.kind === "list";
+                button.textContent = song.in ? (showsPairs ? "Show pairs" : "Already in") : "Add";
+                button.disabled = song.in && !showsPairs;
+                button.addEventListener("click", () => add(song.uri));
+                item.append(text, button);
+                list.append(item);
+            }
+            list.hidden = !list.children.length;
+            say(data.error || (list.children.length ? "" : "No songs found."));
+        } catch (error) {
+            if (mine === latest) say("Couldn't search just now.");
+        }
+    }
+
+    input.addEventListener("input", () => {
+        clearTimeout(timer);
+        timer = setTimeout(search, 300);
+    });
+    form.addEventListener("submit", (event) => {
+        if (isLink(input.value)) return;  // a pasted link is added straight away
+        event.preventDefault();
+        clearTimeout(timer);
+        search();
+    });
+})();
+</script>
+{% endmacro %}

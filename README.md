@@ -281,13 +281,13 @@ functions. Currently available:
   is added unless you join it. Joined pairs that follow on from each other
   string together into one run. Your answers are saved, so finding
   transitions again (after changing the sources or ticks) never loses them.
-  **Add a song that's missing** takes a Spotify song link: the song goes
-  into the list if it isn't already (no playlist is changed), and its pairs
-  with the songs either side of it on its album always show in that album,
-  even under "Played back to back", to join or not. If the song is in the
-  list from another release, the pasted one replaces it when it sits with
-  the rest of its album there, and otherwise the listed one is used. It can be taken out
-  again.
+  **Add a song that's missing** finds a song by name (or takes a Spotify
+  song link): the song goes into the list if it isn't already (no playlist
+  is changed), and its pairs with the songs either side of it on its album
+  always show in that album, even under "Played back to back", to join or
+  not. If the song is in the list from another release, the pasted one
+  replaces it when it sits with the rest of its album there, and otherwise
+  the listed one is used. It can be taken out again.
 
   **Start** (tick to confirm the list is final) shuffles the song list with
   each artist's songs spread apart and joined runs kept together, saves the
@@ -307,6 +307,9 @@ functions. Currently available:
   where to start next, the last song you listened to, and how many songs are
   heard, skipped and left. **End this listen-through** forgets the order and
   progress (the playlist is left) so you can choose songs and start again.
+  **Add a song** on that page puts a song found by name (or link) in at a
+  random place among the songs still to come, leaving the rest of the order
+  and your progress as they are.
   Each copy of the app keeps its own setup; **Move this setup to another
   copy** downloads the sources, artist ticks, local file and transition
   suggestions and answers as one file, which the other copy imports.

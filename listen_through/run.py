@@ -97,6 +97,66 @@ def put_back(uris: list[str]) -> None:
     _change(change)
 
 
+class AlreadyIn(Exception):
+    """The song (or the same title by the same artist) is in the order."""
+
+    def __init__(self, song: dict, heard: bool):
+        super().__init__(song["name"])
+        self.song = song
+        self.heard = heard
+
+
+def _first_artist(track: dict) -> str:
+    return ((track.get("artist_names") or [track.get("artists") or ""])[0]).casefold()
+
+
+def add_song(track: dict, rng: random.Random | None = None) -> dict | None:
+    """Puts a song into the order at a random place among the songs still to
+    come (never inside a joined run, and away from its own artist where it
+    can be). Raises AlreadyIn if it's there already. Returns {"ahead": how
+    many songs are still to come before it} - or None with no listen-through."""
+    rng = rng or random.Random()
+    new_keys = set(_keys(track))
+    result: dict = {}
+
+    def change(run: dict) -> None:
+        songs = run["songs"]
+        state = progress(run)
+        heard = set(state["heard"])
+        for song in songs:
+            if song["uri"] == track["uri"] or new_keys & set(_keys(song)):
+                raise AlreadyIn(song, song["uri"] in heard)
+
+        start_at = state["up_next"][0] if state["up_next"] else len(songs)
+        places = [
+            k for k in range(start_at, len(songs) + 1)
+            if k == 0 or k == len(songs) or songs[k - 1]["unit"] != songs[k]["unit"]
+        ] or [len(songs)]
+        artist = _first_artist(track)
+
+        def clashes(k: int) -> bool:
+            return any(0 <= j < len(songs) and _first_artist(songs[j]) == artist for j in (k - 1, k))
+
+        place = rng.choice(places)
+        for _ in range(30):
+            if not clashes(place):
+                break
+            place = rng.choice(places)
+
+        songs.insert(
+            place,
+            {
+                **{k: track.get(k) for k in ("uri", "name", "artists", "artist_names", "album", "duration_ms")},
+                "unit": max((s["unit"] for s in songs), default=-1) + 1,
+            },
+        )
+        out = set(state["skipped"]) | {i for i, s in enumerate(songs[:place]) if s["uri"] in heard}
+        result["ahead"] = sum(1 for i in range(start_at, place) if i not in out)
+
+    run = _change(change)
+    return result if run is not None else None
+
+
 # --- Starting -------------------------------------------------------------------
 
 
