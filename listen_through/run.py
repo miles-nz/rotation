@@ -448,6 +448,17 @@ def is_updating() -> bool:
     return _update_lock.locked()
 
 
+def _playlist_name(sp: Spotify, playlist_id: str) -> str | None:
+    """The up next playlist's name as it is now on Spotify, so renaming it
+    there shows on the progress page - or None if it can't be read (the
+    saved name is kept)."""
+    try:
+        return (sp.playlist(playlist_id, fields="name") or {}).get("name") or None
+    except Exception:
+        logger.warning("couldn't read the up next playlist's name", exc_info=True)
+        return None
+
+
 def update(sp: Spotify, sync: bool = True, cancel_check: CancelCheck | None = None) -> dict | None:
     """Syncs the scrobbles, then brings the up next playlist up to date:
     heard and skipped songs out, topped back up to UP_NEXT_SIZE. Returns the
@@ -471,10 +482,13 @@ def update(sp: Spotify, sync: bool = True, cancel_check: CancelCheck | None = No
             logger.exception("listen-through update failed")
             error = str(exc) or exc.__class__.__name__
             state = None
+        name = _playlist_name(sp, run["playlist_id"])
 
         def change(saved: dict) -> None:
             saved["updated_at"] = int(time.time())
             saved["update_error"] = error
+            if name:
+                saved["playlist_name"] = name
 
         _change(change)
         return state
