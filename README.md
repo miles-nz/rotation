@@ -301,7 +301,14 @@ functions. Currently available:
   the first time it's scrobbled after the start, from anywhere, and as
   **skipped** once 5 of the 10 songs after it have been heard; skipped songs
   are listed and can be put back (they go to the front of up next and aren't
-  counted as skipped again). Every hour, and when you open the page, the
+  counted as skipped again). Scrobbles are matched to songs by artist and
+  title with accents and curly quotes ignored ("Andres" is "Andrés"), and
+  when a song is in the order twice the copy still coming up gets the credit,
+  not one already passed over. A song Spotify can't play in your market
+  (it's checked against the up next playlist, and once for each skipped
+  song) is set aside as **unavailable**: not skipped, not in up next, listed
+  on the Skipped page, and checked again each update in case it comes back.
+  Every hour, and when you open the page, the
   scrobbles are synced and up next is brought up to date: heard and skipped
   songs come out and it's topped back up to 500, never splitting a joined
   run. When the songs it keeps are already in order it only takes songs out

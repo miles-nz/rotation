@@ -6,6 +6,7 @@ import os
 import random
 import threading
 import time
+import unicodedata
 from datetime import datetime, timezone
 
 from spotipy import Spotify
@@ -290,13 +291,24 @@ def start(sp: Spotify, songs: list[dict], chains: list[list[dict]], create_playl
 # --- Progress --------------------------------------------------------------------
 
 
+def _fold(text: str) -> str:
+    """text lowercased with accents and curly quotes flattened, so "Andres"
+    on Spotify matches "Andrés" on Last.fm."""
+    text = unicodedata.normalize("NFKD", text.replace("\u2019", "'").replace("\u2018", "'"))
+    return "".join(c for c in text if not unicodedata.combining(c)).strip().casefold()
+
+
+def _key(artist: str, name: str) -> tuple[str, str]:
+    return (_fold(artist), _fold(duplicates_module._release_title(name)))
+
+
 def _keys(track: dict) -> list[tuple[str, str]]:
     """How a scrobble of this song could be named: each run of its first
     artists joined with ", " (so an artist whose name has a comma is matched
     whole - see songs.plays_for) with the title as releases are matched."""
-    title = duplicates_module._release_title(track.get("name") or "")
+    name = track.get("name") or ""
     artists = track.get("artist_names") or [track.get("artists") or ""]
-    return [(", ".join(artists[:end]).strip().casefold(), title) for end in range(1, len(artists) + 1)]
+    return [_key(", ".join(artists[:end]), name) for end in range(1, len(artists) + 1)]
 
 
 def progress(run: dict) -> dict:
@@ -304,27 +316,46 @@ def progress(run: dict) -> dict:
     started (sync them first for an up-to-date answer):
 
     {"heard": {uri: unix seconds first heard}, "skipped": [index, ...],
+     "unavailable": [index, ...] (can't be played in your market),
      "up_next": [index, ...], "last": index | None, "last_at": seconds,
-     "counts": {"total", "heard", "skipped", "left"}}
+     "counts": {"total", "heard", "skipped", "unavailable", "left"}}
 
     Indexes are into run["songs"]. A song counts as heard the first time
     it's scrobbled after the start, from anywhere; when two songs in the list
     match the same scrobble (the same title by the same artist), the earlier
-    one in the order not yet heard takes it."""
+    one in the order not yet heard - and not already passed over - takes it."""
     songs = run["songs"]
     index: dict[tuple[str, str], list[int]] = {}
     for i, track in enumerate(songs):
         for key in _keys(track):
             index.setdefault(key, []).append(i)
 
+    unavailable = set(run.get("unavailable", []))
+    kept_skipped = set(run.get("kept_skipped", []))  # skipped before the list was changed
+    put_back = set(run["put_back"])
     heard_at: dict[int, int] = {}
+
+    def passed_over(i: int) -> bool:
+        """Whether song i is already out of play, given what's been heard so far."""
+        uri = songs[i]["uri"]
+        if uri in unavailable:
+            return True
+        if uri in put_back:
+            return False
+        if uri in kept_skipped:
+            return True
+        after = range(i + 1, min(i + 1 + SKIP_WINDOW, len(songs)))
+        return sum(1 for j in after if j in heard_at) >= SKIP_HEARD
+
     last, last_at = None, 0
     for scrobble in scrobble_history.scrobbles_between(run["started_at"], int(time.time()) + 3600):
-        key = (scrobble["artist"].strip().casefold(), duplicates_module._release_title(scrobble["name"]))
-        candidates = index.get(key)
+        candidates = index.get(_key(scrobble["artist"], scrobble["name"]))
         if not candidates:
             continue
-        hit = next((i for i in candidates if i not in heard_at), None)
+        unheard = [i for i in candidates if i not in heard_at]
+        # Of two copies of a song in the order, the one you're playing is the
+        # one that was still coming up - not one already passed over.
+        hit = next((i for i in unheard if not passed_over(i)), unheard[0] if unheard else None)
         if hit is None:
             hit = candidates[0]  # heard again
         else:
@@ -332,11 +363,15 @@ def progress(run: dict) -> dict:
         if scrobble["timestamp"] >= last_at:
             last, last_at = hit, scrobble["timestamp"]
 
-    put_back = set(run["put_back"])
-    kept_skipped = set(run.get("kept_skipped", []))  # skipped before the list was changed
     skipped = []
+    unplayable = []
     for i, track in enumerate(songs):
-        if i in heard_at or track["uri"] in put_back:
+        if i in heard_at:
+            continue
+        if track["uri"] in unavailable:
+            unplayable.append(i)  # can't be played where you are: not a skip
+            continue
+        if track["uri"] in put_back:
             continue
         if track["uri"] in kept_skipped:
             skipped.append(i)
@@ -345,7 +380,7 @@ def progress(run: dict) -> dict:
         if sum(1 for j in after if j in heard_at) >= SKIP_HEARD:
             skipped.append(i)
 
-    out = set(heard_at) | set(skipped)
+    out = set(heard_at) | set(skipped) | set(unplayable)
     up_next: list[int] = []
     unit_members: list[int] = []
     current_unit = None
@@ -364,6 +399,7 @@ def progress(run: dict) -> dict:
     return {
         "heard": {songs[i]["uri"]: at for i, at in heard_at.items()},
         "skipped": skipped,
+        "unavailable": unplayable,
         "up_next": up_next,
         "last": last,
         "last_at": last_at,
@@ -371,7 +407,8 @@ def progress(run: dict) -> dict:
             "total": len(songs),
             "heard": len(heard_at),
             "skipped": len(skipped),
-            "left": len(songs) - len(heard_at) - len(skipped),
+            "unavailable": len(unplayable),
+            "left": len(songs) - len(heard_at) - len(skipped) - len(unplayable),
         },
     }
 
@@ -391,6 +428,83 @@ def _playlist_uris(sp: Spotify, playlist_id: str) -> list[str]:
     return uris
 
 
+def _entry_uri(entry: dict) -> tuple[str, dict]:
+    track = entry.get("item") or entry.get("track") or {}
+    # A song swapped for another release in your market keeps the uri it was added by here.
+    return (track.get("linked_from") or {}).get("uri") or track.get("uri") or "", track
+
+
+def _unavailable_in_playlist(sp: Spotify, playlist_id: str, current: list[str]) -> tuple[set[str], set[str]]:
+    """(can't be played here, can be played here) of the songs in the
+    playlist, as Spotify sees them for your market: songs it marks
+    unplayable, and songs it leaves out when asked for your market."""
+    playable: set[str] = set()
+    unplayable: set[str] = set()
+    results = sp.playlist_items(
+        playlist_id,
+        market="from_token",
+        fields="items(item(uri,is_playable,linked_from(uri)),track(uri,is_playable,linked_from(uri))),next",
+        limit=100,
+    )
+    while results:
+        for entry in results.get("items") or []:
+            uri, track = _entry_uri(entry)
+            if uri:
+                (unplayable if track.get("is_playable") is False else playable).add(uri)
+        results = sp.next(results) if results.get("next") else None
+    bad = unplayable | {uri for uri in current if uri not in playable and not uri.startswith("spotify:local:")}
+    if len(current) >= 10 and len(bad) * 2 > len(current):
+        logger.warning("%d of %d songs in up next look unavailable; ignoring that", len(bad), len(current))
+        return set(), set()
+    return bad, playable - bad
+
+
+def _check_playable(sp: Spotify, uris: list[str]) -> tuple[set[str], set[str]]:
+    """(unplayable, playable) among uris, asking Spotify about your market.
+    A song it says nothing about is in neither."""
+    bad: set[str] = set()
+    good: set[str] = set()
+    ids = {uri.split(":")[-1]: uri for uri in uris if not uri.startswith("spotify:local:")}
+    keys = list(ids)
+    for start in range(0, len(keys), 50):
+        for track in sp.tracks(keys[start : start + 50], market="from_token").get("tracks") or []:
+            if not track or track.get("is_playable") is None:
+                continue
+            uri = ids.get((track.get("linked_from") or {}).get("id") or track.get("id"))
+            if uri:
+                (good if track["is_playable"] else bad).add(uri)
+    return bad, good
+
+
+# How many skipped songs are checked for availability in one update.
+CHECK_LIMIT = 200
+
+
+def _record_availability(sp: Spotify, run: dict, current: list[str]) -> dict:
+    """Notes which songs can't be played in your market - those in the
+    playlist, and skipped ones not looked at yet (a song that can't play is
+    gone past, not skipped) - and lets back any that can be again."""
+    bad, good = _unavailable_in_playlist(sp, run["playlist_id"], current)
+    known_bad = set(run.get("unavailable", []))
+    checked = set(run.get("checked", []))
+    songs = run["songs"]
+    to_check = [
+        songs[i]["uri"] for i in progress(run)["skipped"] if songs[i]["uri"] not in checked
+    ][:CHECK_LIMIT] + sorted(known_bad - bad)[:100]
+    try:
+        more_bad, more_good = _check_playable(sp, to_check) if to_check else (set(), set())
+    except Exception:  # not worth failing the update for
+        logger.warning("couldn't check which songs are unavailable", exc_info=True)
+        to_check, more_bad, more_good = [], set(), set()
+
+    def change(saved: dict) -> None:
+        now_bad = (set(saved.get("unavailable", [])) | bad | more_bad) - good - more_good
+        saved["unavailable"] = sorted(now_bad)
+        saved["checked"] = sorted((set(saved.get("checked", [])) | set(to_check)) - now_bad)
+
+    return _change(change) or run
+
+
 def _missing_runs(wanted: list[str], present: set[str]) -> list[tuple[int, list[str]]]:
     """The stretches of wanted not in present, as (position, uris)."""
     runs: list[tuple[int, list[str]]] = []
@@ -408,13 +522,20 @@ def _missing_runs(wanted: list[str], present: set[str]) -> list[tuple[int, list[
 MAX_INSERT_RUNS = 20
 
 
-def write_up_next(sp: Spotify, playlist_id: str, wanted: list[str], cancel_check: CancelCheck | None = None) -> str:
+def write_up_next(
+    sp: Spotify,
+    playlist_id: str,
+    wanted: list[str],
+    cancel_check: CancelCheck | None = None,
+    current: list[str] | None = None,
+) -> str:
     """Makes the playlist hold wanted, in order, changing as little as it can:
     when the songs it should keep are already in the right order, heard and
     skipped songs are taken out and the rest put in where they go (new ones
     at the end, put-back ones at the front), so the song playing isn't
     disturbed. Otherwise the playlist is replaced. Returns what it did."""
-    current = _playlist_uris(sp, playlist_id)
+    if current is None:
+        current = _playlist_uris(sp, playlist_id)
     if current == wanted:
         return "unchanged"
     wanted_set = set(wanted)
@@ -474,9 +595,13 @@ def update(sp: Spotify, sync: bool = True, cancel_check: CancelCheck | None = No
         try:
             if sync:
                 scrobble_history.sync(cancel_check)
+            current = songs_module.retry_network(lambda: _playlist_uris(sp, run["playlist_id"]))
+            run = songs_module.retry_network(lambda: _record_availability(sp, run, current))
             state = progress(run)
             wanted = [run["songs"][i]["uri"] for i in state["up_next"]]
-            outcome = songs_module.retry_network(lambda: write_up_next(sp, run["playlist_id"], wanted, cancel_check))
+            outcome = songs_module.retry_network(
+                lambda: write_up_next(sp, run["playlist_id"], wanted, cancel_check, current)
+            )
             logger.info("up next: %s", outcome)
         except Exception as exc:  # shown on the page; the next update tries again
             logger.exception("listen-through update failed")

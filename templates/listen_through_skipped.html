@@ -45,4 +45,15 @@
     {% if page < pages %}<a href="{{ url_for('listen_through_skipped', page=page + 1) }}">Next →</a>{% endif %}
 </div>
 {% endif %}
+
+{% if unavailable %}
+<h2 id="unavailable">Unavailable</h2>
+<p class="hint">
+    Spotify can't play these where you are, so they're set aside rather than counted as skipped. They're
+    checked again from time to time and come back into up next if they become playable.
+</p>
+{% for t in unavailable %}
+<div class="lt-row"><span>{{ t.artists }} – {{ t.name }}<br /><span class="meta">{{ t.album }} · song {{ "{:,}".format(t.position) }} in the order</span></span></div>
+{% endfor %}
+{% endif %}
 {% endblock %}

@@ -3182,7 +3182,7 @@ def _listen_run_page(run: dict):
         "listen_through_run.html",
         run=run,
         counts=counts,
-        done_share=(counts["heard"] + counts["skipped"]) / counts["total"] if counts["total"] else 0,
+        done_share=(counts["heard"] + counts["skipped"] + counts["unavailable"]) / counts["total"] if counts["total"] else 0,
         last=last,
         last_ago=_ago(state["last_at"]),
         up_next=up_next,
@@ -3266,6 +3266,7 @@ def listen_through_skipped():
         page=page,
         pages=pages,
         put_back=len(run["put_back"]),
+        unavailable=[{**run["songs"][i], "position": i + 1} for i in state["unavailable"]],
     )
 
 

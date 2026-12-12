@@ -67,6 +67,7 @@ details.end input[type="text"] { padding: 0.45rem 0.6rem; border: 1px solid var(
     <div class="stats">
         <div class="stat"><span class="num">{{ "{:,}".format(counts.heard) }}</span><span class="label">heard</span></div>
         <a href="{{ url_for('listen_through_skipped') }}"><span class="num">{{ "{:,}".format(counts.skipped) }}</span><span class="label">skipped</span></a>
+        {% if counts.unavailable %}<a href="{{ url_for('listen_through_skipped') }}#unavailable"><span class="num">{{ "{:,}".format(counts.unavailable) }}</span><span class="label">unavailable</span></a>{% endif %}
         <div class="stat"><span class="num">{{ "{:,}".format(counts.left) }}</span><span class="label">left</span></div>
     </div>
     <div class="bar" aria-hidden="true"><span style="width: {{ '%.1f' % (done_share * 100) }}%"></span></div>
@@ -74,6 +75,7 @@ details.end input[type="text"] { padding: 0.45rem 0.6rem; border: 1px solid var(
         {{ "%.1f" % (done_share * 100) }}% of {{ "{:,}".format(counts.total) }} songs, started {{ started_ago }}.
         A song counts as heard when it's scrobbled, from anywhere; it counts as skipped once 5 of
         the 10 songs after it have been heard. Skipped songs can be put back.
+        {% if counts.unavailable %}Songs Spotify can't play where you are are set aside as unavailable, not skipped.{% endif %}
     </p>
     <p class="hint" id="updated">
         {% if updating %}Updating up next now…{% else %}Up next ({{ up_next_total }} songs) was updated {{ updated_ago or "not yet" }}; it updates every hour and when you open this page.{% endif %}
