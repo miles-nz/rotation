@@ -298,8 +298,16 @@ def _fold(text: str) -> str:
     return "".join(c for c in text if not unicodedata.combining(c)).strip().casefold()
 
 
+def _loose(text: str) -> str:
+    """text folded and stripped to its letters and numbers ("&" read as
+    "and"), so "L.A.B." matches "l.a.b" and "Jay-Z" matches "Jay Z". Text with
+    neither (a song called "?") is left as it is."""
+    folded = _fold(text)
+    return "".join(c for c in folded.replace("&", "and") if c.isalnum()) or folded
+
+
 def _key(artist: str, name: str) -> tuple[str, str]:
-    return (_fold(artist), _fold(duplicates_module._release_title(name)))
+    return (_loose(artist), _loose(duplicates_module._release_title(name)))
 
 
 def _keys(track: dict) -> list[tuple[str, str]]:

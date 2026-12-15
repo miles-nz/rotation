@@ -302,7 +302,8 @@ functions. Currently available:
   **skipped** once 5 of the 10 songs after it have been heard; skipped songs
   are listed and can be put back (they go to the front of up next and aren't
   counted as skipped again). Scrobbles are matched to songs by artist and
-  title with accents and curly quotes ignored ("Andres" is "Andrés"), and
+  title with accents, punctuation and spacing ignored ("Andres" is "Andrés",
+  "L.A.B." is "l.a.b"), and
   when a song is in the order twice the copy still coming up gets the credit,
   not one already passed over. A song Spotify can't play in your market
   (it's checked against the up next playlist, and once for each skipped
