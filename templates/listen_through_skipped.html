@@ -1,7 +1,9 @@
 {% extends "base.html" %}
+{% from "_listen_views.html" import nav, nav_styles %}
 {% block title %}Skipped - Listen Through - Rotation{% endblock %}
 {% block nav %}<p class="nav"><a href="{{ url_for('listen_through_page') }}">← Listen Through</a></p>{% endblock %}
 {% block extra_style %}
+{{ nav_styles() }}
 .notice { border: 1px solid var(--accent); border-radius: 8px; padding: 0.6rem 0.8rem; margin: 0.75rem 0; }
 .lt-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border); line-height: 1.35; }
 .lt-row .meta { color: var(--muted); font-size: 0.82rem; }
@@ -14,6 +16,7 @@
 {% endblock %}
 {% block content %}
 <h1>Skipped</h1>
+{{ nav("skipped") }}
 {% for message in get_flashed_messages() %}<p class="notice">{{ message }}</p>{% endfor %}
 <p class="hint">
     Songs you haven't heard while 5 of the 10 after them have been. Put one back and it goes to the

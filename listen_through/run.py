@@ -44,6 +44,11 @@ PLAYLIST_DESCRIPTION = "The next songs in your listen-through, kept up to date b
 SKIP_WINDOW = 10
 SKIP_HEARD = 5
 
+# Playing a song this many (or more) songs past the next one still due counts
+# as playing it out of order; ahead is counted over at most JUMP_SCAN songs.
+JUMP_MIN = 10
+JUMP_SCAN = 2000
+
 BATCH_SIZE = 100  # most songs one playlist call takes
 
 _write_lock = threading.Lock()
@@ -319,7 +324,7 @@ def _keys(track: dict) -> list[tuple[str, str]]:
     return [_key(", ".join(artists[:end]), name) for end in range(1, len(artists) + 1)]
 
 
-def progress(run: dict) -> dict:
+def progress(run: dict, events: dict | None = None) -> dict:
     """Where the listen-through stands, from the scrobbles stored since it
     started (sync them first for an up-to-date answer):
 
@@ -331,7 +336,10 @@ def progress(run: dict) -> dict:
     Indexes are into run["songs"]. A song counts as heard the first time
     it's scrobbled after the start, from anywhere; when two songs in the list
     match the same scrobble (the same title by the same artist), the earlier
-    one in the order not yet heard - and not already passed over - takes it."""
+    one in the order not yet heard - and not already passed over - takes it.
+
+    Pass an events dict to also have it filled with how the songs were played
+    (see activity)."""
     songs = run["songs"]
     index: dict[tuple[str, str], list[int]] = {}
     for i, track in enumerate(songs):
@@ -355,10 +363,13 @@ def progress(run: dict) -> dict:
         after = range(i + 1, min(i + 1 + SKIP_WINDOW, len(songs)))
         return sum(1 for j in after if j in heard_at) >= SKIP_HEARD
 
+    front = 0  # the first song still due: not heard, not passed over
     last, last_at = None, 0
     for scrobble in scrobble_history.scrobbles_between(run["started_at"], int(time.time()) + 3600):
         candidates = index.get(_key(scrobble["artist"], scrobble["name"]))
         if not candidates:
+            if events is not None:
+                events["outside"].append(scrobble)
             continue
         unheard = [i for i in candidates if i not in heard_at]
         # Of two copies of a song in the order, the one you're playing is the
@@ -366,7 +377,20 @@ def progress(run: dict) -> dict:
         hit = next((i for i in unheard if not passed_over(i)), unheard[0] if unheard else None)
         if hit is None:
             hit = candidates[0]  # heard again
+            if events is not None:
+                events["order"].append({"index": hit, "timestamp": scrobble["timestamp"], "kind": "again", "ahead": 0})
         else:
+            if events is not None:
+                while front < len(songs) and (front in heard_at or passed_over(front)):
+                    front += 1
+                if hit < front:
+                    kind, ahead = "back", 0
+                else:
+                    kind = "ahead"
+                    ahead = sum(
+                        1 for i in range(front, min(hit, front + JUMP_SCAN)) if i not in heard_at and not passed_over(i)
+                    )
+                events["order"].append({"index": hit, "timestamp": scrobble["timestamp"], "kind": kind, "ahead": ahead})
             heard_at[hit] = scrobble["timestamp"]
         if scrobble["timestamp"] >= last_at:
             last, last_at = hit, scrobble["timestamp"]
@@ -419,6 +443,18 @@ def progress(run: dict) -> dict:
             "left": len(songs) - len(heard_at) - len(skipped) - len(unplayable),
         },
     }
+
+
+def activity(run: dict) -> tuple[dict, dict]:
+    """(progress, events) for the views of how the listen-through went:
+    events["outside"] is the scrobbles since the start that match no song in
+    the order, and events["order"] is each song's first play as
+    {"index", "timestamp", "kind", "ahead"} - kind "ahead" (ahead = songs
+    still due that were passed over to get to it), "back" (a song already
+    passed over) - plus a "again" entry for each play of a song already
+    heard."""
+    events: dict = {"outside": [], "order": []}
+    return progress(run, events), events
 
 
 # --- Keeping up next up to date ---------------------------------------------------

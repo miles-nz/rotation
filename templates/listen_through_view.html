@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% from "_listen_views.html" import nav, pager, styles %}
+{% set titles = {"songs": "Songs", "order": "Out of order", "outside": "Outside the list", "artists": "Artists"} %}
+{% block title %}{{ titles[view] }} - Listen Through - Rotation{% endblock %}
+{% block nav %}<p class="nav"><a href="{{ url_for('listen_through_page') }}">← Listen Through</a></p>{% endblock %}
+{% block extra_style %}{{ styles() }}{% endblock %}
+{% block content %}
+<h1>{{ titles[view] }}</h1>
+{{ nav(view) }}
+
+{% if view == "songs" %}
+<p class="hint">Every song in the order, and where it stands. Heard songs are newest first; the rest are in the order they'll come.</p>
+<form class="lt-filter" method="get" action="{{ url_for('listen_through_songs') }}">
+    <input type="hidden" name="status" value="{{ status }}" />
+    <input type="search" name="q" value="{{ q }}" placeholder="Find a song, artist or album" />
+    <button class="button" type="submit">Search</button>
+    {% if q %}<a href="{{ url_for('listen_through_songs', status=status) }}">Clear</a>{% endif %}
+</form>
+<p class="lt-views">
+    {% for key, label in statuses %}
+    <a href="{{ url_for('listen_through_songs', status=key, q=q or None) }}"{% if key == status %} class="on"{% endif %}>{{ label }}{% if key == "all" %} {{ "{:,}".format(counts.total) }}{% else %} {{ "{:,}".format(counts[key]) }}{% endif %}</a>
+    {% endfor %}
+</p>
+<p><strong>{{ "{:,}".format(total) }}</strong> song{{ "s" if total != 1 }}{% if q %} matching "{{ q }}"{% endif %}</p>
+{% for t in rows %}
+<div class="lt-row">
+    <span>{{ t.artists }} – {{ t.name }}<br /><span class="meta">{{ t.album }} · song {{ "{:,}".format(t.position) }} in the order</span></span>
+    <span class="side">
+        {% if t.status == "heard" %}<span title="{{ t.when_title }}">heard {{ t.when }}</span>
+        {% elif t.status == "skipped" %}skipped
+        {% elif t.status == "unavailable" %}unavailable
+        {% elif t.in_up_next %}in up next{% else %}later{% endif %}
+    </span>
+</div>
+{% endfor %}
+{% if not rows %}<p class="hint">No songs.</p>{% endif %}
+{{ pager("listen_through_songs", page, pages, {"status": status, "q": q or None}) }}
+
+{% elif view == "order" %}
+<p class="hint">
+    Songs you played that weren't next in line. <strong>Played ahead</strong> is a song {{ jump_min }} or more
+    songs further on than the next one still due (a few skipped songs in between doesn't count);
+    <strong>Went back</strong> is a song you'd skipped that you then played; <strong>Played again</strong>
+    is a repeat of one you'd already heard.
+</p>
+<p class="lt-views">
+    {% for key, label in kinds %}
+    <a href="{{ url_for('listen_through_order', kind=key) }}"{% if key == kind %} class="on"{% endif %}>{{ label }} {{ "{:,}".format(totals[key]) }}</a>
+    {% endfor %}
+</p>
+{% for t in rows %}
+<div class="lt-row">
+    <span>{{ t.artists }} – {{ t.name }}<br /><span class="meta">{{ t.album }} · song {{ "{:,}".format(t.position) }} in the order{% if t.kind == "ahead" %} · {{ "{:,}".format(t.ahead) }}{{ "+" if t.ahead >= 2000 }} songs ahead{% endif %}</span></span>
+    <span class="side" title="{{ t.when_title }}">{{ t.when }}</span>
+</div>
+{% endfor %}
+{% if not rows %}<p class="hint">Nothing here.</p>{% endif %}
+{{ pager("listen_through_order", page, pages, {"kind": kind}) }}
+
+{% elif view == "outside" %}
+<p class="hint">
+    What you've played since the start that isn't a song in the order: other music, songs left out of the
+    list, or a song whose name Last.fm wrote differently. Where a title matches a song in the order,
+    it's shown as "close to".
+</p>
+<form class="lt-filter" method="get" action="{{ url_for('listen_through_outside') }}">
+    <input type="search" name="q" value="{{ q }}" placeholder="Find an artist or song" />
+    <button class="button" type="submit">Search</button>
+    {% if q %}<a href="{{ url_for('listen_through_outside') }}">Clear</a>{% endif %}
+</form>
+<p><strong>{{ "{:,}".format(total) }}</strong> song{{ "s" if total != 1 }}, played {{ "{:,}".format(plays) }} time{{ "s" if plays != 1 }}{% if q %} matching "{{ q }}"{% endif %}</p>
+{% for t in rows %}
+<div class="lt-row">
+    <span>{{ t.artist }} – {{ t.name }}{% if t.close %}<br /><span class="meta">close to {{ t.close.artists }} – {{ t.close.name }}</span>{% endif %}</span>
+    <span class="side" title="{{ t.when_title }}">{{ t.plays }}× · {{ t.when }}</span>
+</div>
+{% endfor %}
+{% if not rows %}<p class="hint">Everything you've played since the start is in the order.</p>{% endif %}
+{{ pager("listen_through_outside", page, pages, {"q": q or None}) }}
+
+{% elif view == "artists" %}
+<p class="hint">Each artist's songs in the order, by the first artist credited.</p>
+<form class="lt-filter" method="get" action="{{ url_for('listen_through_artists') }}">
+    <input type="hidden" name="sort" value="{{ sort }}" />
+    <input type="search" name="q" value="{{ q }}" placeholder="Find an artist" />
+    <button class="button" type="submit">Search</button>
+    {% if q %}<a href="{{ url_for('listen_through_artists', sort=sort) }}">Clear</a>{% endif %}
+</form>
+<p><strong>{{ "{:,}".format(total) }}</strong> artist{{ "s" if total != 1 }}{% if q %} matching "{{ q }}"{% endif %}</p>
+{% if rows %}
+<table class="lt-table">
+    <tr>
+        {% for key, label in [("name", "Artist"), ("total", "Songs"), ("heard", "Heard"), ("left", "Left")] %}
+        <th><a href="{{ url_for('listen_through_artists', sort=key, q=q or None) }}">{{ label }}{% if key == sort %} ↓{% endif %}</a></th>
+        {% if key == "heard" %}<th>Skipped</th>{% endif %}
+        {% endfor %}
+    </tr>
+    {% for g in rows %}
+    <tr>
+        <td><a href="{{ url_for('listen_through_songs', q=g.name) }}" style="color: inherit;">{{ g.name }}</a></td>
+        <td>{{ g.total }}</td><td>{{ g.heard }}</td><td>{{ g.skipped }}{% if g.unavailable %} (+{{ g.unavailable }} unavailable){% endif %}</td><td>{{ g.left }}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% endif %}
+{{ pager("listen_through_artists", page, pages, {"sort": sort, "q": q or None}) }}
+{% endif %}
+{% endblock %}

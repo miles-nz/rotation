@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% from "_song_search.html" import song_search %}
+{% from "_listen_views.html" import nav, nav_styles %}
 {% block title %}Listen Through - Rotation{% endblock %}
 {% block extra_style %}
+{{ nav_styles() }}
 .notice { border: 1px solid var(--accent); border-radius: 8px; padding: 0.6rem 0.8rem; margin: 0.75rem 0; }
 .notice.error { border-color: var(--warning); }
 .lt-card { border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1rem; margin: 1rem 0; background: var(--panel-bg); }
@@ -79,6 +81,15 @@ details.end input[type="text"] { padding: 0.45rem 0.6rem; border: 1px solid var(
     </p>
     <p class="hint" id="updated">
         {% if updating %}Updating up next now…{% else %}Up next ({{ up_next_total }} songs) was updated {{ updated_ago or "not yet" }}; it updates every hour and when you open this page.{% endif %}
+    </p>
+</section>
+
+<section class="lt-card">
+    <h2>Look closer</h2>
+    {{ nav("") }}
+    <p class="hint" style="margin: 0;">
+        Browse every song and where it stands, what you played out of order or from outside the
+        list, and how each artist is going.
     </p>
 </section>
 

@@ -315,7 +315,14 @@ functions. Currently available:
   run. When the songs it keeps are already in order it only takes songs out
   and puts new ones in, so the song playing isn't disturbed. The page shows
   where to start next, the last song you listened to, and how many songs are
-  heard, skipped and left. **End this listen-through** forgets the order and
+  heard, skipped and left. Links under **Look closer** open more views, each
+  100 rows to a page: **Songs** (every song with its status, newest heard
+  first, filterable and searchable), **Out of order** (songs played 10 or
+  more songs ahead of the next one due, skipped songs you went back to, and
+  repeats), **Outside the list** (what you've played since the start that
+  isn't in the order, with the nearest title in the list - a quick way to
+  spot a name Last.fm wrote differently) and **Artists** (heard, skipped and
+  left per first artist), alongside **Skipped**. **End this listen-through** forgets the order and
   progress (the playlist is left) so you can choose songs and start again.
   **Add a song** on that page puts a song found by name (or link) in at a
   random place among the songs still to come, leaving the rest of the order
