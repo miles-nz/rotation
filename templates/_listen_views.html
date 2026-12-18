@@ -3,9 +3,12 @@
 <p class="lt-views">
     {% for key, label, endpoint in [
         ("songs", "Songs", "listen_through_songs"),
+        ("recent", "Recent plays", "listen_through_recent"),
+        ("days", "Per day", "listen_through_days"),
+        ("albums", "Albums", "listen_through_albums"),
+        ("artists", "Artists", "listen_through_artists"),
         ("order", "Out of order", "listen_through_order"),
         ("outside", "Outside the list", "listen_through_outside"),
-        ("artists", "Artists", "listen_through_artists"),
         ("skipped", "Skipped", "listen_through_skipped"),
     ] %}
     <a href="{{ url_for(endpoint) }}"{% if key == active %} class="on" aria-current="page"{% endif %}>{{ label }}</a>
@@ -42,4 +45,9 @@
 .lt-table th, .lt-table td { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--border); text-align: right; font-variant-numeric: tabular-nums; }
 .lt-table th:first-child, .lt-table td:first-child { text-align: left; }
 .lt-table th a { color: inherit; }
+.lt-bar { display: inline-block; height: 0.7rem; background: var(--accent); border-radius: 2px; vertical-align: middle; min-width: 1px; }
+.lt-days td:first-child { white-space: nowrap; }
+.lt-days td.bar { text-align: left; width: 55%; }
+.lt-share { display: block; height: 0.35rem; margin-top: 0.3rem; background: var(--border); border-radius: 2px; overflow: hidden; width: 12rem; max-width: 100%; }
+.lt-share span { display: block; height: 100%; background: var(--accent); }
 {% endmacro %}

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_listen_views.html" import nav, pager, styles %}
-{% set titles = {"songs": "Songs", "order": "Out of order", "outside": "Outside the list", "artists": "Artists"} %}
+{% set titles = {"songs": "Songs", "order": "Out of order", "outside": "Outside the list", "artists": "Artists", "recent": "Recent plays", "days": "Per day", "albums": "Albums"} %}
 {% block title %}{{ titles[view] }} - Listen Through - Rotation{% endblock %}
 {% block nav %}<p class="nav"><a href="{{ url_for('listen_through_page') }}">← Listen Through</a></p>{% endblock %}
 {% block extra_style %}{{ styles() }}{% endblock %}
@@ -104,5 +104,123 @@
 </table>
 {% endif %}
 {{ pager("listen_through_artists", page, pages, {"sort": sort, "q": q or None}) }}
+{% elif view == "recent" %}
+<p class="hint">
+    Everything you've played since the start, newest first. <strong>In order</strong> is a song that was next
+    in line, give or take a few passed over (less than {{ jump_min }} songs ahead). <strong>Out of order</strong>
+    is a song played {{ jump_min }} or more songs ahead, a skipped song you went back to, or a repeat.
+    <strong>Outside the list</strong> isn't in the order at all.
+</p>
+<p class="lt-views">
+    {% for key, label in groups %}
+    <a href="{{ url_for('listen_through_recent', group=key) }}"{% if key == group %} class="on"{% endif %}>{{ label }} {{ "{:,}".format(totals[key]) }}</a>
+    {% endfor %}
+</p>
+{% for t in rows %}
+<div class="lt-row">
+    <span>{{ t.artists }} – {{ t.name }}{% if t.position %}<br /><span class="meta">{{ t.album }} · song {{ "{:,}".format(t.position) }} in the order</span>{% endif %}</span>
+    <span class="side" title="{{ t.when_title }}">{{ t.how }}<br />{{ t.when }}</span>
+</div>
+{% endfor %}
+{% if not rows %}<p class="hint">Nothing here.</p>{% endif %}
+{{ pager("listen_through_recent", page, pages, {"group": group}) }}
+
+{% elif view == "days" %}
+<p class="hint">
+    Songs heard each day (a song counts on the day you first play it), and other plays: repeats, and songs
+    outside the order. Days are in your browser's timezone.
+</p>
+<p id="days-summary"></p>
+<table class="lt-table lt-days" id="days-table" style="display: none;">
+    <tr><th>Day</th><th>Heard</th><th>Other plays</th><th></th></tr>
+</table>
+<noscript><p class="hint">This page needs JavaScript to group plays by day in your timezone.</p></noscript>
+<script>
+(function () {
+    var plays = {{ plays | tojson }};
+    var startedAt = {{ started_at }};
+    function key(d) { return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+    var days = {};
+    plays.forEach(function (p) {
+        var k = key(new Date(p[0] * 1000));
+        var day = days[k] || (days[k] = { heard: 0, other: 0 });
+        if (p[1] === 0) day.heard++; else day.other++;
+    });
+    var rows = [];
+    var cursor = new Date(startedAt * 1000);
+    cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate());
+    var today = new Date();
+    today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    while (cursor <= today) {
+        var day = days[key(cursor)] || { heard: 0, other: 0 };
+        rows.push({ date: new Date(cursor), heard: day.heard, other: day.other });
+        cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1);
+    }
+    var total = 0, active = 0, best = null, max = 0;
+    rows.forEach(function (r) {
+        total += r.heard;
+        if (r.heard || r.other) active++;
+        if (!best || r.heard > best.heard) best = r;
+        max = Math.max(max, r.heard);
+    });
+    var fmt = function (d) { return d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" }); };
+    var summary = document.getElementById("days-summary");
+    if (rows.length && total) {
+        summary.innerHTML = "<strong>" + total.toLocaleString() + "</strong> songs heard over " + rows.length +
+            " day" + (rows.length === 1 ? "" : "s") + " (" + active + " with listening), about " +
+            (total / rows.length).toFixed(1) + " a day. Busiest: " + fmt(best.date) + " with " + best.heard + ".";
+    } else {
+        summary.textContent = "Nothing heard yet.";
+    }
+    var table = document.getElementById("days-table");
+    rows.reverse().forEach(function (r) {
+        var tr = table.insertRow();
+        tr.insertCell().textContent = fmt(r.date);
+        tr.insertCell().textContent = r.heard;
+        tr.insertCell().textContent = r.other || "";
+        var bar = tr.insertCell();
+        bar.className = "bar";
+        if (r.heard) {
+            var span = document.createElement("span");
+            span.className = "lt-bar";
+            span.style.width = (100 * r.heard / max) + "%";
+            bar.appendChild(span);
+        }
+    });
+    if (rows.length) table.style.display = "";
+})();
+</script>
+
+{% elif view == "albums" %}
+<p class="hint">
+    Albums you've started, by how much of the album's songs in the order you've heard (skipped songs count
+    as not heard). Albums with nothing heard aren't shown.
+</p>
+<p class="lt-views">
+    <a href="{{ url_for('listen_through_albums', sort=sort, q=q or None) }}"{% if not finished %} class="on"{% endif %}>In progress {{ "{:,}".format(totals.progress) }}</a>
+    <a href="{{ url_for('listen_through_albums', show='finished', sort=sort, q=q or None) }}"{% if finished %} class="on"{% endif %}>Finished {{ "{:,}".format(totals.finished) }}</a>
+</p>
+<form class="lt-filter" method="get" action="{{ url_for('listen_through_albums') }}">
+    {% if finished %}<input type="hidden" name="show" value="finished" />{% endif %}
+    <select name="sort" onchange="this.form.submit()" aria-label="Sort by">
+        {% for key, label in sorts %}<option value="{{ key }}"{% if key == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <input type="search" name="q" value="{{ q }}" placeholder="Find an album or artist" />
+    <button class="button" type="submit">Search</button>
+    {% if q %}<a href="{{ url_for('listen_through_albums', show='finished' if finished else None, sort=sort) }}">Clear</a>{% endif %}
+</form>
+<p><strong>{{ "{:,}".format(total) }}</strong> album{{ "s" if total != 1 }}{% if q %} matching "{{ q }}"{% endif %}</p>
+{% for a in rows %}
+<div class="lt-row">
+    <span>
+        <a href="{{ url_for('listen_through_songs', q=a.name) }}" style="color: inherit;">{{ a.name }}</a> – {{ a.artist }}
+        <span class="lt-share"><span style="width: {{ (a.share * 100) | int }}%;"></span></span>
+        <span class="meta">{{ a.heard }} of {{ a.total }} heard{% if a.skipped %} · {{ a.skipped }} skipped{% endif %}{% if a.unavailable %} · {{ a.unavailable }} unavailable{% endif %}{% if a.left %} · {{ a.left }} left{% endif %}</span>
+    </span>
+    <span class="side">{{ (a.share * 100) | int }}%</span>
+</div>
+{% endfor %}
+{% if not rows %}<p class="hint">{% if finished %}No finished albums yet.{% else %}No albums in progress.{% endif %}</p>{% endif %}
+{{ pager("listen_through_albums", page, pages, {"show": "finished" if finished else None, "sort": sort, "q": q or None}) }}
 {% endif %}
 {% endblock %}

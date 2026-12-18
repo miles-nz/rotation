@@ -56,6 +56,7 @@ import listen_through.store as listen_store_module
 import listen_through.swaps as listen_swaps_module
 import listen_through.transfer as listen_transfer_module
 import listen_through.transitions as listen_transitions_module
+import listen_through.views as listen_views_module
 import spotify.rate_limit as spotify_rate_limit
 import visuals.artist_river as artist_river_module
 import visuals.listening_shape as listening_shape_module
@@ -3449,6 +3450,84 @@ def listen_through_artists():
         "artists",
         q=query,
         sort=sort,
+        **_listen_page_of(rows, request.args.get("page", 1, type=int)),
+    )
+
+
+LISTEN_PLAY_GROUPS = (
+    ("all", "All"),
+    ("in", "In order"),
+    ("out", "Out of order"),
+    ("outside", "Outside the list"),
+)
+
+
+@app.route("/listen-through/recent")
+def listen_through_recent():
+    run = listen_run_module.load()
+    if run is None:
+        return redirect(url_for("listen_through_page"))
+    _, events = listen_run_module.activity(run)
+    plays = listen_views_module.plays(run, events)
+    group = request.args.get("group", "all")
+    if group not in dict(LISTEN_PLAY_GROUPS):
+        group = "all"
+    totals = {key: sum(1 for p in plays if key == "all" or p["group"] == key) for key, _ in LISTEN_PLAY_GROUPS}
+    rows = [{**p, **_listen_when(p["timestamp"])} for p in plays if group == "all" or p["group"] == group]
+    return _listen_view(
+        "recent",
+        groups=LISTEN_PLAY_GROUPS,
+        group=group,
+        totals=totals,
+        jump_min=listen_run_module.JUMP_MIN,
+        **_listen_page_of(rows, request.args.get("page", 1, type=int)),
+    )
+
+
+@app.route("/listen-through/days")
+def listen_through_days():
+    run = listen_run_module.load()
+    if run is None:
+        return redirect(url_for("listen_through_page"))
+    _, events = listen_run_module.activity(run)
+    return _listen_view(
+        "days",
+        plays=listen_views_module.days(events),
+        started_at=run["started_at"],
+    )
+
+
+@app.route("/listen-through/albums")
+def listen_through_albums():
+    run = listen_run_module.load()
+    if run is None:
+        return redirect(url_for("listen_through_page"))
+    state = listen_run_module.progress(run)
+    pool = listen_songs_module.load_pool()
+    album_ids = {t["uri"]: t["album_id"] for t in pool["tracks"] if t.get("album_id")} if pool else {}
+    everything = listen_views_module.albums(run, state, album_ids)
+    finished = request.args.get("show") == "finished"
+    sort = request.args.get("sort", "highest")
+    if sort not in listen_views_module.ALBUM_SORTS:
+        sort = "highest"
+    query = request.args.get("q", "").strip()
+    totals = {
+        "progress": sum(1 for a in everything if a["share"] < 1),
+        "finished": sum(1 for a in everything if a["share"] >= 1),
+    }
+    rows = [
+        a
+        for a in everything
+        if (a["share"] >= 1) == finished and (not query or query.casefold() in f"{a['name']} {a['artist']}".casefold())
+    ]
+    rows.sort(key=listen_views_module.ALBUM_SORTS[sort][1])
+    return _listen_view(
+        "albums",
+        sorts=[(key, label) for key, (label, _) in listen_views_module.ALBUM_SORTS.items()],
+        sort=sort,
+        finished=finished,
+        totals=totals,
+        q=query,
         **_listen_page_of(rows, request.args.get("page", 1, type=int)),
     )
 

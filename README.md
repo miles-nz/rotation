@@ -322,7 +322,14 @@ functions. Currently available:
   repeats), **Outside the list** (what you've played since the start that
   isn't in the order, with the nearest title in the list - a quick way to
   spot a name Last.fm wrote differently) and **Artists** (heard, skipped and
-  left per first artist), alongside **Skipped**. **End this listen-through** forgets the order and
+  left per first artist), alongside **Skipped**. **Recent plays** lists every
+  play since the start, newest first, marked *in order*, *out of order*
+  (played ahead, gone back to or repeated) or *outside the list*. **Per day**
+  counts songs heard and other plays each day, in the browser's timezone.
+  **Albums** shows albums with something heard, by the share of the album's
+  songs in the order heard (sortable: highest or lowest %, fewest left, most
+  heard, most recent, name); albums with nothing heard are left out, and
+  finished albums are on their own tab. **End this listen-through** forgets the order and
   progress (the playlist is left) so you can choose songs and start again.
   **Add a song** on that page puts a song found by name (or link) in at a
   random place among the songs still to come, leaving the rest of the order
