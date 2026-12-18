@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import random
+import re
 import threading
 import time
 import unicodedata
@@ -324,6 +325,42 @@ def _keys(track: dict) -> list[tuple[str, str]]:
     return [_key(", ".join(artists[:end]), name) for end in range(1, len(artists) + 1)]
 
 
+# Last.fm and Spotify often name the same song a little differently. When a
+# scrobble matches no song exactly (see _key), it's matched on looser terms:
+# the same words in the title, in any order, ignoring a trailing "(Radio
+# Edit)" style label, by an artist whose name's words are within the other's.
+_VERSION_LABEL_RE = re.compile(
+    r"\s*\(\s*(radio|single|album)\s+(edit|version)\s*\)\s*$"
+)
+
+
+def _words(text: str) -> frozenset[str]:
+    """The words in text, folded, with "&" read as "and"."""
+    return frozenset(re.findall(r"[^\W_]+", _fold(text).replace("&", " and ")))
+
+
+def _title_words(name: str) -> tuple[str, ...]:
+    """The title's words, sorted, with a trailing radio edit / single / album
+    version label dropped: "Feel at Home (How Could Anybody)" and "(How
+    Could Anybody) Feel at Home" give the same words. Empty for a title with
+    no letters or numbers, which is never matched this way."""
+    title = _VERSION_LABEL_RE.sub("", duplicates_module._release_title(name))
+    return tuple(sorted(re.findall(r"[^\W_]+", _fold(title).replace("&", " and "))))
+
+
+def _artist_words(track: dict) -> list[frozenset[str]]:
+    """The words in each run of a song's first artists (see _keys)."""
+    artists = track.get("artist_names") or [track.get("artists") or ""]
+    return [_words(", ".join(artists[:end])) for end in range(1, len(artists) + 1)]
+
+
+def _same_artist(a: frozenset[str], b: frozenset[str]) -> bool:
+    """Whether one artist's words are all within the other's ("Hall and
+    Oates" within "Daryl Hall and John Oates"), apart from "and" itself."""
+    a, b = a - {"and"}, b - {"and"}
+    return bool(a and b) and (a <= b or b <= a)
+
+
 def progress(run: dict, events: dict | None = None) -> dict:
     """Where the listen-through stands, from the scrobbles stored since it
     started (sync them first for an up-to-date answer):
@@ -363,10 +400,28 @@ def progress(run: dict, events: dict | None = None) -> dict:
         after = range(i + 1, min(i + 1 + SKIP_WINDOW, len(songs)))
         return sum(1 for j in after if j in heard_at) >= SKIP_HEARD
 
+    loose_index: dict[tuple[str, ...], list[tuple[int, list[frozenset[str]]]]] | None = None
+
+    def loose_candidates(scrobble: dict) -> list[int]:
+        """Songs a scrobble matches on looser terms (see _title_words),
+        built the first time a scrobble matches nothing exactly."""
+        nonlocal loose_index
+        if loose_index is None:
+            loose_index = {}
+            for i, track in enumerate(songs):
+                words = _title_words(track.get("name") or "")
+                if words:
+                    loose_index.setdefault(words, []).append((i, _artist_words(track)))
+        words = _title_words(scrobble["name"])
+        if not words:
+            return []
+        artist = _words(scrobble["artist"])
+        return [i for i, runs in loose_index.get(words, []) if any(_same_artist(artist, run) for run in runs)]
+
     front = 0  # the first song still due: not heard, not passed over
     last, last_at = None, 0
     for scrobble in scrobble_history.scrobbles_between(run["started_at"], int(time.time()) + 3600):
-        candidates = index.get(_key(scrobble["artist"], scrobble["name"]))
+        candidates = index.get(_key(scrobble["artist"], scrobble["name"])) or loose_candidates(scrobble)
         if not candidates:
             if events is not None:
                 events["outside"].append(scrobble)

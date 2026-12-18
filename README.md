@@ -303,8 +303,11 @@ functions. Currently available:
   are listed and can be put back (they go to the front of up next and aren't
   counted as skipped again). Scrobbles are matched to songs by artist and
   title with accents, punctuation and spacing ignored ("Andres" is "Andrés",
-  "L.A.B." is "l.a.b"), and
-  when a song is in the order twice the copy still coming up gets the credit,
+  "L.A.B." is "l.a.b"). A scrobble with no exact match is matched again more
+  loosely: the title's words in any order with a trailing "(Radio Edit)",
+  "(Single Version)" or "(Album Version)" ignored, by an artist whose name is
+  within the other's ("Hall & Oates" is "Daryl Hall & John Oates"). When a song
+  is in the order twice the copy still coming up gets the credit,
   not one already passed over. A song Spotify can't play in your market
   (it's checked against the up next playlist, and once for each skipped
   song) is set aside as **unavailable**: not skipped, not in up next, listed
