@@ -423,6 +423,22 @@ def track_plays() -> list[tuple[str, str, int]]:
         ).fetchall()
 
 
+def first_plays() -> list[tuple[str, str, int]]:
+    """The first time each track was scrobbled, as [(artist, track, unix
+    timestamp), ...] - names exactly as stored, so callers group spellings
+    however they need."""
+    if not _PATH.exists():
+        return []
+    with closing(_connect()) as conn:
+        return conn.execute(
+            "SELECT ar.name, t.name, MIN(s.timestamp) "
+            "FROM scrobbles s "
+            "JOIN tracks t ON t.id = s.track_id "
+            "JOIN artists ar ON ar.id = t.artist_id "
+            "GROUP BY t.id"
+        ).fetchall()
+
+
 def plays_in_order() -> list[tuple[int, str, str]]:
     """Every scrobble as (unix timestamp, artist, track), oldest first -
     names exactly as stored. For finding what was played right after what."""

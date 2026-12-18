@@ -526,6 +526,41 @@ def progress(run: dict, events: dict | None = None) -> dict:
     }
 
 
+_first_cache: tuple | None = None
+
+
+def _first_index() -> dict[tuple[str, str], int]:
+    """The first scrobble of every track in the history, by how scrobbles are
+    matched. Building it folds every track's name, so it's kept until the
+    stored history changes."""
+    global _first_cache
+    try:
+        stamp = scrobble_history._PATH.stat().st_mtime_ns
+    except OSError:
+        return {}
+    if _first_cache is None or _first_cache[0] != stamp:
+        first: dict[tuple[str, str], int] = {}
+        for artist, name, timestamp in scrobble_history.first_plays():
+            key = _key(artist, name)
+            if key not in first or timestamp < first[key]:
+                first[key] = timestamp
+        _first_cache = (stamp, first)
+    return _first_cache[1]
+
+
+def first_scrobbled(songs: list[dict]) -> dict[str, int]:
+    """When each song was first scrobbled on Last.fm, all time, as
+    {uri: unix seconds} - matched as scrobbles are in progress(). A song never
+    scrobbled (or not in the stored history) is left out."""
+    first = _first_index()
+    found = {}
+    for song in songs:
+        times = [first[key] for key in _keys(song) if key in first]
+        if times:
+            found[song["uri"]] = min(times)
+    return found
+
+
 def activity(run: dict) -> tuple[dict, dict]:
     """(progress, events) for the views of how the listen-through went:
     events["outside"] is the scrobbles since the start that match no song in

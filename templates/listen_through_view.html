@@ -24,7 +24,7 @@
 <p><strong>{{ "{:,}".format(total) }}</strong> song{{ "s" if total != 1 }}{% if q %} matching "{{ q }}"{% endif %}</p>
 {% for t in rows %}
 <div class="lt-row">
-    <span>{{ t.artists }} – {{ t.name }}<br /><span class="meta">{{ t.album }} · song {{ "{:,}".format(t.position) }} in the order</span></span>
+    <span>{{ t.artists }} – {{ t.name }}<br /><span class="meta">{{ t.album }} · song {{ "{:,}".format(t.position) }} in the order · {% if t.first_scrobbled %}first scrobbled {{ t.first_scrobbled }}{% else %}never scrobbled{% endif %}</span></span>
     <span class="side">
         {% if t.status == "heard" %}<span title="{{ t.when_title }}">heard {{ t.when }}</span>
         {% elif t.status == "skipped" %}skipped

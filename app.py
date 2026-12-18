@@ -3303,6 +3303,10 @@ def _listen_when(timestamp: int) -> dict:
     }
 
 
+def _listen_date(timestamp: int | None) -> str:
+    return datetime.fromtimestamp(timestamp, timezone.utc).strftime("%d %b %Y") if timestamp else ""
+
+
 def _listen_view(view: str, **context):
     return render_template("listen_through_view.html", view=view, **context)
 
@@ -3347,13 +3351,17 @@ def listen_through_songs():
         )
     if status == "heard":
         rows.sort(key=lambda row: -row["heard_at"])
+    shown = _listen_page_of(rows, request.args.get("page", 1, type=int))
+    first_scrobbled = listen_run_module.first_scrobbled(shown["rows"])  # only the page's songs: matching is slow
+    for row in shown["rows"]:
+        row["first_scrobbled"] = _listen_date(first_scrobbled.get(row["uri"]))
     return _listen_view(
         "songs",
         counts=state["counts"],
         statuses=LISTEN_STATUSES,
         status=status,
         q=query,
-        **_listen_page_of(rows, request.args.get("page", 1, type=int)),
+        **shown,
     )
 
 
