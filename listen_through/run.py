@@ -346,7 +346,7 @@ def _keys(track: dict) -> list[tuple[str, str]]:
 
 # Last.fm and Spotify often name the same song a little differently. When a
 # scrobble matches no song exactly (see _key), it's matched on looser terms:
-# the same words in the title, in any order, ignoring a trailing "(Radio
+# the same words in the title, in the same order, ignoring a trailing "(Radio
 # Edit)" style label, by an artist whose name's words are within the other's.
 _VERSION_LABEL_RE = re.compile(
     r"\s*\(\s*(radio|single|album)\s+(edit|version)\s*\)\s*$"
@@ -359,12 +359,12 @@ def _words(text: str) -> frozenset[str]:
 
 
 def _title_words(name: str) -> tuple[str, ...]:
-    """The title's words, sorted, with a trailing radio edit / single / album
-    version label dropped: "Feel at Home (How Could Anybody)" and "(How
-    Could Anybody) Feel at Home" give the same words. Empty for a title with
-    no letters or numbers, which is never matched this way."""
+    """The title's words, in order, with a trailing radio edit / single / album
+    version label dropped: "Wandering Eye (Radio Edit)" and "Wandering Eye"
+    give the same words, "Soul & <3" and "<3 & Soul" don't. Empty for a title
+    with no letters or numbers, which is never matched this way."""
     title = _VERSION_LABEL_RE.sub("", duplicates_module._release_title(name))
-    return tuple(sorted(re.findall(r"[^\W_]+", _fold(title).replace("&", " and "))))
+    return tuple(re.findall(r"[^\W_]+", _fold(title).replace("&", " and ")))
 
 
 def _artist_words(track: dict) -> list[frozenset[str]]:

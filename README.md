@@ -305,7 +305,7 @@ functions. Currently available:
   and Last.fm missed it (they count as heard from then on). Scrobbles are matched to songs by artist and
   title with accents, punctuation and spacing ignored ("Andres" is "Andrés",
   "L.A.B." is "l.a.b"). A scrobble with no exact match is matched again more
-  loosely: the title's words in any order with a trailing "(Radio Edit)",
+  loosely: the title's words, in the same order, with a trailing "(Radio Edit)",
   "(Single Version)" or "(Album Version)" ignored, by an artist whose name is
   within the other's ("Hall & Oates" is "Daryl Hall & John Oates"). When a song
   is in the order twice the copy still coming up gets the credit,
