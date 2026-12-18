@@ -27,8 +27,8 @@ logger = logging.getLogger(__name__)
 #
 # {"started_at": unix seconds, "playlist_id", "playlist_name",
 #  "songs": [{uri, name, artists, artist_names, album, duration_ms, unit}],
-#  "put_back": [uri, ...], "updated_at": unix seconds | None,
-#  "update_error": str | None}
+#  "put_back": [uri, ...], "marked_played": {uri: unix seconds marked},
+#  "updated_at": unix seconds | None, "update_error": str | None}
 #
 # "unit" numbers the runs of songs that stay together (joined transitions);
 # a song on its own is a unit of one. What's been heard and skipped isn't
@@ -108,6 +108,25 @@ def put_back(uris: list[str]) -> None:
         run["put_back"] = sorted(set(run["put_back"]) | set(uris))
 
     _change(change)
+
+
+def mark_played(uris: list[str]) -> int:
+    """Counts songs as heard without a scrobble, for ones you did play that
+    Last.fm recorded under another name or not at all. A scrobble that does
+    match later still gives the song its real time. Returns how many were
+    newly marked."""
+    now = int(time.time())
+    added: list[str] = []
+
+    def change(run: dict) -> None:
+        marked = run.setdefault("marked_played", {})
+        for uri in uris:
+            if uri not in marked:
+                marked[uri] = now
+                added.append(uri)
+
+    _change(change)
+    return len(added)
 
 
 class AlreadyIn(Exception):
@@ -386,6 +405,7 @@ def progress(run: dict, events: dict | None = None) -> dict:
     unavailable = set(run.get("unavailable", []))
     kept_skipped = set(run.get("kept_skipped", []))  # skipped before the list was changed
     put_back = set(run["put_back"])
+    marked_played: dict[str, int] = run.get("marked_played", {})
     heard_at: dict[int, int] = {}
 
     def passed_over(i: int) -> bool:
@@ -449,6 +469,12 @@ def progress(run: dict, events: dict | None = None) -> dict:
             heard_at[hit] = scrobble["timestamp"]
         if scrobble["timestamp"] >= last_at:
             last, last_at = hit, scrobble["timestamp"]
+
+    # Songs marked as played by hand count as heard from when they were
+    # marked, unless a scrobble matched them above.
+    for i, track in enumerate(songs):
+        if i not in heard_at and track["uri"] in marked_played:
+            heard_at[i] = marked_played[track["uri"]]
 
     skipped = []
     unplayable = []

@@ -3267,6 +3267,7 @@ def listen_through_skipped():
         page=page,
         pages=pages,
         put_back=len(run["put_back"]),
+        marked_played=len(run.get("marked_played", {})),
         unavailable=[{**run["songs"][i], "position": i + 1} for i in state["unavailable"]],
     )
 
@@ -3540,6 +3541,15 @@ def listen_through_put_back():
         # Straight into up next, rather than at the next hourly update.
         listen_run_module.update_in_background(lambda: get_authenticated_client(long_running=True), min_age_seconds=0)
         flash(f"Put back {len(uris)} song{'s' if len(uris) != 1 else ''}. They're at the front of up next.")
+    return redirect(request.form.get("next") or url_for("listen_through_skipped"))
+
+
+@app.route("/listen-through/mark-played", methods=["POST"])
+def listen_through_mark_played():
+    uris = request.form.getlist("uri")
+    if uris:
+        count = listen_run_module.mark_played(uris)
+        flash(f"Marked {count} song{'s' if count != 1 else ''} as played.")
     return redirect(request.form.get("next") or url_for("listen_through_skipped"))
 
 

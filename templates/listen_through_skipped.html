@@ -21,6 +21,7 @@
 <p class="hint">
     Songs you haven't heard while 5 of the 10 after them have been. Put one back and it goes to the
     front of up next, and isn't counted as skipped again.{% if put_back %} You've put back {{ put_back }} so far.{% endif %}
+    If you did play one (Last.fm may have recorded it under another name), mark it as played and it counts as heard.{% if marked_played %} You've marked {{ marked_played }} so far.{% endif %}
 </p>
 <p><strong>{{ "{:,}".format(total) }}</strong> skipped song{{ "s" if total != 1 }}</p>
 
@@ -35,7 +36,10 @@
         </label>
     </div>
     {% endfor %}
-    <div class="lt-actions"><button class="button" type="submit">Put back the ticked songs</button></div>
+    <div class="lt-actions">
+        <button class="button" type="submit">Put back the ticked songs</button>
+        <button class="button" type="submit" formaction="{{ url_for('listen_through_mark_played') }}">Mark the ticked songs as played</button>
+    </div>
 </form>
 {% else %}
 <p class="hint">Nothing skipped.</p>

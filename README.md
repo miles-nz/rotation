@@ -301,7 +301,8 @@ functions. Currently available:
   the first time it's scrobbled after the start, from anywhere, and as
   **skipped** once 5 of the 10 songs after it have been heard; skipped songs
   are listed and can be put back (they go to the front of up next and aren't
-  counted as skipped again). Scrobbles are matched to songs by artist and
+  counted as skipped again), or marked as played by hand if you did play them
+  and Last.fm missed it (they count as heard from then on). Scrobbles are matched to songs by artist and
   title with accents, punctuation and spacing ignored ("Andres" is "Andrés",
   "L.A.B." is "l.a.b"). A scrobble with no exact match is matched again more
   loosely: the title's words in any order with a trailing "(Radio Edit)",

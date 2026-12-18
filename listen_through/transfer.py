@@ -66,6 +66,7 @@ def parse(raw: bytes) -> dict:
         and isinstance(run.get("started_at"), int)
         and isinstance(run.get("playlist_id"), str)
         and isinstance(run.get("put_back", []), list)
+        and isinstance(run.get("marked_played", {}), dict)
         and isinstance(run.get("unavailable", []), list)
         and isinstance(run.get("checked", []), list)
     ):
