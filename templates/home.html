@@ -122,6 +122,23 @@
       </section>
     {% endif %}
 
+    <section class="hero-card" aria-labelledby="hero-listen-through">
+      <div class="hero-head">{{ icon("listen_through") }}<h2 id="hero-listen-through">Listen Through</h2></div>
+      {% if listen_run %}
+        <p class="hero-summary">Under way: <strong>{{ "{:,}".format(listen_run.total) }}</strong> songs in one shuffled order, started {{ listen_run.started_ago }}.</p>
+        <div class="hero-actions">
+          <a class="button" href="{{ url_for('listen_through_page') }}">Open Listen Through</a>
+          <a class="hero-link" href="{{ url_for('listen_through_songs') }}">Songs</a>
+          <a class="hero-link" href="{{ url_for('listen_through_recent') }}">Recent plays</a>
+        </div>
+      {% else %}
+        <p class="hero-summary">Hear your library once, in one shuffled order.</p>
+        <div class="hero-actions">
+          <a class="button" href="{{ url_for('listen_through_page') }}">Open Listen Through</a>
+        </div>
+      {% endif %}
+    </section>
+
     <section class="hero-card" aria-labelledby="hero-cascade">
       <div class="hero-head">{{ icon("cascade") }}<h2 id="hero-cascade">Cascade</h2></div>
       {% if cascade_step_labels %}
@@ -191,8 +208,6 @@
                       "Find recent releases by artists similar to the ones in a playlist, from Last.fm and ListenBrainz rather than Spotify's recommendations, leaving out artists you already have") }}
       {{ explore_tile("scrobble_fixes_page", "scrobble_fixes", "Scrobble Fixes", "Singles to re-file under the album on Last.fm",
                       "List songs whose Last.fm scrobbles are filed under a single or EP although they're on an album you've mostly played, so you can edit them on Last.fm and tick them off") }}
-      {{ explore_tile("listen_through_page", "listen_through", "Listen Through", "Hear your library once, in one shuffled order",
-                      "Build one song list from your playlists and Liked Songs - filtering some artists to the songs you tick and removing the same song on different releases - to listen through once") }}
       {{ explore_tile("old_songs_picker", "old_songs", "Old Songs on Repeat", "Older songs you're playing most this year",
                       "See the songs you've played most this year that were released before it, and add them to a playlist") }}
       {{ explore_tile("listening_visuals", "listening_visuals", "Listening Visuals", "Your listening history as art",

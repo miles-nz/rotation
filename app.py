@@ -799,10 +799,12 @@ def home():
         cascade_step_labels = [_CASCADE_STEP_LABELS.get(s["type"], s["type"]) for s in runnable]
         prepend_default = _default_preferences("playlist_prepend", sp)
         album_swap_default = _default_preferences("album_swap", sp)
+    listen_run = listen_run_module.load()
     return render_template(
         "home.html",
         needs_credentials=False,
         logged_in=sp is not None,
+        listen_run={"total": len(listen_run["songs"]), "started_ago": _ago(listen_run["started_at"])} if listen_run else None,
         pending_review=pending_review,
         cascade_step_labels=cascade_step_labels,
         prepend_default=prepend_default,
