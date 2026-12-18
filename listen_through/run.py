@@ -447,6 +447,11 @@ def progress(run: dict, events: dict | None = None) -> dict:
                 events["outside"].append(scrobble)
             continue
         unheard = [i for i in candidates if i not in heard_at]
+        if not unheard:
+            # Every copy named exactly like this has been heard; another
+            # edition of the song ("Mr Saxobeat" and its "- Radio Edit") may
+            # still be waiting, and this play is its turn.
+            unheard = [i for i in loose_candidates(scrobble) if i not in heard_at]
         # Of two copies of a song in the order, the one you're playing is the
         # one that was still coming up - not one already passed over.
         hit = next((i for i in unheard if not passed_over(i)), unheard[0] if unheard else None)

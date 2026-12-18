@@ -309,7 +309,9 @@ functions. Currently available:
   "(Single Version)" or "(Album Version)" ignored, by an artist whose name is
   within the other's ("Hall & Oates" is "Daryl Hall & John Oates"). When a song
   is in the order twice the copy still coming up gets the credit,
-  not one already passed over. A song Spotify can't play in your market
+  not one already passed over; and when every copy named exactly like a
+  scrobble has been heard, the same song under a looser name (an album
+  version and its "- Radio Edit") takes the play. A song Spotify can't play in your market
   (it's checked against the up next playlist, and once for each skipped
   song) is set aside as **unavailable**: not skipped, not in up next, listed
   on the Skipped page, and checked again each update in case it comes back.
