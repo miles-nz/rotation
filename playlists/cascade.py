@@ -220,13 +220,7 @@ def apply_step(sp: Spotify, cache: PlaylistCache, step: dict, result: Any, form)
         }
 
     if step_type == "playlist_diff":
-        missing_uris = {t["uri"] for t in result["missing"]}
-        target_ids = {t["id"] for t in result["targets"]}
-        additions = []
-        for item in form.getlist("add"):
-            uri, _, playlist_id = item.partition("::")
-            if uri in missing_uris and playlist_id in target_ids:
-                additions.append({"playlist_id": playlist_id, "uri": uri})
+        additions = playlist_diff_module.additions_from_form(result, form)
 
         def _add_tracks(playlist_id, uris):
             existing_uris = {t["uri"] for t in cache.playlist(playlist_id)["tracks"]}

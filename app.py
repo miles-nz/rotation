@@ -1932,14 +1932,7 @@ def playlist_diff_add():
     if result is None:
         return redirect(url_for("playlist_diff_picker"))
 
-    missing_uris = {t["uri"] for t in result["missing"]}
-    target_ids = {t["id"] for t in result["targets"]}
-
-    additions = []
-    for item in request.form.getlist("add"):
-        uri, _, playlist_id = item.partition("::")
-        if uri in missing_uris and playlist_id in target_ids:
-            additions.append({"playlist_id": playlist_id, "uri": uri})
+    additions = playlist_diff_module.additions_from_form(result, request.form)
 
     added_counts = playlist_diff_module.add_to_playlists(sp, additions)
     snoozed = diff_snoozes_module.snooze(playlist_diff_module.snoozes_from_form(result, request.form))

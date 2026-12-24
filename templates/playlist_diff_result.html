@@ -34,15 +34,32 @@ background: var(--bg); } .diff-embed iframe { display: block; border: none; } .d
 
 <form method="post" action="{{ form_action or url_for('playlist_diff_add') }}">
     {% for track in missing %}
+    {% set track_n = loop.index0 %}
     <div class="diff-track">
         <div class="diff-title">{{ track.artists }} – {{ track.name }}</div>
         <div class="diff-embed" data-spotify-embed data-uri="{{ track.uri }}"></div>
+        {# A cascade step adds each song to at most one playlist, so it gets
+        radio buttons (one group per track, "Don't add" ticked to start);
+        the standalone diff keeps checkboxes. #}
+        {% if cascade_step %}
+        <label class="diff-target">
+            <input
+                type="radio"
+                name="add_{{ track_n }}"
+                value=""
+                data-add-none
+                checked
+            />
+            <span>Don't add</span>
+        </label>
+        {% endif %}
         {% for t in targets %}
         <label class="diff-target">
             <input
-                type="checkbox"
-                name="add"
+                type="{{ 'radio' if cascade_step else 'checkbox' }}"
+                name="{{ 'add_%d' % track_n if cascade_step else 'add' }}"
                 value="{{ track.uri }}::{{ t.id }}"
+                data-add
             />
             <span>Add to "{{ t.name }}"</span>
         </label>
@@ -68,24 +85,27 @@ background: var(--bg); } .diff-embed iframe { display: block; border: none; } .d
 <script>
     (function () {
         const submitButton = document.getElementById("diff-submit");
-        const checkboxes = document.querySelectorAll('input[name="add"]');
+        const checkboxes = document.querySelectorAll("input[data-add]");
         function updateLabel() {
             const anyChecked = Array.from(checkboxes).some((c) => c.checked);
             submitButton.textContent = anyChecked
                 ? "Add selected"
                 : "Continue without adding";
         }
-        checkboxes.forEach((c) => c.addEventListener("change", updateLabel));
+        // Picking "Don't add" changes the label too, though it isn't an add input.
+        document
+            .querySelectorAll("input[data-add], input[data-add-none]")
+            .forEach((c) => c.addEventListener("change", updateLabel));
         // Snoozing and adding are either/or for a track.
         document.querySelectorAll('input[name="snooze"]').forEach((snooze) => {
             snooze.addEventListener("change", () => {
-                snooze
-                    .closest(".diff-track")
-                    .querySelectorAll('input[name="add"]')
-                    .forEach((add) => {
-                        if (snooze.checked) add.checked = false;
-                        add.disabled = snooze.checked;
-                    });
+                const track = snooze.closest(".diff-track");
+                track.querySelectorAll("input[data-add]").forEach((add) => {
+                    if (snooze.checked) add.checked = false;
+                    add.disabled = snooze.checked;
+                });
+                const none = track.querySelector("input[data-add-none]");
+                if (none && snooze.checked) none.checked = true;
                 updateLabel();
             });
         });

@@ -94,12 +94,38 @@ def find_missing(
     return {"missing": missing, "targets": [{"id": t["id"], "name": t["name"]} for t in targets]}
 
 
+def _ticked_additions(form) -> list[str]:
+    """The "uri::playlist_id" values ticked in the add form. Checkboxes are
+    all named "add"; the cascade's radio buttons need a separate group per
+    track, so they're named "add_<n>" (and "" means don't add)."""
+    return [
+        value
+        for key in form.keys()
+        if key == "add" or key.startswith("add_")
+        for value in form.getlist(key)
+        if value
+    ]
+
+
+def additions_from_form(result: dict, form) -> list[dict]:
+    """The [{"playlist_id", "uri"}, ...] ticked in the submitted form, for
+    add_to_playlists. Anything not from the find_missing result is ignored."""
+    missing_uris = {t["uri"] for t in result["missing"]}
+    target_ids = {t["id"] for t in result["targets"]}
+    additions = []
+    for item in _ticked_additions(form):
+        uri, _, playlist_id = item.partition("::")
+        if uri in missing_uris and playlist_id in target_ids:
+            additions.append({"playlist_id": playlist_id, "uri": uri})
+    return additions
+
+
 def snoozes_from_form(result: dict, form) -> list[dict]:
     """The tracks from a find_missing result ticked "don't suggest" in the
     submitted form. A track that's also being added isn't snoozed - it
     won't be missing next time anyway."""
     snooze_uris = set(form.getlist("snooze"))
-    adding_uris = {item.partition("::")[0] for item in form.getlist("add")}
+    adding_uris = {item.partition("::")[0] for item in _ticked_additions(form)}
     return [
         t for t in result["missing"] if t["uri"] in snooze_uris and t["uri"] not in adding_uris
     ]
