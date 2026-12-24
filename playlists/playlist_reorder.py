@@ -70,10 +70,6 @@ class PlaylistChanged(RuntimeError):
 # --- Sorting ---------------------------------------------------------
 
 
-def _primary_artist(track: dict) -> str:
-    return (track.get("artists") or "").split(", ")[0]
-
-
 def _sort_value(track: dict, field: str):
     """The value to sort track by for field, or None if it has none - such
     tracks always go last, whichever direction is chosen."""
@@ -257,14 +253,15 @@ def _plays_by_track() -> dict[tuple[str, str], int]:
 
 def attach_plays(tracks: list[dict]) -> None:
     """Sets track["plays"] - all-time Last.fm scrobbles of the same artist
-    and title. Matches on the first artist (Last.fm lists one), falling back
-    to the full artist string for names that contain a comma."""
+    and title. Matches on the first artist (Last.fm lists one). A name can
+    itself contain a comma ("Tyler, The Creator"), so failing that, longer
+    and longer runs of the comma-separated artist string are tried."""
     plays = _plays_by_track()
     for track in tracks:
         name = (track.get("name") or "").strip().casefold()
-        full = (track.get("artists") or "").strip().casefold()
-        first = _primary_artist(track).strip().casefold()
-        track["plays"] = plays.get((first, name)) or plays.get((full, name)) or 0
+        parts = (track.get("artists") or "").strip().casefold().split(", ")
+        runs = (", ".join(parts[: end + 1]) for end in range(len(parts)))
+        track["plays"] = next((plays[(a, name)] for a in runs if (a, name) in plays), 0)
 
 
 def read_playlist(
