@@ -65,8 +65,27 @@ window.SpotifyEmbeds = (function () {
         else pending.push(el);
     }
 
+    // Creating an embed for every placeholder at once (60 songs in a diff)
+    // fires that many simultaneous requests at Spotify, which answers with
+    // 429s. Placeholders have a fixed height, so each one is only mounted
+    // as it nears the viewport.
     document.addEventListener("DOMContentLoaded", () => {
-        document.querySelectorAll("[data-spotify-embed]").forEach(mount);
+        const placeholders = document.querySelectorAll("[data-spotify-embed]");
+        if (!("IntersectionObserver" in window)) {
+            placeholders.forEach(mount);
+            return;
+        }
+        const observer = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    if (!entry.isIntersecting) return;
+                    observer.unobserve(entry.target);
+                    mount(entry.target);
+                });
+            },
+            { rootMargin: "300px 0px" },
+        );
+        placeholders.forEach((el) => observer.observe(el));
     });
 
     return { mount };
