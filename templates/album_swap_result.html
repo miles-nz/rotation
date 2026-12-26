@@ -19,6 +19,7 @@
 .version.to { border-color: var(--accent); }
 .version.to .version-label { color: var(--accent); }
 .swap-arrow { color: var(--muted); font-size: 1.1rem; }
+.keep-btn { margin-top: 0.6rem; font-size: 0.8rem; padding: 0.3rem 0.7rem; }
 @media (max-width: 600px) {
   .swap-versions { flex-direction: column; align-items: stretch; gap: 0.3rem; }
   .version { flex: none; }
@@ -67,6 +68,7 @@
             <span class="swap-arrow" aria-label="swap to">→</span>
             {{ version("Swap to", "to", swap.to_release, swap.album_track.name, show_track) }}
         </div>
+        <button class="button secondary keep-btn" type="button" data-swap-id="{{ swap.id }}" title="Don't offer to swap this track again">Keep this version</button>
     </div>
 </div>
 {% endmacro %}
@@ -111,8 +113,8 @@
     {% else %}
     {% set albums_with_swaps = albums | selectattr("id", "in", swaps | map(attribute="album_id") | list) | list %}
     <p>
-        Found {{ swaps|length }} single version{{ 's' if swaps|length != 1 else '' }}
-        across {{ albums_with_swaps|length }} album{{ 's' if albums_with_swaps|length != 1 else '' }}
+        Found <span id="swap-count">{{ swaps|length }} single version{{ 's' if swaps|length != 1 else '' }}</span>
+        across <span id="album-count">{{ albums_with_swaps|length }} album{{ 's' if albums_with_swaps|length != 1 else '' }}</span>
         you've switched to ({{ window_label|lower }}). Uncheck any you don't
         want swapped, then apply.
     </p>
@@ -164,7 +166,7 @@
 <p><a class="button" href="{{ url_for('album_swap_picker') }}">Back</a></p>
 {% else %}
 <p>
-    Found {{ swaps|length }} single version{{ 's' if swaps|length != 1 else '' }}
+    Found <span id="swap-count">{{ swaps|length }} single version{{ 's' if swaps|length != 1 else '' }}</span>
     of a track on "{{ album.name }}" by {{ album.artists }}. Uncheck any you
     don't want swapped, then apply.
 </p>
@@ -195,11 +197,11 @@
 <script>
     (function () {
         const selectAll = document.getElementById("select-all");
-        const checkboxes = document.querySelectorAll('input[name="swap_id"]');
+        let checkboxes = Array.from(document.querySelectorAll('input[name="swap_id"]'));
         const submitButton = document.getElementById("apply-submit");
 
         function updateSelectAll() {
-            const checkedCount = Array.from(checkboxes).filter(
+            const checkedCount = checkboxes.filter(
                 (c) => c.checked,
             ).length;
             selectAll.checked = checkedCount === checkboxes.length;
@@ -218,6 +220,51 @@
         });
         checkboxes.forEach((c) => c.addEventListener("change", updateSelectAll));
         updateSelectAll();
+
+        document.querySelectorAll(".keep-btn").forEach((button) => {
+            button.addEventListener("click", async () => {
+                button.disabled = true;
+                let data;
+                try {
+                    const resp = await fetch("{{ url_for('album_swap_keep') }}", {
+                        method: "POST",
+                        body: new URLSearchParams({ swap_id: button.dataset.swapId }),
+                    });
+                    if (resp.status === 401) {
+                        window.location = "{{ url_for('login') }}";
+                        return;
+                    }
+                    data = await resp.json();
+                    if (!resp.ok) throw new Error(data.error);
+                } catch (e) {
+                    button.disabled = false;
+                    alert(e.message || "Couldn't keep this version. Try again.");
+                    return;
+                }
+                checkboxes = checkboxes.filter((c) => {
+                    if (!data.removed.includes(c.value)) return true;
+                    c.closest(".swap-row").remove();
+                    return false;
+                });
+                // Nothing left: the server renders the empty state.
+                if (!checkboxes.length) {
+                    window.location.reload();
+                    return;
+                }
+                document.querySelectorAll(".album-group").forEach((group) => {
+                    if (!group.querySelector(".swap-row")) group.remove();
+                });
+                const count = document.getElementById("swap-count");
+                count.textContent =
+                    checkboxes.length + " single version" + (checkboxes.length === 1 ? "" : "s");
+                const albums = document.getElementById("album-count");
+                if (albums) {
+                    const n = document.querySelectorAll(".album-group").length;
+                    albums.textContent = n + " album" + (n === 1 ? "" : "s");
+                }
+                updateSelectAll();
+            });
+        });
     })();
 </script>
 {% endif %}

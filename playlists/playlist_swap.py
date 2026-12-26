@@ -7,6 +7,7 @@ from datetime import date, datetime, timezone
 from spotipy import Spotify
 
 from core.cancellation import CancelCheck, check_cancelled
+import playlists.kept_versions as kept_versions_module
 import playlists.playlist_cache as playlist_cache_module
 
 logger = logging.getLogger(__name__)
@@ -239,7 +240,8 @@ def find_swaps(
 
     Not retroactive: a playlist track that's already on any edition of any
     of these albums is left alone, so an existing deluxe entry is never
-    moved to the standard edition (or the other way round). Local files are
+    moved to the standard edition (or the other way round). Tracks marked
+    "keep this version" (kept_versions) are skipped. Local files are
     never candidates - the Web API can't remove/reinsert them at a specific
     position any more than it can add them.
 
@@ -307,11 +309,12 @@ def find_swaps(
 
     playlists = playlist_cache_module.get_playlists(sp, playlist_ids, cancel_check)
 
+    kept_uris = kept_versions_module.uris()
     swaps: list[dict] = []
     for playlist_id in playlist_ids:
         playlist = playlists[playlist_id]
         for position, track in enumerate(playlist["tracks"]):
-            if track.get("is_local") or track["uri"] in album_uris:
+            if track.get("is_local") or track["uri"] in album_uris or track["uri"] in kept_uris:
                 continue
             match = by_signature.get(normalized_signature(track["artists"], track["name"]))
             if match is None:

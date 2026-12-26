@@ -54,7 +54,9 @@ functions. Currently available:
   days, if Last.fm is configured), choose the playlists to check, and it
   finds tracks that are the single version of an album track. Review the
   matches, then each confirmed single is replaced with the album version in
-  the exact position it occupied. Songs it swaps are added to Scrobble Fixes
+  the exact position it occupied. If a match is really a different version of
+  the song, **Keep this version** stops that track being offered again (undo
+  it under Kept versions on the Album Swap page). Songs it swaps are added to Scrobble Fixes
   (below) when their Last.fm scrobbles are still filed under the single.
 - **Scrobble Fixes** - Last.fm's API can't edit scrobbles, but its website
   can re-file every scrobble of a track under another album in one go. This

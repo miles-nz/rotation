@@ -30,3 +30,4 @@ listen_through_swaps.json
 listen_through_pairs.json
 listen_through_run.json
 listen-through-*.json
+kept_versions.json

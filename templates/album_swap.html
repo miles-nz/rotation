@@ -119,6 +119,23 @@
     </p>
 </div>
 
+{% if kept_versions %}
+<h2>Kept versions</h2>
+<p class="hint">You chose to keep these, so they aren't offered for swapping.</p>
+<ul>
+    {% for k in kept_versions %}
+    <li>
+        {{ k.artists }} – {{ k.name }}
+        {% if k.release_name %}<span class="track-meta">on {{ k.release_name }}</span>{% endif %}
+        <form method="post" action="{{ url_for('album_swap_unkeep') }}" style="display: inline">
+            <input type="hidden" name="uri" value="{{ k.uri }}" />
+            <button class="button secondary" type="submit">Un-keep</button>
+        </form>
+    </li>
+    {% endfor %}
+</ul>
+{% endif %}
+
 <script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>
 <script src="{{ url_for('static', filename='saved_defaults.js') }}"></script>
 <script>

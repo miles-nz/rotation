@@ -28,6 +28,7 @@ import playlists.diff_snoozes as diff_snoozes_module
 import playlists.duplicates as duplicates_module
 import playlists.not_duplicates as not_duplicates_module
 import playlists.filter_ignores as filter_ignores_module
+import playlists.kept_versions as kept_versions_module
 import playlists.playlist_cache as playlist_cache_module
 import playlists.playlist_filter as playlist_filter_module
 import playlists.playlist_cleanup as playlist_cleanup_module
@@ -2112,7 +2113,23 @@ def album_swap_picker():
         default_prefs=_default_preferences("album_swap", sp),
         detect_windows=album_switches_module.WINDOWS,
         default_detect_window=album_switches_module.DEFAULT_WINDOW,
+        kept_versions=kept_versions_module.list_active() if sp is not None else [],
     )
+
+
+@app.route("/album-swap/unkeep", methods=["POST"])
+def album_swap_unkeep():
+    if not _credentials_configured():
+        return redirect(url_for("home"))
+
+    sp = get_authenticated_client()
+    if sp is None:
+        return redirect(url_for("login"))
+
+    uri = request.form.get("uri")
+    if uri:
+        kept_versions_module.unkeep(uri)
+    return redirect(url_for("album_swap_picker"))
 
 
 @app.route("/api/search-albums")
@@ -2258,6 +2275,29 @@ def album_swap_scan_result():
         other_albums=result.get("other_albums", 0),
         window_label=result.get("window_label"),
     )
+
+
+@app.route("/album-swap/keep", methods=["POST"])
+def album_swap_keep():
+    sp = get_authenticated_client()
+    if sp is None:
+        return jsonify({"error": "not_authenticated"}), 401
+
+    result = _swap_job.result
+    swap = next(
+        (s for s in (result or {}).get("swaps", []) if s["id"] == request.form.get("swap_id")),
+        None,
+    )
+    if swap is None:
+        return jsonify({"error": "These results have expired. Run the scan again."}), 404
+
+    kept_versions_module.keep(swap)
+    # Every row for that track goes, whichever playlist it's in, so a reload
+    # doesn't show them again and apply can't swap them.
+    uri = swap["single"]["uri"]
+    removed = [s["id"] for s in result["swaps"] if s["single"]["uri"] == uri]
+    result["swaps"] = [s for s in result["swaps"] if s["single"]["uri"] != uri]
+    return jsonify({"removed": removed})
 
 
 @app.route("/album-swap/apply", methods=["POST"])
