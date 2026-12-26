@@ -9,7 +9,8 @@ functions. Currently available:
   playlist.
 - **Duplicate Finder** - pick two or more playlists and find tracks that
   appear in more than one of them, with the date each copy was added, so
-  you can select which playlist(s) to remove each duplicate from. It also
+  you can untick the playlist(s) to remove each duplicate from (a tick means
+  the song stays there). It also
   catches the same song on different releases (e.g. the single and the
   album cut): same artists, same title once version suffixes like
   "- Remastered 2011" are stripped, and lengths within 2 seconds. Anything

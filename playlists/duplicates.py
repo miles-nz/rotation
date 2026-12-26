@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections import Counter
 
 from spotipy import Spotify
 
@@ -240,16 +241,32 @@ def find_duplicates_from_tracks(playlists: list[dict]) -> list[dict]:
 
 def not_duplicates_from_form(result: list[dict], form) -> list[dict]:
     """The groups from a find_duplicates result ticked "not a duplicate" in
-    the submitted form. A group with copies also being removed isn't
-    marked - it's being dealt with as a duplicate after all."""
+    the submitted form."""
     marked_keys = set(form.getlist("not_duplicate"))
-    removing_uris = {item.partition("::")[2] for item in form.getlist("remove")}
-    return [
-        d
-        for d in result
-        if d["key"] in marked_keys
-        and not any(r["uri"] in removing_uris for r in d["releases"])
-    ]
+    return [d for d in result if d["key"] in marked_keys]
+
+
+def removals_from_form(result: list[dict], form) -> list[dict]:
+    """The copies to remove, as remove_from_playlists takes them. A tick
+    means keep, so these are the copies the page listed ("shown") that came
+    back unticked ("keep"). Going by what the page listed means a stale or
+    half-submitted form can't remove anything that wasn't on screen. Groups
+    marked "not a duplicate" keep every copy."""
+    shown = Counter(form.getlist("shown"))
+    kept = Counter(form.getlist("keep"))
+    marked_keys = set(form.getlist("not_duplicate"))
+    # A dict, not a list: a track twice in one playlist is listed twice but
+    # removed once.
+    unticked: dict[str, dict] = {}
+    for group in result:
+        if group["key"] in marked_keys:
+            continue
+        for release in group["releases"]:
+            for occ in release["occurrences"]:
+                value = f"{occ['playlist_id']}::{release['uri']}"
+                if shown[value] > kept[value]:
+                    unticked[value] = {"playlist_id": occ["playlist_id"], "uri": release["uri"]}
+    return list(unticked.values())
 
 
 def find_duplicates(

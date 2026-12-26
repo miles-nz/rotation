@@ -32,7 +32,13 @@ macro occurrence_rows(release) %} {% for occ in release.occurrences %}
 <label class="occurrence">
     <input
         type="checkbox"
-        name="remove"
+        name="keep"
+        value="{{ occ.playlist_id }}::{{ release.uri }}"
+        checked
+    />
+    <input
+        type="hidden"
+        name="shown"
         value="{{ occ.playlist_id }}::{{ release.uri }}"
     />
     <span class="playlist-name">{{ occ.playlist_name }}</span>
@@ -52,7 +58,7 @@ macro occurrence_rows(release) %} {% for occ in release.occurrences %}
     than one playlist{% endif %}{% if exact and releases %}, and {% elif
     releases %}Found {% endif %}{% if releases %}{{ releases|length }}
     song{{ 's' if releases|length != 1 else '' }} on more than one
-    release{% endif %}. Check the playlists you want to remove each from, or
+    release{% endif %}. Untick the playlists you want to remove each from, or
     mark it as not a duplicate so it isn't shown again unless another copy
     turns up.
 </p>
@@ -91,7 +97,7 @@ macro occurrence_rows(release) %} {% for occ in release.occurrences %}
     {% endfor %} {% endif %}
     <p style="margin-top: 1.5rem">
         <button class="button" type="submit" id="apply-submit">
-            Remove selected
+            Continue without removing
         </button>
         <a
             class="button secondary"
@@ -104,27 +110,34 @@ macro occurrence_rows(release) %} {% for occ in release.occurrences %}
 <script>
     (function () {
         const submitButton = document.getElementById("apply-submit");
-        const checkboxes = document.querySelectorAll('input[name="remove"]');
+        const checkboxes = Array.from(document.querySelectorAll('input[name="keep"]'));
         const marks = document.querySelectorAll('input[name="not_duplicate"]');
         function updateLabel() {
-            const anyChecked = Array.from(checkboxes).some((c) => c.checked);
+            const anyUnticked = checkboxes.some((c) => !c.checked);
             const anyMarked = Array.from(marks).some((c) => c.checked);
-            submitButton.textContent = anyChecked
-                ? "Remove selected"
+            submitButton.textContent = anyUnticked
+                ? "Remove unticked"
                 : anyMarked
                   ? "Save"
                   : "Continue without removing";
         }
-        checkboxes.forEach((c) => c.addEventListener("change", updateLabel));
-        // Marking a song as not a duplicate and removing copies of it are
-        // either/or.
+        checkboxes.forEach((c) =>
+            c.addEventListener("change", () => {
+                // A track twice in one playlist is removed or kept as one.
+                checkboxes
+                    .filter((other) => other.value === c.value)
+                    .forEach((other) => (other.checked = c.checked));
+                updateLabel();
+            }),
+        );
+        // A song that's not a duplicate keeps every copy.
         marks.forEach((mark) => {
             mark.addEventListener("change", () => {
                 mark.closest(".dup-group")
-                    .querySelectorAll('input[name="remove"]')
-                    .forEach((remove) => {
-                        if (mark.checked) remove.checked = false;
-                        remove.disabled = mark.checked;
+                    .querySelectorAll('input[name="keep"]')
+                    .forEach((keep) => {
+                        if (mark.checked) keep.checked = true;
+                        keep.disabled = mark.checked;
                     });
                 updateLabel();
             });

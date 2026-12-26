@@ -147,11 +147,7 @@ def apply_step(sp: Spotify, cache: PlaylistCache, step: dict, result: Any, form)
     label = STEP_LABELS[step_type]
 
     if step_type == "duplicates":
-        removals = []
-        for item in form.getlist("remove"):
-            playlist_id, _, uri = item.partition("::")
-            if playlist_id and uri:
-                removals.append({"playlist_id": playlist_id, "uri": uri})
+        removals = duplicates_module.removals_from_form(result, form)
         duplicates_module.remove_from_playlists(sp, removals, source=f"Cascade - {label}")
         for removal in removals:
             cache.remove_tracks(removal["playlist_id"], [removal["uri"]])

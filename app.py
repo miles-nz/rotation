@@ -1243,12 +1243,7 @@ def duplicates_remove():
     if sp is None:
         return redirect(url_for("login"))
 
-    removals = []
-    for item in request.form.getlist("remove"):
-        playlist_id, _, uri = item.partition("::")
-        if playlist_id and uri:
-            removals.append({"playlist_id": playlist_id, "uri": uri})
-
+    removals = duplicates_module.removals_from_form(_dup_job.result or [], request.form)
     history_id = duplicates_module.remove_from_playlists(sp, removals)
     marked = not_duplicates_module.mark(
         duplicates_module.not_duplicates_from_form(_dup_job.result or [], request.form)
