@@ -2277,29 +2277,6 @@ def album_swap_scan_result():
     )
 
 
-@app.route("/album-swap/keep", methods=["POST"])
-def album_swap_keep():
-    sp = get_authenticated_client()
-    if sp is None:
-        return jsonify({"error": "not_authenticated"}), 401
-
-    result = _swap_job.result
-    swap = next(
-        (s for s in (result or {}).get("swaps", []) if s["id"] == request.form.get("swap_id")),
-        None,
-    )
-    if swap is None:
-        return jsonify({"error": "These results have expired. Run the scan again."}), 404
-
-    kept_versions_module.keep(swap)
-    # Every row for that track goes, whichever playlist it's in, so a reload
-    # doesn't show them again and apply can't swap them.
-    uri = swap["single"]["uri"]
-    removed = [s["id"] for s in result["swaps"] if s["single"]["uri"] == uri]
-    result["swaps"] = [s for s in result["swaps"] if s["single"]["uri"] != uri]
-    return jsonify({"removed": removed})
-
-
 @app.route("/album-swap/apply", methods=["POST"])
 def album_swap_apply():
     if not _credentials_configured():
@@ -2314,11 +2291,22 @@ def album_swap_apply():
         return redirect(url_for("album_swap_picker"))
 
     swaps_by_id = {s["id"]: s for s in result["swaps"]}
+    kept = {
+        swaps_by_id[sid]["single"]["uri"]: swaps_by_id[sid]
+        for sid in request.form.getlist("keep_id")
+        if sid in swaps_by_id
+    }
+    # Keeping a track covers every row for it, even one still ticked to swap.
     selected = [
-        swaps_by_id[sid] for sid in request.form.getlist("swap_id") if sid in swaps_by_id
+        swaps_by_id[sid]
+        for sid in request.form.getlist("swap_id")
+        if sid in swaps_by_id and swaps_by_id[sid]["single"]["uri"] not in kept
     ]
-    if not selected:
+    if not selected and not kept:
         return redirect(url_for("album_swap_scan_result"))
+
+    for swap in kept.values():
+        kept_versions_module.keep(swap)
 
     summary = playlist_swap_module.apply_swaps(sp, selected)
     _swap_job.result = None
@@ -2333,7 +2321,12 @@ def album_swap_apply():
         except Exception:
             logger.warning("couldn't add swapped songs to Scrobble Fixes", exc_info=True)
 
-    return render_template("album_swap_done.html", summary=list(summary.values()), fixes_added=fixes_added)
+    return render_template(
+        "album_swap_done.html",
+        summary=list(summary.values()),
+        fixes_added=fixes_added,
+        kept_count=len(kept),
+    )
 
 
 # --- Scrobble Fixes ---------------------------------------------------------

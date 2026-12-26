@@ -19,7 +19,7 @@
 .version.to { border-color: var(--accent); }
 .version.to .version-label { color: var(--accent); }
 .swap-arrow { color: var(--muted); font-size: 1.1rem; }
-.keep-btn { margin-top: 0.6rem; font-size: 0.8rem; padding: 0.3rem 0.7rem; }
+.keep-option { display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 0.6rem; font-size: 0.85rem; }
 @media (max-width: 600px) {
   .swap-versions { flex-direction: column; align-items: stretch; gap: 0.3rem; }
   .version { flex: none; }
@@ -68,7 +68,10 @@
             <span class="swap-arrow" aria-label="swap to">→</span>
             {{ version("Swap to", "to", swap.to_release, swap.album_track.name, show_track) }}
         </div>
-        <button class="button secondary keep-btn" type="button" data-swap-id="{{ swap.id }}" title="Don't offer to swap this track again">Keep this version</button>
+        <label class="keep-option">
+            <input type="checkbox" name="keep_id" value="{{ swap.id }}" data-uri="{{ swap.single.uri }}" />
+            Keep this version (don't ask again)
+        </label>
     </div>
 </div>
 {% endmacro %}
@@ -113,8 +116,8 @@
     {% else %}
     {% set albums_with_swaps = albums | selectattr("id", "in", swaps | map(attribute="album_id") | list) | list %}
     <p>
-        Found <span id="swap-count">{{ swaps|length }} single version{{ 's' if swaps|length != 1 else '' }}</span>
-        across <span id="album-count">{{ albums_with_swaps|length }} album{{ 's' if albums_with_swaps|length != 1 else '' }}</span>
+        Found {{ swaps|length }} single version{{ 's' if swaps|length != 1 else '' }}
+        across {{ albums_with_swaps|length }} album{{ 's' if albums_with_swaps|length != 1 else '' }}
         you've switched to ({{ window_label|lower }}). Uncheck any you don't
         want swapped, then apply.
     </p>
@@ -166,7 +169,7 @@
 <p><a class="button" href="{{ url_for('album_swap_picker') }}">Back</a></p>
 {% else %}
 <p>
-    Found <span id="swap-count">{{ swaps|length }} single version{{ 's' if swaps|length != 1 else '' }}</span>
+    Found {{ swaps|length }} single version{{ 's' if swaps|length != 1 else '' }}
     of a track on "{{ album.name }}" by {{ album.artists }}. Uncheck any you
     don't want swapped, then apply.
 </p>
@@ -197,11 +200,12 @@
 <script>
     (function () {
         const selectAll = document.getElementById("select-all");
-        let checkboxes = Array.from(document.querySelectorAll('input[name="swap_id"]'));
+        const checkboxes = document.querySelectorAll('input[name="swap_id"]');
+        const keeps = Array.from(document.querySelectorAll('input[name="keep_id"]'));
         const submitButton = document.getElementById("apply-submit");
 
         function updateSelectAll() {
-            const checkedCount = checkboxes.filter(
+            const checkedCount = Array.from(checkboxes).filter(
                 (c) => c.checked,
             ).length;
             selectAll.checked = checkedCount === checkboxes.length;
@@ -209,62 +213,44 @@
                 checkedCount > 0 && checkedCount < checkboxes.length;
             submitButton.textContent = checkedCount
                 ? "Swap selected"
-                : "Continue without swapping";
+                : keeps.some((k) => k.checked)
+                  ? "Save"
+                  : "Continue without swapping";
         }
+
+        const rowBox = (el, name) =>
+            el.closest(".swap-row").querySelector(`input[name="${name}"]`);
 
         selectAll.addEventListener("change", () => {
             checkboxes.forEach((c) => {
-                c.checked = selectAll.checked;
+                // Kept tracks stay kept.
+                c.checked = selectAll.checked && !rowBox(c, "keep_id").checked;
             });
             updateSelectAll();
         });
-        checkboxes.forEach((c) => c.addEventListener("change", updateSelectAll));
-        updateSelectAll();
-
-        document.querySelectorAll(".keep-btn").forEach((button) => {
-            button.addEventListener("click", async () => {
-                button.disabled = true;
-                let data;
-                try {
-                    const resp = await fetch("{{ url_for('album_swap_keep') }}", {
-                        method: "POST",
-                        body: new URLSearchParams({ swap_id: button.dataset.swapId }),
-                    });
-                    if (resp.status === 401) {
-                        window.location = "{{ url_for('login') }}";
-                        return;
-                    }
-                    data = await resp.json();
-                    if (!resp.ok) throw new Error(data.error);
-                } catch (e) {
-                    button.disabled = false;
-                    alert(e.message || "Couldn't keep this version. Try again.");
-                    return;
-                }
-                checkboxes = checkboxes.filter((c) => {
-                    if (!data.removed.includes(c.value)) return true;
-                    c.closest(".swap-row").remove();
-                    return false;
+        // Swapping and keeping are either/or, and a track in more than one
+        // playlist is kept (or not) everywhere.
+        function setKept(uri, kept) {
+            keeps
+                .filter((k) => k.dataset.uri === uri)
+                .forEach((k) => {
+                    k.checked = kept;
+                    if (kept) rowBox(k, "swap_id").checked = false;
                 });
-                // Nothing left: the server renders the empty state.
-                if (!checkboxes.length) {
-                    window.location.reload();
-                    return;
-                }
-                document.querySelectorAll(".album-group").forEach((group) => {
-                    if (!group.querySelector(".swap-row")) group.remove();
-                });
-                const count = document.getElementById("swap-count");
-                count.textContent =
-                    checkboxes.length + " single version" + (checkboxes.length === 1 ? "" : "s");
-                const albums = document.getElementById("album-count");
-                if (albums) {
-                    const n = document.querySelectorAll(".album-group").length;
-                    albums.textContent = n + " album" + (n === 1 ? "" : "s");
-                }
+        }
+        keeps.forEach((k) =>
+            k.addEventListener("change", () => {
+                setKept(k.dataset.uri, k.checked);
                 updateSelectAll();
-            });
-        });
+            }),
+        );
+        checkboxes.forEach((c) =>
+            c.addEventListener("change", () => {
+                if (c.checked) setKept(rowBox(c, "keep_id").dataset.uri, false);
+                updateSelectAll();
+            }),
+        );
+        updateSelectAll();
     })();
 </script>
 {% endif %}

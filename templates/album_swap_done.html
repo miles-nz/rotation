@@ -14,6 +14,13 @@ block content %}
     {% endfor %}
 </ul>
 {% endif %}
+{% if kept_count %}
+<p>
+    Keeping {{ kept_count }} track{{ 's' if kept_count != 1 else '' }} as
+    {{ 'they are' if kept_count != 1 else 'it is' }} from now on. You can undo
+    this under Kept versions on the Album Swap page.
+</p>
+{% endif %}
 {% if fixes_added %}
 <p>
     {{ fixes_added }} song{{ 's' if fixes_added != 1 }} added to
