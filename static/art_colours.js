@@ -1,11 +1,13 @@
-// Picks the main colours out of a cover, for the background of the homepage.
+// Picks the main colours out of a cover, for the background of the homepage
+// and the selected buttons on it.
 //
-// artColours(url) resolves to {light: [css, css, css], dark: [...]}, or null
-// for a cover with no colour in it or one that can't be read. Covers can be
-// any colour at all, so each colour is kept pale enough (light mode) or dark
-// enough (dark mode) for text to stay readable on it: see the text colours
-// under .tinted in home.html. The more muted the cover, the closer they are to
-// the plain background.
+// artColours(url) resolves to {light: [css, css, css], dark: [...], glow: null
+// or [css, css], button: {light: css, dark: css}}, or null for a cover with no
+// colour in it or one that can't be read. Covers can be any colour at all, so
+// each background colour is kept pale enough (light mode) or dark enough (dark
+// mode) for text to stay readable on it: see the text colours under .tinted in
+// home.html. The more muted the cover, the closer they are to the plain
+// background, and the buttons to grey.
 const artColours = (() => {
     const SIZE = 32; // the cover is shrunk to this many pixels a side
     const HUES = 12; // colours this close together count as one
@@ -29,6 +31,13 @@ const artColours = (() => {
     const YELLOW = [70, 116];
     const ENOUGH_YELLOW = 0.1; // of the cover's colour, for the glow
     const ENOUGH_CLEAN = 0.15; // of the cover's colour, to leave out the murky ones
+
+    // Selected buttons: deep in light mode and pale in dark mode, always about
+    // as light as this so the label can be read and the button stands out.
+    const BUTTON = { light: { lightness: 0.42, most: 0.14 }, dark: { lightness: 0.87, most: 0.1 } };
+    const DEEP_WARM = { lightness: 0.5, most: 0.16, kept: 0.15 }; // any darker or less red is brown
+    const PALE_YELLOW = { lightness: 0.9, most: 0.13, greenest: 96 }; // any duller or greener is khaki
+    const LIME = [115, 142]; // olive when deep, so it's moved to green
 
     // How colourful a cover is, as OKLab chroma: 0 is grey, a strong red 0.25.
     // Below the first number it only gets a FAINT tint, above the second the
@@ -67,6 +76,14 @@ const artColours = (() => {
             -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
             -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
         ].map((v) => (v < 0 ? v : unlinear(v)));
+    }
+
+    // A colour as rich as asked for, or as a screen can show at that lightness.
+    function richest(lightness, hue, amount) {
+        const angle = (hue * Math.PI) / 180;
+        const at = (c) => fromLab([lightness, c * Math.cos(angle), c * Math.sin(angle)]);
+        while (amount > 0 && at(amount).some((v) => v < 0 || v > 1)) amount -= 0.004;
+        return at(Math.max(0, amount));
     }
 
     const chroma = (rgb) => Math.hypot(...toLab(rgb).slice(1));
@@ -124,14 +141,23 @@ const artColours = (() => {
         const blue = ramp(hue, [BLUE[0], BLUE[0] + 25]) * (1 - ramp(hue, [BLUE[1] - 25, BLUE[1]]));
         const extra = place === 2 ? BLUE_EXTRA.middle : BLUE_EXTRA.corner;
         const rich = Math.min(RICHEST, Math.hypot(x, y) * RICHER);
-        const at = (amount) => {
-            const angle = (hue * Math.PI) / 180;
-            return fromLab([DARK_LIGHTNESS + extra.lightness * blue, amount * Math.cos(angle), amount * Math.sin(angle)]);
-        };
-        // As rich as a screen can show at that lightness.
-        let amount = rich;
-        while (amount > 0 && at(amount).some((v) => v < 0 || v > 1)) amount -= 0.004;
-        return nearest(at(Math.max(0, amount)), [0, 0, 0], (c) => luminance(c) <= DARK + extra.luminance * blue);
+        return nearest(richest(DARK_LIGHTNESS + extra.lightness * blue, hue, rich), [0, 0, 0], (c) => luminance(c) <= DARK + extra.luminance * blue);
+    }
+
+    function forButton({ rgb, strength }, mode) {
+        const within = ([from, to]) => hue > from && hue < to;
+        let hue = hueOf(rgb);
+        let { lightness, most } = BUTTON[mode];
+        if (mode === "light" && within(WARM)) {
+            ({ lightness, most } = DEEP_WARM);
+            hue = WARM[0] + (hue - WARM[0]) * DEEP_WARM.kept;
+        } else if (mode === "light" && within(LIME)) {
+            hue = LIME[1];
+        } else if (mode === "dark" && within(YELLOW)) {
+            ({ lightness, most } = PALE_YELLOW);
+            hue = Math.min(hue, PALE_YELLOW.greenest);
+        }
+        return richest(lightness, hue, Math.min(most, chroma(rgb) * RICHER) * strength);
     }
 
     function mainColours(pixels) {
@@ -183,6 +209,9 @@ const artColours = (() => {
             light: strengthened(found.slice(0, 3)),
             dark: strengthened(dark),
             yellow: yellow && strengthened([yellow])[0],
+            // The cover's main colour. A murky one is fine when it's pale, but
+            // for a deep one it's the main colour of those that aren't.
+            button: { light: strengthened([forDarkPage(found)[2]])[0], dark: strengthened([found[0]])[0] },
         };
     }
 
@@ -247,7 +276,15 @@ const artColours = (() => {
                     context.drawImage(image, 0, 0, SIZE, SIZE);
                     const colours = mainColours(context.getImageData(0, 0, SIZE, SIZE).data);
                     const shown = (mode, fit) => colours[mode].map((c, i) => css(blend(PAGE[mode], fit(c.rgb, i), c.strength)));
-                    resolve(colours && { light: shown("light", forLight), dark: shown("dark", forDark), glow: colours.yellow ? glow(colours.yellow) : null });
+                    const button = (mode) => css(forButton(colours.button[mode], mode));
+                    resolve(
+                        colours && {
+                            light: shown("light", forLight),
+                            dark: shown("dark", forDark),
+                            glow: colours.yellow ? glow(colours.yellow) : null,
+                            button: { light: button("light"), dark: button("dark") },
+                        },
+                    );
                 } catch {
                     resolve(null);
                 }

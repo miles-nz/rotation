@@ -203,7 +203,7 @@
         fitText();
     }
 
-    // The cover's colours behind the page, or a plain page without a cover.
+    // The cover's colours behind the page and on selected buttons, or a plain page without a cover.
     // Turned off in Settings, the page has no .np-glow to colour.
     async function showColours(imageUrl) {
         if (!root.querySelector(".np-glow") || imageUrl === colouredBy) return;
@@ -220,6 +220,10 @@
             next.classList.add("on");
         }
         shown.classList.remove("on");
+        for (const mode of ["light", "dark"]) {
+            if (colours) root.style.setProperty(`--pick-${mode}`, colours.button[mode]);
+            else root.style.removeProperty(`--pick-${mode}`);
+        }
         document.body.classList.toggle("tinted", !!colours);
     }
 
@@ -343,7 +347,7 @@
         const { plays, listen_through: listen } = details;
         el("stats").hidden = !plays && !listen;
         el("stats").querySelectorAll("[data-plays]").forEach((stat) => (stat.hidden = !plays));
-        el("period-row").hidden = !plays;
+        el("periods").hidden = !plays;
         if (plays) {
             renderPlays();
             el("first-scrobbled").textContent = plays.first ? fullDate(plays.first) : "–";
@@ -365,7 +369,7 @@
 
     // Every period comes with the song, so changing it needs no request.
     function renderPlays() {
-        const plays = details.plays.periods[el("period").value];
+        const plays = details.plays.periods[period];
         const rank = (n) => (n ? `#${n.toLocaleString()}` : "–");
         el("plays").textContent = plays.count.toLocaleString();
         el("play-rank").textContent = rank(plays.rank);
@@ -376,16 +380,25 @@
     // Kept in this browser for next time. Storage can be turned off, and then
     // it lasts as long as the page.
     const PERIOD_KEY = "now-playing-period";
+    const periodButtons = [...el("periods").children];
+    let period = "all";
+    function setPeriod(value) {
+        period = value;
+        periodButtons.forEach((b) => b.setAttribute("aria-pressed", b.dataset.period === value));
+    }
     try {
         const saved = localStorage.getItem(PERIOD_KEY);
-        if ([...el("period").options].some((o) => o.value === saved)) el("period").value = saved;
+        if (periodButtons.some((b) => b.dataset.period === saved)) setPeriod(saved);
     } catch {}
-    el("period").addEventListener("change", () => {
-        try {
-            localStorage.setItem(PERIOD_KEY, el("period").value);
-        } catch {}
-        if (details && details.plays) renderPlays();
-    });
+    periodButtons.forEach((button) =>
+        button.addEventListener("click", () => {
+            setPeriod(button.dataset.period);
+            try {
+                localStorage.setItem(PERIOD_KEY, period);
+            } catch {}
+            if (details && details.plays) renderPlays();
+        }),
+    );
 
     function renderPlaylists() {
         const list = details.playlists;

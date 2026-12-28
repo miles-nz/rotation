@@ -20,10 +20,11 @@ the song:
 - **Plays**, **Play rank** and **First scrobbled** - how often you've scrobbled it,
   on any release, where that puts it among all the songs you've played, and
   when you first did. **Artist plays** and **Artist rank** are the same for
-  its first artist. Equal counts share a rank. **Period** counts the plays and
-  ranks over the last 30, 90, 180 or 365 days, or all time, and is remembered
-  in each browser. Requires Last.fm, and the listening history to have been
-  downloaded by another tool (see Listening history below).
+  its first artist. Equal counts share a rank. A row of buttons sets the
+  plays and ranks to the last 30, 90, 180 or 365 days, or all time, and your
+  choice is remembered in each browser. Requires Last.fm, and the listening
+  history to have been downloaded by another tool (see Listening history
+  below).
 - **Listen Through** - the date it was heard, or whether it's due, skipped,
   unavailable in your country or not included, during a listen-through.
 - **Tags** - its top three tags on Last.fm, or its artist's when it has none
@@ -45,8 +46,10 @@ The background takes its colours from the cover, faintly for a muted one and
 not at all for a black and white one. The browser works them out from the image
 itself, and keeps them pale (or dark, in dark mode) enough to read the text on.
 Yellow doesn't survive being darkened, so in dark mode it's a bright glow in the
-top corner instead, away from the text.
-Turn this off on the **Settings** page for a plain one.
+top corner instead, away from the text. Selected buttons take the
+cover's main colour too, deep in light mode and pale in dark mode, or black or
+white when it has none.
+Turn this off on the **Settings** page for a plain background and green buttons.
 
 The **Menu** opens over the page you're on, from any page, so closing it
 leaves what you'd ticked or typed as it was. Cascade, Playlist Prepend and
