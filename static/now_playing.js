@@ -111,6 +111,7 @@
         }
         if (track && track.uri !== songBefore) showTrack(track);
         showColours(track && track.image_url);
+        el("more").hidden = !track || track.kind !== "song";
         if (!track || track.kind !== "song") {
             clearTimeout(detailsTimer);
             details = null;
@@ -169,6 +170,16 @@
             if (el(name).classList.contains("cut")) el(name).classList.toggle("whole");
         });
     }
+    // Open on the song after a reload, not where the page was left. (Don't
+    // scroll up on load instead: iOS fights it, and the page flickers.)
+    history.scrollRestoration = "manual";
+
+    // On a phone, the arrow at the bottom of the first screen.
+    el("more").addEventListener("click", () => {
+        const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        el("about").scrollIntoView({ behavior: still ? "auto" : "smooth" });
+    });
+
     let fittedWidth = 0;
     new ResizeObserver(([entry]) => {
         if (entry.contentRect.width === fittedWidth) return; // only taller
@@ -380,6 +391,7 @@
         const list = details.playlists;
         const box = el("playlists");
         box.replaceChildren();
+        box.classList.toggle("all", showAllPlaylists);
         if (list === null) {
             box.append("Shown after the first daily snapshot");
         } else if (!list.length) {
@@ -468,10 +480,19 @@
     }
 
     // The confirm step sits under the last row, which can be at the very
-    // bottom of the screen.
+    // bottom of the screen, or under a phone's tab bar. Not scrollIntoView, as
+    // iOS leaves out scroll-margin. The wait is for the page to stop snapping,
+    // which it does on a phone while there is one.
     function showPending() {
-        const card = el("pending").lastElementChild;
-        if (card) card.scrollIntoView({ block: "nearest" });
+        requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+                const card = el("pending").lastElementChild;
+                if (!card) return;
+                const bar = document.querySelector(".tab-bar");
+                const under = card.getBoundingClientRect().bottom + (bar ? bar.offsetHeight : 0) + 12 - window.innerHeight;
+                if (under > 0) window.scrollBy(0, under);
+            }),
+        );
     }
 
     function drop(change) {

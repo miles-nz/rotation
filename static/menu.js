@@ -129,8 +129,15 @@
         if (currentTab !== e.currentTarget || e.metaKey || e.ctrlKey || e.shiftKey) return;
         e.preventDefault();
         close();
+        currentTab.focus({ preventScroll: true }); // not the tab that was left
         window.scrollTo(0, 0);
     });
+    // Closing a panel gives focus back to its tab, which iOS can outline even
+    // after a tap. The styles only allow that while a keyboard is being used.
+    const usingKeys = (yes) => document.documentElement.classList.toggle("using-keys", yes);
+    document.addEventListener("keydown", () => usingKeys(true), true);
+    document.addEventListener("pointerdown", () => usingKeys(false), true);
+
     document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") close();
     });

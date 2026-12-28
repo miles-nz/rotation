@@ -13,7 +13,9 @@ while the page is on screen, every 30 when nothing is playing, and not at all
 in the background, since Spotify limits how much an app can ask. A "(feat. X)"
 is left out of the title when X is already among the artists shown. Long
 titles, artists and albums shrink to fit, then end in "…"; click or tap one to
-see all of it. Hover over the year for the release date. Under the song:
+see all of it. Hover over the year for the release date. On a phone the song
+fills the screen, and the rest is a swipe down or a tap on the arrow away. Under
+the song:
 
 - **Plays**, **Play rank** and **First scrobbled** - how often you've scrobbled it,
   on any release, where that puts it among all the songs you've played, and

@@ -34,6 +34,7 @@
   .np-controls button { aspect-ratio: 1; border-radius: 50%; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
   .np-controls svg { width: 44%; }
 
+  .np-more { display: none; }
   .np-facts { display: flex; flex-direction: column; }
   .np-fact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.7rem 0; border-top: 1px solid var(--border); }
   .np-label, .np-stats dt { color: var(--muted); font-size: 0.9rem; }
@@ -64,7 +65,7 @@
   .np-fact .np-add { margin-right: 0; width: 5.5rem; box-sizing: border-box; padding: 0.6rem 0.8rem; font-size: 0.9rem; text-align: center; }
   .np-chip { background: var(--glass, none); border: 1px solid var(--border-light); border-radius: 8px; padding: 0.25rem 0.6rem; font-size: 0.85rem; }
   .np-picker { flex-basis: 100%; display: flex; gap: 0.5rem; }
-  .np-pending { background: var(--glass, none); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding: 0.8rem 1rem; margin-bottom: 0.7rem; border: 1px solid var(--accent); border-radius: 10px; scroll-margin-bottom: calc(var(--tab-bar) + 0.7rem); }
+  .np-pending { background: var(--glass, none); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding: 0.8rem 1rem; margin-bottom: 0.7rem; border: 1px solid var(--accent); border-radius: 10px; }
   .np-pending p { margin: 0; flex: 1; min-width: 12rem; }
   .np-pending div { display: flex; gap: 0.5rem; }
   .np-message { margin: 0; }
@@ -122,8 +123,39 @@
   @media (min-width: 601px) and (max-width: 950px) { .np-glow::after { --tall: 5rem; opacity: 0.65; } }
   @media (max-width: 600px) {
     .np-glow::after { --wide: 60%; }
-    .np { display: block; text-align: center; margin: 0.75rem 0 1rem; }
-    .np-art { width: 80%; margin: 0 auto; }
+    /* iOS paints the status bar in the page's plain colour, so the cover's
+       colours fade into that at the top instead of stopping at a line. It
+       starts above the screen because Safari shows the page behind the clock. */
+    .np-page::after {
+      content: ""; position: fixed; inset: -9rem 0 auto; height: 18rem; z-index: -1; pointer-events: none;
+      background: linear-gradient(var(--bg) 50%, color-mix(in srgb, var(--bg) 74%, transparent) 62%, color-mix(in srgb, var(--bg) 35%, transparent) 77%, color-mix(in srgb, var(--bg) 9%, transparent) 91%, transparent);
+    }
+
+    /* The song fills the first screen, and the rest is a scroll away. Scrolling
+       settles on one or the other, or on the end of the second when that's
+       taller than the screen. It's free with every playlist shown, which can be
+       any length, and while picking a playlist or confirming a change, which
+       have to be scrolled into view.
+       --head is the body's margin and the header above the song. */
+    @media (min-height: 600px) { html { scroll-snap-type: y mandatory; } }
+    html:has(.np-picker:not([hidden]), .np-pending, .np-chips.all) { scroll-snap-type: none; }
+    .page-head { scroll-snap-align: start; scroll-margin-top: 1.5rem; }
+    #page .page-head { margin-bottom: 0; }
+    .np-page { --head: calc(1.5rem + 48px + 1rem + 1px); }
+    .np-screen:has(> .np:not([hidden])) { display: flex; flex-direction: column; min-height: calc(100svh - var(--tab-bar) - var(--head)); }
+    .np { flex: 1; display: flex; flex-direction: column; gap: 0; text-align: center; margin: 1rem 0 0; }
+    /* The cover takes the room the text leaves, up to 80% of the width. */
+    .np-cover { flex: 1 0 5.5rem; container-type: size; display: grid; place-items: center; }
+    .np-art { width: min(80cqw, 100cqh); align-self: center; }
+    .np-screen .np-message { text-align: center; }
+    .np-more { display: grid; place-items: center; align-self: center; width: 4rem; height: 2.75rem; margin: 0.25rem 0; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+    @media (max-height: 599px) { .np-controls { width: 11rem; } .np-more { height: 2rem; } }
+    .np-more[hidden] { display: grid !important; visibility: hidden; }
+    .np-more svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    /* Kept while the next song's facts load, so the page doesn't jump. */
+    .np-screen:has(> .np-more:not([hidden])) + .np-about { display: flex; flex-direction: column; scroll-snap-align: start; box-sizing: border-box; min-height: calc(100lvh - var(--tab-bar) - 1.5rem); padding-top: 1rem; }
+    .np-about::after { content: ""; margin-top: auto; scroll-snap-align: end; scroll-margin-bottom: calc(var(--tab-bar) + 1.5rem); }
+    .np-period { border-top: 0; }
     .np-name { font-size: 1.7rem; }
     .np-text { margin-top: 0.9rem; }
     .np-year { margin: 0 auto; }
@@ -164,11 +196,13 @@
       {% endif %}
       <p class="hint" data-np="empty">Checking what's playing…</p>
 
+      {# On a phone these are two screens: the song, then everything about it. #}
+      <div class="np-screen">
       <section class="np" data-np="song" aria-label="Now playing" hidden>
-        <div class="np-art">
+        <div class="np-cover"><div class="np-art">
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
           <img data-np="art" alt="" hidden>
-        </div>
+        </div></div>
         <div class="np-info">
           <div class="np-text" data-np="text">
             <p class="np-status" data-np="status"></p>
@@ -190,7 +224,10 @@
       </section>
 
       <p class="np-message" data-np="message" aria-live="polite"></p>
+      <button class="np-more" type="button" data-np="more" aria-label="More about this song" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></button>
+      </div>
 
+      <div class="np-about" data-np="about">
       <section class="np-facts" data-np="facts" aria-label="About this song" hidden>
         <div class="np-period" data-np="period-row">
           <label class="np-label" for="np-period">Period</label>
@@ -235,6 +272,7 @@
       </section>
       <div data-np="pending"></div>
       <p class="np-message" data-np="change-message" aria-live="polite"></p>
+      </div>
     </div>
 
     <script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>
