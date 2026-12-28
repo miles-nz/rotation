@@ -2,12 +2,12 @@
 // (and the menu and notifications over it) and the selected buttons on it.
 //
 // artColours(url) resolves to {light: [css, css, css], dark: [...], glow: null
-// or [css, css], button: {light: css, dark: css}}, or null for a cover with no
-// colour in it or one that can't be read. Covers can be any colour at all, so
-// each background colour is kept pale enough (light mode) or dark enough (dark
-// mode) for text to stay readable on it: see the text colours under .tinted in
-// home.html. The more muted the cover, the closer they are to the plain
-// background, and the buttons to grey.
+// or [css, css], button: {light: css, dark: css}, dot: {light: css, dark: css}},
+// or null for a cover with no colour in it or one that can't be read. Covers can
+// be any colour at all, so each background colour is kept pale enough (light
+// mode) or dark enough (dark mode) for text to stay readable on it: see the text
+// colours under .tinted in home.html. The more muted the cover, the closer they
+// are to the plain background, and the buttons to grey.
 const artColours = (() => {
     const SIZE = 32; // the cover is shrunk to this many pixels a side
     const HUES = 12; // colours this close together count as one
@@ -38,6 +38,9 @@ const artColours = (() => {
     const DEEP_WARM = { lightness: 0.5, most: 0.16, kept: 0.15 }; // any darker or less red is brown
     const PALE_YELLOW = { lightness: 0.9, most: 0.13, greenest: 96 }; // any duller or greener is khaki
     const LIME = [115, 142]; // olive when deep, so it's moved to green
+
+    // How light the dot in the logo can be, so it shows up on the page.
+    const DOT = { light: [0, 0.82], dark: [0.68, 1] };
 
     // How colourful a cover is, as OKLab chroma: 0 is grey, a strong red 0.25.
     // Below the first number it only gets a FAINT tint, above the second the
@@ -160,6 +163,16 @@ const artColours = (() => {
         return richest(lightness, hue, Math.min(most, chroma(rgb) * RICHER) * strength);
     }
 
+    // The dot in the logo: whichever of the background's colours stands out most
+    // from the black around it, so the brightest. It's on that background, so
+    // it's as rich as on the cover, not as pale or dark as it is there.
+    function forDot(found, mode) {
+        const { rgb } = found.reduce((a, b) => (luminance(b.rgb) > luminance(a.rgb) ? b : a));
+        const [darkest, lightest] = DOT[mode];
+        const lightness = Math.min(lightest, Math.max(darkest, toLab(rgb)[0]));
+        return richest(lightness, hueOf(rgb), chroma(rgb) * RICHER);
+    }
+
     function mainColours(pixels) {
         const groups = new Map();
         const count = pixels.length / 4;
@@ -277,12 +290,14 @@ const artColours = (() => {
                     const colours = mainColours(context.getImageData(0, 0, SIZE, SIZE).data);
                     const shown = (mode, fit) => colours[mode].map((c, i) => css(blend(PAGE[mode], fit(c.rgb, i), c.strength)));
                     const button = (mode) => css(forButton(colours.button[mode], mode));
+                    const glowing = colours && colours.yellow ? [colours.yellow] : []; // only in dark mode
                     resolve(
                         colours && {
                             light: shown("light", forLight),
                             dark: shown("dark", forDark),
                             glow: colours.yellow ? glow(colours.yellow) : null,
                             button: { light: button("light"), dark: button("dark") },
+                            dot: { light: css(forDot(colours.light, "light")), dark: css(forDot([...colours.dark, ...glowing], "dark")) },
                         },
                     );
                 } catch {

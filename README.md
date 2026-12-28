@@ -48,7 +48,8 @@ itself, and keeps them pale (or dark, in dark mode) enough to read the text on.
 Yellow doesn't survive being darkened, so in dark mode it's a bright glow in the
 top corner instead, away from the text. Everything that's green elsewhere,
 like selected buttons and outlines, takes the cover's main colour too, deep in
-light mode and pale in dark mode, or black or white when it has none. The menu
+light mode and pale in dark mode, or black or white when it has none. The dot
+in the logo takes the brightest of the background's colours. The menu
 and notifications take the same colours when opened over the homepage; the
 tools' own pages stay plain and green.
 Turn this off on the **Settings** page for a plain background and green buttons.

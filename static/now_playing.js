@@ -203,7 +203,7 @@
         fitText();
     }
 
-    // The cover's colours behind the page and on selected buttons, or a plain page without a cover.
+    // The cover's colours behind the page, on selected buttons and in the logo, or a plain page without a cover.
     // They're set on the body because the menu and notifications, outside this page, use them too.
     // Turned off in Settings, the page has no .np-glow to colour.
     async function showColours(imageUrl) {
@@ -222,8 +222,10 @@
         }
         shown.classList.remove("on");
         for (const mode of ["light", "dark"]) {
-            if (colours) document.body.style.setProperty(`--pick-${mode}`, colours.button[mode]);
-            else document.body.style.removeProperty(`--pick-${mode}`);
+            for (const [name, colour] of [["pick", "button"], ["dot", "dot"]]) {
+                if (colours) document.body.style.setProperty(`--${name}-${mode}`, colours[colour][mode]);
+                else document.body.style.removeProperty(`--${name}-${mode}`);
+            }
         }
         document.body.classList.toggle("tinted", !!colours);
     }
