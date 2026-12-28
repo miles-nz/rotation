@@ -17,25 +17,29 @@
   #page .page-head { border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
   .wordmark { display: flex; align-items: center; gap: 0.5rem; -webkit-tap-highlight-color: transparent; }
   /* The logo: a playlist curling into a record. The mask is its lines, over
-     black vinyl lit by one lamp, 60px from the middle and --shine degrees round
-     from the top. A line shines where it's side-on to the lamp, as grooves do. */
+     vinyl lit by one lamp, 60px from the middle and --shine degrees round from
+     the top. A line shines where it's side-on to the lamp, as grooves do. */
   .logo { position: relative; flex-shrink: 0; width: 42px; height: 48px; --lines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='11.25 5 87.5 100'%3E%3Cpath fill='none' stroke='%23000' stroke-width='7.5' stroke-linecap='round' d='M15 15h40a40 40 0 1 1-40 40M15 28h40a27 27 0 1 1-27 27M15 41h40a14 14 0 1 1-14 14'/%3E%3C/svg%3E"); }
+  .logo { --vinyl: #111; --sheen: #6d727b; --glint: #d5d9e0; }
   .logo::before {
     content: ""; position: absolute; inset: 0; -webkit-mask: var(--lines) center / 100% 100%; mask: var(--lines) center / 100% 100%;
     --lamp: calc(var(--shine) * 1deg);
     --x: calc(21px + 60px * sin(var(--lamp)));
     --y: calc(60px * max(cos(var(--lamp)), -1 * cos(var(--lamp))));
-    /* 0 with the lamp above the straight lines. Below, they're on its far side, so dimmer. */
-    --dim: clamp(0, -1000 * cos(var(--lamp)), 0.37);
-    /* The first two are the straight lines, brightest level with the lamp (--x)
+    --far-sheen: color-mix(in srgb, var(--sheen) 63%, var(--vinyl));
+    --far-glint: color-mix(in srgb, var(--glint) 63%, var(--vinyl));
+    /* No width with the lamp above the straight lines. Below, they're on its far side, so dimmer. */
+    --dimmed: clamp(0px, -1000px * cos(var(--lamp)), 21px);
+    /* The first three are the straight lines, brightest level with the lamp (--x)
        and more evenly lit the further it is from them (--y). The other two are
        the curves, with a glint facing the lamp and a dimmer one opposite. The
-       first of each pair fades the shine to black towards the middle. */
+       first of each fades the shine towards the middle, and the second dims it. */
     background:
-      linear-gradient(rgb(17 17 17 / var(--dim)) 5.1px, #111 18.75px) 0 0 / 21px 20.6px no-repeat,
-      linear-gradient(90deg, #111 calc(var(--x) - 0.776 * var(--y)), #6d727b calc(var(--x) - 0.325 * var(--y)), #d5d9e0 var(--x), #6d727b calc(var(--x) + 0.325 * var(--y)), #111 calc(var(--x) + 0.776 * var(--y))) 0 0 / 21px 20.6px no-repeat,
-      radial-gradient(circle 21px, #111 25%, transparent 90%),
-      conic-gradient(from var(--lamp), #d5d9e0, #6d727b 5%, #111 10.5% 39.5%, #4b4f56 45%, #8d929b 50%, #4b4f56 55%, #111 60.5% 89.5%, #6d727b 95%, #d5d9e0);
+      linear-gradient(transparent 5.1px, var(--vinyl) 18.75px) 0 0 / 21px 20.6px no-repeat,
+      linear-gradient(color-mix(in srgb, var(--vinyl) 37%, transparent) 0 0) 0 0 / var(--dimmed) 20.6px no-repeat,
+      linear-gradient(90deg, var(--vinyl) calc(var(--x) - 0.776 * var(--y)), var(--sheen) calc(var(--x) - 0.325 * var(--y)), var(--glint) var(--x), var(--sheen) calc(var(--x) + 0.325 * var(--y)), var(--vinyl) calc(var(--x) + 0.776 * var(--y))) 0 0 / 21px 20.6px no-repeat,
+      radial-gradient(circle 21px, var(--vinyl) 25%, transparent 90%),
+      conic-gradient(from var(--lamp), var(--glint), var(--sheen) 5%, var(--vinyl) 10.5% 39.5%, var(--far-sheen) 45%, var(--far-glint) 50%, var(--far-sheen) 55%, var(--vinyl) 60.5% 89.5%, var(--sheen) 95%, var(--glint));
   }
   .logo::after { content: ""; position: absolute; inset: calc(50% - 3px); border-radius: 50%; background: var(--dot); }
   /* On hover, click or tap the lamp goes round once, clockwise: it's at top
@@ -151,9 +155,11 @@
   .menu-open .tinted .panel { background: none; }
   .tinted .panel.dropdown { background: color-mix(in srgb, var(--panel-bg) 88%, transparent); -webkit-backdrop-filter: blur(30px) saturate(1.5); backdrop-filter: blur(30px) saturate(1.5); }
   @media (prefers-color-scheme: dark) {
-    body:has(.np-glow) { --pick: var(--pick-dark, var(--text)); --dot: var(--dot-dark, var(--text)); }
-    /* A thin silver edge, or black would be lost on the dark page. */
-    .logo { filter: drop-shadow(0 0 0.5px #c9ced6) drop-shadow(0 0 0.5px #c9ced6); }
+    body { --dot: #fff; }
+    body:has(.np-glow) { --pick: var(--pick-dark, var(--text)); --dot: var(--dot-dark, #fff); }
+    /* Black would be lost on the dark page, so the vinyl is the cover's colour,
+       or green. The dot is white if nothing on the cover stands out from it. */
+    .logo { --vinyl: color-mix(in srgb, var(--pick) 78%, #000); --sheen: color-mix(in srgb, var(--pick) 80%, #fff); --glint: #fff; }
     /* The corners are brighter than text can be read on, so they scroll away
        with the top of the page. The rest stays. */
     .np-glow { position: absolute; height: 100vh; background: none; -webkit-mask-image: none; mask-image: none; }

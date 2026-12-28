@@ -3,11 +3,13 @@
 //
 // artColours(url) resolves to {light: [css, css, css], dark: [...], glow: null
 // or [css, css], button: {light: css, dark: css}, dot: {light: css, dark: css}},
-// or null for a cover with no colour in it or one that can't be read. Covers can
-// be any colour at all, so each background colour is kept pale enough (light
-// mode) or dark enough (dark mode) for text to stay readable on it: see the text
-// colours under .tinted in home.html. The more muted the cover, the closer they
-// are to the plain background, and the buttons to grey.
+// or null for a cover that can't be read. One with too little colour for a
+// background has only the dot, and one with no colour at all has that as null.
+// dot.dark is null if it would be lost among the logo's lines. Covers can be any
+// colour at all, so each background colour is kept pale enough (light mode) or
+// dark enough (dark mode) for text to stay readable on it: see the text colours
+// under .tinted in home.html. The more muted the cover, the closer they are to
+// the plain background, and the buttons to grey.
 const artColours = (() => {
     const SIZE = 32; // the cover is shrunk to this many pixels a side
     const HUES = 12; // colours this close together count as one
@@ -39,8 +41,17 @@ const artColours = (() => {
     const PALE_YELLOW = { lightness: 0.9, most: 0.13, greenest: 96 }; // any duller or greener is khaki
     const LIME = [115, 142]; // olive when deep, so it's moved to green
 
-    // How light the dot in the logo can be, so it shows up on the page.
-    const DOT = { light: [0, 0.82], dark: [0.68, 1] };
+    // How light the dot in the logo can be, so it shows up on the page and
+    // among the logo's lines.
+    const DOT = { light: [0.4, 0.86], dark: [0.55, 1] };
+    const BLENDS_IN = 0.15; // OKLab: nearer than this to the lines, the dot is lost
+    const DOT_SIZE = 96; // like SIZE, but enough to keep small details vivid
+    const SPECK = 18; // pixels: a colour on fewer than this is ignored for the dot
+    const GREY = 0.05; // OKLab chroma: if nothing's more saturated, the cover has no colour
+    const ALIKE = 0.08; // how far apart two pixels of the same colour can be, in OKLab
+    const APART = 30; // degrees: how different in hue the colours it can pick from must be
+    const SATURATED = 0.65; // how saturated they must be, compared with the most saturated
+    const TINTED = 0.03; // OKLab chroma: a background colour below this looks plain
 
     // How colourful a cover is, as OKLab chroma: 0 is grey, a strong red 0.25.
     // Below the first number it only gets a FAINT tint, above the second the
@@ -91,10 +102,8 @@ const artColours = (() => {
 
     const chroma = (rgb) => Math.hypot(...toLab(rgb).slice(1));
 
-    function hueOf(rgb) {
-        const [, x, y] = toLab(rgb);
-        return (Math.atan2(y, x) * 180) / Math.PI;
-    }
+    const hueIn = ([, x, y]) => (Math.atan2(y, x) * 180) / Math.PI; // of an OKLab colour
+    const hueOf = (rgb) => hueIn(toLab(rgb));
 
     // 0 up to the first number, 1 from the second, easing in between.
     function ramp(value, [from, to]) {
@@ -163,14 +172,45 @@ const artColours = (() => {
         return richest(lightness, hue, Math.min(most, chroma(rgb) * RICHER) * strength);
     }
 
-    // The dot in the logo: whichever of the background's colours stands out most
-    // from the black around it, so the brightest. It's on that background, so
-    // it's as rich as on the cover, not as pale or dark as it is there.
-    function forDot(found, mode) {
-        const { rgb } = found.reduce((a, b) => (luminance(b.rgb) > luminance(a.rgb) ? b : a));
+    const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    const huesApart = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+
+    // Up to three of the most saturated colours anywhere on the cover, even if
+    // there's too little of them for the background, and not just shades of each
+    // other. In OKLab, most saturated first; none if it's all grey.
+    function mostSaturated(pixels) {
+        const labs = [];
+        for (let i = 0; i < pixels.length; i += 4) {
+            const lab = toLab([pixels[i] / 255, pixels[i + 1] / 255, pixels[i + 2] / 255]);
+            const saturation = Math.hypot(lab[1], lab[2]);
+            if (saturation >= GREY) labs.push({ lab, saturation });
+        }
+        labs.sort((a, b) => b.saturation - a.saturation);
+        const picked = [];
+        const isNew = (lab) => picked.every((other) => huesApart(hueIn(lab), hueIn(other)) >= APART);
+        for (const { lab, saturation } of labs) {
+            if (picked.length === 3 || (picked.length && saturation < SATURATED * Math.hypot(picked[0][1], picked[0][2]))) break;
+            if (!isNew(lab)) continue;
+            const alike = [];
+            for (const other of labs) {
+                if (distance(other.lab, lab) < ALIKE) alike.push(other.lab);
+                if (alike.length === SPECK) break;
+            }
+            if (alike.length < SPECK) continue;
+            const average = lab.map((_, i) => alike.reduce((sum, l) => sum + l[i], 0) / SPECK);
+            if (isNew(average)) picked.push(average);
+        }
+        return picked;
+    }
+
+    // The dot in the logo: whichever of those is least like the colours
+    // around it. Only hues are compared, as those are always paler or darker.
+    function forDot(saturated, around, mode) {
+        const hues = around.filter((rgb) => chroma(rgb) >= TINTED).map(hueOf);
+        const contrast = (lab) => Math.min(...hues.map((hue) => huesApart(hueIn(lab), hue)));
+        const lab = saturated.reduce((a, b) => (contrast(b) > contrast(a) ? b : a));
         const [darkest, lightest] = DOT[mode];
-        const lightness = Math.min(lightest, Math.max(darkest, toLab(rgb)[0]));
-        return richest(lightness, hueOf(rgb), chroma(rgb) * RICHER);
+        return richest(Math.min(lightest, Math.max(darkest, lab[0])), hueIn(lab), Math.hypot(lab[1], lab[2]));
     }
 
     function mainColours(pixels) {
@@ -283,23 +323,33 @@ const artColours = (() => {
             image.onerror = () => resolve(null);
             image.onload = () => {
                 try {
-                    const canvas = document.createElement("canvas");
-                    canvas.width = canvas.height = SIZE;
-                    const context = canvas.getContext("2d", { willReadFrequently: true });
-                    context.drawImage(image, 0, 0, SIZE, SIZE);
-                    const colours = mainColours(context.getImageData(0, 0, SIZE, SIZE).data);
-                    const shown = (mode, fit) => colours[mode].map((c, i) => css(blend(PAGE[mode], fit(c.rgb, i), c.strength)));
+                    const pixels = (size) => {
+                        const canvas = document.createElement("canvas");
+                        canvas.width = canvas.height = size;
+                        const context = canvas.getContext("2d", { willReadFrequently: true });
+                        context.drawImage(image, 0, 0, size, size);
+                        return context.getImageData(0, 0, size, size).data;
+                    };
+                    const colours = mainColours(pixels(SIZE));
+                    const saturated = mostSaturated(pixels(DOT_SIZE));
+                    const shown = (mode, fit) => (colours ? colours[mode].map((c, i) => blend(PAGE[mode], fit(c.rgb, i), c.strength)) : []);
+                    const light = shown("light", forLight);
+                    const dark = shown("dark", forDark);
+                    const glowing = colours && colours.yellow ? [colours.yellow.rgb] : [];
                     const button = (mode) => css(forButton(colours.button[mode], mode));
-                    const glowing = colours && colours.yellow ? [colours.yellow] : []; // only in dark mode
-                    resolve(
-                        colours && {
-                            light: shown("light", forLight),
-                            dark: shown("dark", forDark),
+                    // The logo's lines are black in light mode, but this in dark mode.
+                    const lines = colours ? [forButton(colours.button.dark, "dark")] : [];
+                    const dotOnDark = saturated.length && forDot(saturated, [...dark, ...glowing, ...lines], "dark");
+                    const standsOut = lines.every((rgb) => dotOnDark && distance(toLab(rgb), toLab(dotOnDark)) >= BLENDS_IN);
+                    resolve({
+                        ...(colours && {
+                            light: light.map(css),
+                            dark: dark.map(css),
                             glow: colours.yellow ? glow(colours.yellow) : null,
                             button: { light: button("light"), dark: button("dark") },
-                            dot: { light: css(forDot(colours.light, "light")), dark: css(forDot([...colours.dark, ...glowing], "dark")) },
-                        },
-                    );
+                        }),
+                        dot: saturated.length ? { light: css(forDot(saturated, light, "light")), dark: standsOut ? css(dotOnDark) : null } : null,
+                    });
                 } catch {
                     resolve(null);
                 }

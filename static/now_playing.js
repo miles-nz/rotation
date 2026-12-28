@@ -209,8 +209,9 @@
     async function showColours(imageUrl) {
         if (!root.querySelector(".np-glow") || imageUrl === colouredBy) return;
         colouredBy = imageUrl;
-        const colours = imageUrl ? await artColours(imageUrl) : null;
+        const found = imageUrl ? await artColours(imageUrl) : null;
         if (colouredBy !== imageUrl) return; // another song has started since
+        const colours = found && found.light ? found : null; // not every cover has enough for the background
         const [shown, next] = [...root.querySelectorAll(".np-glow")].sort((a) => (a.classList.contains("on") ? -1 : 1));
         if (colours) {
             for (const mode of ["light", "dark"]) {
@@ -221,11 +222,17 @@
             next.classList.add("on");
         }
         shown.classList.remove("on");
-        for (const mode of ["light", "dark"]) {
-            for (const [name, colour] of [["pick", "button"], ["dot", "dot"]]) {
-                if (colours) document.body.style.setProperty(`--${name}-${mode}`, colours[colour][mode]);
-                else document.body.style.removeProperty(`--${name}-${mode}`);
-            }
+        const { button = {} } = colours || {};
+        const dot = (found && found.dot) || {};
+        const onBody = {
+            "--pick-light": button.light,
+            "--pick-dark": button.dark,
+            "--dot-light": dot.light,
+            "--dot-dark": dot.dark,
+        };
+        for (const [name, colour] of Object.entries(onBody)) {
+            if (colour) document.body.style.setProperty(name, colour);
+            else document.body.style.removeProperty(name);
         }
         document.body.classList.toggle("tinted", !!colours);
     }
