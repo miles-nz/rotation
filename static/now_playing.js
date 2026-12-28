@@ -121,6 +121,7 @@
             closePicker();
             el("facts").hidden = true;
             loadDetails(track.uri, 0);
+            loadTags(track.uri, 0);
         }
         showPlayer();
         renderPending();
@@ -134,15 +135,61 @@
         schedule(delay);
     }
 
+    // Sizes to try for each line of text, as [rem, lines], until one holds all
+    // of it. Past the last it's cut short with an ellipsis, and a click or tap
+    // shows the rest.
+    function fit(name, sizes) {
+        const text = el(name);
+        text.classList.remove("whole");
+        let fits = false;
+        let used;
+        for (const [size, lines] of sizes) {
+            text.style.fontSize = `${size}rem`;
+            text.style.webkitLineClamp = used = lines;
+            fits = text.scrollHeight <= text.clientHeight + 1;
+            if (fits) break;
+        }
+        text.classList.toggle("cut", !fits);
+        return used;
+    }
+
+    // Beside the cover there's room for one of the title and artists to take
+    // two lines. On a phone they're under it, and both can.
+    const phone = matchMedia("(max-width: 600px)");
+
+    function fitText() {
+        const lines = fit("name", phone.matches ? [[1.7, 2], [1.5, 2], [1.3, 2]] : [[1.9, 1], [1.6, 2], [1.45, 2], [1.3, 2]]);
+        const roomy = phone.matches || lines === 1;
+        fit("artists", roomy ? [[1.25, 1], [1.15, 2]] : [[1.25, 1], [1.15, 1], [1, 1]]);
+        fit("album", [[0.95, 1]]);
+    }
+
+    for (const name of ["name", "artists", "album"]) {
+        el(name).addEventListener("click", () => {
+            if (el(name).classList.contains("cut")) el(name).classList.toggle("whole");
+        });
+    }
+    let fittedWidth = 0;
+    new ResizeObserver(([entry]) => {
+        if (entry.contentRect.width === fittedWidth) return; // only taller
+        fittedWidth = entry.contentRect.width;
+        fitText();
+    }).observe(el("text"));
+
     function showTrack(track) {
-        el("name").textContent = track.name;
-        el("artists").textContent = track.artists;
-        el("album").textContent = track.album || "";
-        el("year").textContent = track.year || "";
+        el("name").textContent = track.title;
+        el("name").title = track.name;
+        el("artists").textContent = el("artists").title = track.artists;
+        el("album").textContent = el("album").title = track.album || "";
+        el("year").firstElementChild.textContent = track.year || "";
+        const released = releaseDate(track.release_date);
+        if (released) el("year").dataset.date = released;
+        else delete el("year").dataset.date;
         const art = el("art");
         art.hidden = !track.image_url;
         if (track.image_url) art.src = track.image_url;
         else art.removeAttribute("src");
+        fitText();
     }
 
     // The cover's colours behind the page, or a plain page without a cover.
@@ -249,32 +296,85 @@
         }
     }
 
+    // Last.fm can be slow, so tags come separately from the rest. Their row
+    // keeps its place meanwhile, and goes if there are none.
+    async function loadTags(uri, attempt) {
+        const row = el("tags-row");
+        row.hidden = !urls.tagsUrl;
+        if (row.hidden) return;
+        if (!attempt) el("tags").replaceChildren("Loading…");
+        const stillShown = () => state && state.track && state.track.uri === uri;
+        let tags = [];
+        try {
+            tags = (await ask(`${urls.tagsUrl}?uri=${encodeURIComponent(uri)}`)).tags;
+        } catch (error) {
+            if (error.status === 404 && attempt < 2) {
+                // The app restarted: loadDetails is making the song known again.
+                setTimeout(() => stillShown() && loadTags(uri, attempt + 1), 2000);
+                return;
+            }
+        }
+        if (!stillShown()) return;
+        row.hidden = !tags.length;
+        el("tags").replaceChildren(...tags.map(chip));
+    }
+
+    function chip(text) {
+        const span = document.createElement("span");
+        span.className = "np-chip";
+        span.textContent = text;
+        return span;
+    }
+
     function renderDetails() {
         el("facts").hidden = false;
 
-        el("plays-row").hidden = !details.plays;
-        if (details.plays) {
-            const { count, first } = details.plays;
-            el("plays").textContent = count
-                ? `${count.toLocaleString()}, first heard ${monthYear(first)}`
-                : "None yet";
+        const { plays, listen_through: listen } = details;
+        el("stats").hidden = !plays && !listen;
+        el("stats").querySelectorAll("[data-plays]").forEach((stat) => (stat.hidden = !plays));
+        el("period-row").hidden = !plays;
+        if (plays) {
+            renderPlays();
+            el("first-scrobbled").textContent = plays.first ? fullDate(plays.first) : "–";
         }
-
-        const listen = details.listen_through;
-        el("listen-row").hidden = !listen;
+        el("listen-stat").hidden = !listen;
         if (listen) {
             el("listen").textContent = {
-                heard: () => `Heard ${dayMonth(listen.at)}`,
+                heard: () => `Heard ${shortDate(listen.at)}`,
                 skipped: () => "Skipped",
-                unavailable: () => "Can't be played in your country",
-                due: () => "Still to come",
-                outside: () => "Not in the list",
+                unavailable: () => "Unavailable",
+                due: () => "Due",
+                outside: () => "Not included",
             }[listen.status]();
         }
 
         renderPlaylists();
         renderRanking();
     }
+
+    // Every period comes with the song, so changing it needs no request.
+    function renderPlays() {
+        const plays = details.plays.periods[el("period").value];
+        const rank = (n) => (n ? `#${n.toLocaleString()}` : "–");
+        el("plays").textContent = plays.count.toLocaleString();
+        el("play-rank").textContent = rank(plays.rank);
+        el("artist-plays").textContent = plays.artist_count.toLocaleString();
+        el("artist-rank").textContent = rank(plays.artist_rank);
+    }
+
+    // Kept in this browser for next time. Storage can be turned off, and then
+    // it lasts as long as the page.
+    const PERIOD_KEY = "now-playing-period";
+    try {
+        const saved = localStorage.getItem(PERIOD_KEY);
+        if ([...el("period").options].some((o) => o.value === saved)) el("period").value = saved;
+    } catch {}
+    el("period").addEventListener("change", () => {
+        try {
+            localStorage.setItem(PERIOD_KEY, el("period").value);
+        } catch {}
+        if (details && details.plays) renderPlays();
+    });
 
     function renderPlaylists() {
         const list = details.playlists;
@@ -283,15 +383,10 @@
         if (list === null) {
             box.append("Shown after the first daily snapshot");
         } else if (!list.length) {
-            box.append("No other playlists");
+            box.append("None");
         } else {
             const shown = showAllPlaylists ? list : list.slice(0, MAX_CHIPS);
-            shown.forEach((p) => {
-                const chip = document.createElement("span");
-                chip.className = "np-chip";
-                chip.textContent = p.name;
-                box.append(chip);
-            });
+            box.append(...shown.map((p) => chip(p.name)));
             if (shown.length < list.length) {
                 const more = document.createElement("button");
                 more.type = "button";
@@ -314,12 +409,7 @@
         el("ranking-setup").hidden = !!ranking;
         el("ranks").hidden = !ranking;
         if (!ranking) return;
-        const names = ranking.tiers.filter((t) => ranking.current.includes(t.id)).map((t) => t.name);
-        el("ranking-label").textContent = !ranking.ready
-            ? "Ranking: reading your playlists…"
-            : names.length
-              ? `Ranking: in ${names.join(" and ")}`
-              : "Ranking: not ranked";
+        el("ranking-label").textContent = ranking.ready ? "Ranking" : "Ranking (loading…)";
         const picked = pendingRank(details.uri);
         const focused = el("ranks").contains(document.activeElement) ? document.activeElement.dataset.tier : null;
         el("ranks").replaceChildren(
@@ -501,8 +591,21 @@
     }
 
     const format = (seconds, options) => new Date(seconds * 1000).toLocaleDateString(undefined, options);
-    const monthYear = (seconds) => format(seconds, { month: "long", year: "numeric" });
-    const dayMonth = (seconds) => format(seconds, { day: "numeric", month: "long" });
+    // "2026-08-14" or "2026-08" in words, and nothing for only a year, which is
+    // all Spotify has for some older releases.
+    function releaseDate(text) {
+        const [year, month, day] = (text || "").split("-").map(Number);
+        if (!month) return "";
+        const options = { day: day ? "numeric" : undefined, month: "long", year: "numeric" };
+        return new Date(year, month - 1, day || 1).toLocaleDateString(undefined, options);
+    }
+
+    const fullDate = (seconds) => format(seconds, { day: "numeric", month: "long", year: "numeric" });
+    // With the year only when it isn't this one.
+    const shortDate = (seconds) =>
+        new Date(seconds * 1000).getFullYear() === new Date().getFullYear()
+            ? format(seconds, { day: "numeric", month: "long" })
+            : fullDate(seconds);
 
     // Phones pause pages in the background, so catch up on coming back.
     document.addEventListener("visibilitychange", () => (document.hidden ? clearTimeout(pollTimer) : poll()));

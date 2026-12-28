@@ -451,6 +451,23 @@ def track_plays() -> list[tuple[str, str, int]]:
         ).fetchall()
 
 
+def track_plays_since(starts: list[int]) -> list[tuple]:
+    """track_plays, with each track's plays since each of the unix timestamps
+    in starts too: [(artist, track, plays, plays since starts[0], ...), ...]."""
+    if not _PATH.exists():
+        return []
+    since = "".join(", SUM(s.timestamp >= ?)" for _ in starts)
+    with closing(_connect()) as conn:
+        return conn.execute(
+            f"SELECT ar.name, t.name, COUNT(*){since} "
+            "FROM scrobbles s "
+            "JOIN tracks t ON t.id = s.track_id "
+            "JOIN artists ar ON ar.id = t.artist_id "
+            "GROUP BY t.id",
+            starts,
+        ).fetchall()
+
+
 def first_plays() -> list[tuple[str, str, int]]:
     """The first time each track was scrobbled, as [(artist, track, unix
     timestamp), ...] - names exactly as stored, so callers group spellings

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import threading
 import time
 from collections import OrderedDict
@@ -42,6 +43,22 @@ def shown_track(uri: str) -> dict | None:
         return _shown.get(uri)
 
 
+_CREDIT_RE = re.compile(r"\s*[(\[]\s*(?:feat\.?|ft\.?|featuring|with)\s([^)\]]*)[)\]]", re.I)
+
+
+def _short_title(name: str, artists: list[str]) -> str:
+    """The title without a "(feat. X, Y & Z)" that only repeats artists shown
+    beside it. A credit naming anyone else stays."""
+
+    def replace(credit: re.Match) -> str:
+        left = credit.group(1).casefold()
+        for artist in sorted(artists, key=len, reverse=True):
+            left = left.replace(artist.casefold(), " ")
+        return credit.group(0) if re.sub(r"\band\b|[\s,&+/]", "", left) else ""
+
+    return _CREDIT_RE.sub(replace, name).strip() or name
+
+
 def _image(images: list[dict] | None) -> str | None:
     return images[0]["url"] if images else None
 
@@ -50,13 +67,16 @@ def _song(item: dict) -> dict:
     """The parts of a Spotify track the page shows, remembering the rest."""
     _remember(playlist_cache_module.track_dict(item, None))
     album = item.get("album") or {}
+    artists = [a["name"] for a in item.get("artists") or []]
     return {
         "kind": "song",
         "uri": item["uri"],
         "name": item["name"],
-        "artists": ", ".join(a["name"] for a in item.get("artists") or []),
+        "title": _short_title(item["name"], artists),
+        "artists": ", ".join(artists),
         "album": album.get("name") or "",
         "year": (album.get("release_date") or "")[:4],
+        "release_date": album.get("release_date"),
         "image_url": _image(album.get("images")),
         "duration_ms": item.get("duration_ms"),
     }
@@ -68,6 +88,7 @@ def _episode(item: dict) -> dict:
         "kind": "episode",
         "uri": item["uri"],
         "name": item["name"],
+        "title": item["name"],
         "artists": show.get("name") or "",
         "album": "",
         "year": "",

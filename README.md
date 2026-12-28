@@ -10,15 +10,23 @@ The homepage shows what's playing on any of your Spotify devices, with
 previous, pause and next buttons (these need Spotify Premium), or the last
 song you played when nothing is. It checks for a new song every 10 seconds
 while the page is on screen, every 30 when nothing is playing, and not at all
-in the background, since Spotify limits how much an app can ask. Under the
-song:
+in the background, since Spotify limits how much an app can ask. A "(feat. X)"
+is left out of the title when X is already among the artists shown. Long
+titles, artists and albums shrink to fit, then end in "…"; click or tap one to
+see all of it. Hover over the year for the release date. Under the song:
 
-- **Plays** - how often you've scrobbled it, on any release, and when you
-  first did. Requires Last.fm, and the listening history to have been
+- **Plays**, **Play rank** and **First scrobbled** - how often you've scrobbled it,
+  on any release, where that puts it among all the songs you've played, and
+  when you first did. **Artist plays** and **Artist rank** are the same for
+  its first artist. Equal counts share a rank. **Period** counts the plays and
+  ranks over the last 30, 90, 180 or 365 days, or all time, and is remembered
+  in each browser. Requires Last.fm, and the listening history to have been
   downloaded by another tool (see Listening history below).
-- **Listen Through** - whether it's been heard, skipped or is still to come,
-  during a listen-through.
-- **Also in** - the other playlists you own that it's in, on any release (the
+- **Listen Through** - the date it was heard, or whether it's due, skipped,
+  unavailable in your country or not included, during a listen-through.
+- **Tags** - its top three tags on Last.fm, or its artist's when it has none
+  of its own, which is most songs. Kept for 30 days. Requires Last.fm.
+- **Playlists** - the other playlists you own that it's in, on any release (the
   same match as Duplicate Finder). **Add** puts it at the end of one, after a
   confirm step. This list comes from the daily snapshot and the last time
   the app read each playlist, so a change made in Spotify can take up to a

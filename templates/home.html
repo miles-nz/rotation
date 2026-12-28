@@ -4,26 +4,48 @@
 {% block extra_style %}
   #page .page-head { border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
   .wordmark { display: flex; align-items: center; gap: 0.5rem; }
-  .np { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 1.5rem; align-items: center; margin: 1.5rem 0; }
-  .np-art { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--thumb-bg); color: var(--muted); display: flex; align-items: center; justify-content: center; }
+  /* The cover is as tall as the most text allowed beside it, with the player
+     (see fitText in now_playing.js), so the player stays put between songs. */
+  .np { display: grid; grid-template-columns: minmax(0, 18.5rem) minmax(0, 1fr); gap: 1.5rem; margin: 1.5rem 0; }
+  .np-info { display: flex; flex-direction: column; min-width: 0; }
+  .np-text { margin: auto 0; }
+  .np-name, .np-artists, .np-album { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+  .np-text .cut { cursor: pointer; }
+  .np-text .whole { -webkit-line-clamp: none !important; }
+  .np-art { position: relative; align-self: start; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--thumb-bg); color: var(--muted); display: flex; align-items: center; justify-content: center; }
   .np-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .np-art svg { width: 25%; }
   .np svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .np-status, .np-album, .np-year { color: var(--muted); font-size: 0.9rem; margin: 0; }
-  .np-album, .np-year { font-size: 1.1rem; line-height: 1.35; }
+  .np-status, .np-album, .np-year { color: var(--muted); font-size: 0.95rem; line-height: 1.35; margin: 0; }
+  .np-status { font-size: 0.85rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .np-album { margin-top: 0.4rem; }
+  .np-year { width: fit-content; cursor: default; }
+  @media (hover: hover) {
+    .np-year[data-date]:hover span { display: none; }
+    .np-year[data-date]:hover::after { content: attr(data-date); }
+  }
   .np-name { font-size: 1.9rem; line-height: 1.2; margin: 0.35rem 0 0.2rem; }
   .np-artists { font-size: 1.25rem; line-height: 1.3; margin: 0 0 0.2rem; }
   .np-bar { height: 4px; border-radius: 2px; background: var(--secondary-bg); margin-top: 1.1rem; overflow: hidden; }
   .np-bar div { height: 100%; width: 0; background: var(--accent); }
   .np-times { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.8rem; margin: 0.3rem 0 0.6rem; font-variant-numeric: tabular-nums; }
-  .np-controls { display: grid; grid-template-columns: 1fr 1.3fr 1fr; align-items: center; gap: 0.6rem; width: 14rem; max-width: 100%; }
+  .np-controls { display: grid; grid-template-columns: 1fr 1.3fr 1fr; align-items: center; gap: 0.6rem; width: 14rem; max-width: 100%; margin: 0 auto; }
   .np button { font: inherit; font-size: 0.9rem; min-height: 44px; border: 1px solid var(--border-light); border-radius: 8px; background: var(--glass, none); color: inherit; cursor: pointer; padding: 0 0.8rem; }
   .np-controls button { aspect-ratio: 1; border-radius: 50%; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
   .np-controls svg { width: 44%; }
 
   .np-facts { display: flex; flex-direction: column; }
   .np-fact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.7rem 0; border-top: 1px solid var(--border); }
-  .np-label { color: var(--muted); font-size: 0.9rem; }
+  .np-label, .np-stats dt { color: var(--muted); font-size: 0.9rem; }
+  .np-period { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 0 0; border-top: 1px solid var(--border); }
+  .np-period select { min-height: 40px; padding: 0 0.6rem; border: 1px solid var(--border-light); border-radius: 8px; background: var(--glass, none); color: inherit; cursor: pointer; }
+  .np-period select:hover { border-color: var(--accent); }
+  .np-period select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .np-period option { background: var(--bg); color: var(--text); }
+  .np-period:not([hidden]) + .np-stats { border-top: 0; padding-top: 0.6rem; }
+  .np-stats { display: grid; grid-template-rows: auto auto; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.9rem 1.25rem; margin: 0; padding: 0.9rem 0; border-top: 1px solid var(--border); }
+  .np-stats dd { margin: 0.15rem 0 0; font-size: 1.1rem; font-weight: 600; line-height: 1.3; }
+  .np-stats a { color: inherit; }
   .np-facts button:where(:not(.button)), .np-pending button {
     font: inherit; font-size: 0.9rem; min-height: 40px; padding: 0 0.8rem; border: 1px solid var(--border-light); border-radius: 8px;
     background: var(--glass, none); color: inherit; cursor: pointer;
@@ -101,11 +123,13 @@
   @media (max-width: 600px) {
     .np-glow::after { --wide: 60%; }
     .np { display: block; text-align: center; margin: 0.75rem 0 1rem; }
-    .np-art { width: 80%; margin: 0 auto 0.9rem; }
+    .np-art { width: 80%; margin: 0 auto; }
     .np-name { font-size: 1.7rem; }
-    .np-status { margin-top: 0.2rem; }
+    .np-text { margin-top: 0.9rem; }
+    .np-year { margin: 0 auto; }
     .np-bar { margin-top: 0.8rem; }
-    .np-controls { margin: 0 auto; }
+    .np-stats { grid-template: none; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; gap: 0.9rem 0.75rem; }
+    .np-stats dd { font-size: 1rem; }
     .np-ranking .np-ranks { flex-basis: 100%; }
     .np-ranks button { flex: 1; }
     .np-lists { display: block; }
@@ -128,6 +152,7 @@
     <div class="np-page" id="now-playing"
          data-state-url="{{ url_for('now_playing_state') }}"
          data-song-url="{{ url_for('now_playing_song') }}"
+         {% if lastfm_ready %}data-tags-url="{{ url_for('now_playing_tags') }}"{% endif %}
          data-control-url="{{ url_for('now_playing_control') }}"
          data-rank-url="{{ url_for('now_playing_rank') }}"
          data-add-url="{{ url_for('now_playing_add') }}"
@@ -144,12 +169,14 @@
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
           <img data-np="art" alt="" hidden>
         </div>
-        <div>
-          <p class="np-status" data-np="status"></p>
-          <h2 class="np-name" data-np="name"></h2>
-          <p class="np-artists" data-np="artists"></p>
-          <p class="np-album" data-np="album"></p>
-          <p class="np-year" data-np="year"></p>
+        <div class="np-info">
+          <div class="np-text" data-np="text">
+            <p class="np-status" data-np="status"></p>
+            <h2 class="np-name" data-np="name"></h2>
+            <p class="np-artists" data-np="artists"></p>
+            <p class="np-album" data-np="album"></p>
+            <p class="np-year" data-np="year"><span></span></p>
+          </div>
           <div data-np="player">
             <div class="np-bar"><div data-np="bar"></div></div>
             <div class="np-times"><span data-np="elapsed"></span><span data-np="length"></span></div>
@@ -165,11 +192,30 @@
       <p class="np-message" data-np="message" aria-live="polite"></p>
 
       <section class="np-facts" data-np="facts" aria-label="About this song" hidden>
-        <div class="np-fact" data-np="plays-row"><span class="np-label">Plays</span><span data-np="plays"></span></div>
-        <div class="np-fact" data-np="listen-row"><span class="np-label">Listen Through</span><a href="{{ url_for('listen_through_page') }}" data-np="listen"></a></div>
+        <div class="np-period" data-np="period-row">
+          <label class="np-label" for="np-period">Period</label>
+          <select id="np-period" data-np="period">
+            {% for value, label in play_periods.items() %}<option value="{{ value }}"{% if value == "all" %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        {# In pairs: each is a row on a phone and a column on a wide screen. #}
+        <dl class="np-stats" data-np="stats">
+          <div data-plays><dt>Plays</dt><dd data-np="plays"></dd></div>
+          <div data-plays><dt>Play rank</dt><dd data-np="play-rank"></dd></div>
+          <div data-plays><dt>Artist plays</dt><dd data-np="artist-plays"></dd></div>
+          <div data-plays><dt>Artist rank</dt><dd data-np="artist-rank"></dd></div>
+          <div data-plays><dt>First scrobbled</dt><dd data-np="first-scrobbled"></dd></div>
+          <div data-np="listen-stat"><dt>Listen Through</dt><dd><a href="{{ url_for('listen_through_page') }}" data-np="listen"></a></dd></div>
+        </dl>
+        <div class="np-fact" data-np="tags-row">
+          <div class="np-lists">
+            <span class="np-label">Tags</span>
+            <span class="np-chips" data-np="tags"></span>
+          </div>
+        </div>
         <div class="np-fact" data-np="playlists-row">
           <div class="np-lists">
-            <span class="np-label">Also in</span>
+            <span class="np-label">Playlists</span>
             <span class="np-chips" data-np="playlists"></span>
           </div>
           <button class="button secondary np-add" type="button" data-np="add" aria-expanded="false" aria-label="Add to a playlist">Add</button>

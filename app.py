@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 
 from dotenv import load_dotenv
 from flask import Flask, flash, get_template_attribute, jsonify, redirect, render_template, request, session, url_for
+import requests
 from spotipy import Spotify, SpotifyException
 from spotipy.cache_handler import MemoryCacheHandler
 
@@ -52,6 +53,7 @@ import lastfm.lastfm_client as lastfm_client_module
 import lastfm.most_played as most_played_module
 import lastfm.old_songs as old_songs_module
 import lastfm.scrobble_fixes as scrobble_fixes_module
+import lastfm.song_tags as song_tags_module
 import listen_through.listing as listen_listing_module
 import listen_through.run as listen_run_module
 import listen_through.songs as listen_songs_module
@@ -810,6 +812,8 @@ def home():
         logged_in=logged_in,
         show_menu=logged_in,
         cover_background=_cover_background(),
+        lastfm_ready=_lastfm_configured(),
+        play_periods=song_details_module.PLAY_PERIODS,
     )
 
 
@@ -901,6 +905,23 @@ def now_playing_song():
         lambda: get_authenticated_client(long_running=True), tiers, _lastfm_configured()
     )
     return jsonify({**song_details_module.details(track, tiers), "updating": updating})
+
+
+@app.route("/api/now-playing/tags")
+def now_playing_tags():
+    """Apart from the rest of the song's details, since Last.fm can take a
+    couple of seconds."""
+    _, track, error = _shown_song()
+    if error:
+        return error
+    tags = []
+    if _lastfm_configured():
+        try:
+            tags = song_tags_module.for_song(track)
+        except (requests.RequestException, RuntimeError) as exc:
+            # Not the message, which can have the API key in it.
+            logger.warning("now playing: couldn't get tags for '%s' (%s)", track["name"], type(exc).__name__)
+    return jsonify({"tags": tags})
 
 
 @app.route("/now-playing/control", methods=["POST"])

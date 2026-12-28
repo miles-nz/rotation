@@ -31,6 +31,9 @@ _ENTITY_FILES = {
     # Last.fm artist name -> exact-name Spotify artist (see
     # find_more_like_this._search_spotify_artist).
     "find_more_spotify_artists": "find_more_spotify_artists.json",
+    # Songs' and artists' Last.fm tags, also {"fetched", "value"} (see
+    # song_tags.py).
+    "tags": "tags.json",
 }
 
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 from spotipy import Spotify
@@ -18,12 +19,12 @@ import playlists.snapshots as snapshots_module
 logger = logging.getLogger(__name__)
 
 # Everything the homepage says about the song that's playing: its ranking,
-# the other playlists it's in, its plays, and where it is in a
-# listen-through. All of it is read from what the app already has on disk,
-# so a new song costs no Spotify calls; refresh_in_background brings the
-# ranking playlists and scrobbles up to date now and then. The other
-# playlists are as fresh as the daily snapshot (or the last time a tool read
-# or changed them).
+# the other playlists it's in, its plays and its artist's, and where it is in a
+# listen-through. (Its tags come from lastfm/song_tags.py.) All of it is read
+# from what the app already has on disk, so a new song costs no Spotify calls;
+# refresh_in_background brings the ranking playlists and scrobbles up to date
+# now and then. The other playlists are as fresh as the daily snapshot (or the
+# last time a tool read or changed them).
 REFRESH_EVERY_SECONDS = 600
 
 # A playlist the daily snapshot has stopped seeing was deleted or unfollowed.
@@ -38,6 +39,20 @@ _add_lock = threading.Lock()
 # until its saved copy changes: {playlist id: (stamp, songs)}.
 _songs: dict[str, tuple[int, list[tuple]]] = {}
 _progress_cache: tuple | None = None
+
+# What plays and ranks can be counted over: the last so many days, or all time.
+PLAY_PERIODS = {
+    "30": "Last 30 days",
+    "90": "Last 90 days",
+    "180": "Last 180 days",
+    "365": "Last 365 days",
+    "all": "All time",
+}
+
+# (stamp, _count_plays' answer). Adding up every scrobble takes most of a
+# second, so it's kept until the next sync, or until the periods have moved on.
+_PERIODS_MOVE_EVERY_SECONDS = 3600
+_play_counts: tuple[tuple, dict[str, tuple[Counter, Counter]]] | None = None
 
 
 class ChangedSinceShown(Exception):
@@ -129,18 +144,57 @@ def _in_playlists(track: dict, title: str, leave_out: set[str]) -> list[dict] | 
     return found
 
 
+def _count_plays() -> dict[str, tuple[Counter, Counter]]:
+    """Plays of every song and of every artist in each of PLAY_PERIODS, as
+    {period: (songs, artists)}, keyed as listen_through.run names them."""
+    global _play_counts
+    stamp = (scrobble_history.synced_through(), int(time.time() // _PERIODS_MOVE_EVERY_SECONDS))
+    held = _play_counts
+    if held is None or held[0] != stamp:
+        recent = [period for period in PLAY_PERIODS if period != "all"]
+        now = int(time.time())
+        counts = {period: (Counter(), Counter()) for period in ("all", *recent)}
+        for artist, name, *plays in scrobble_history.track_plays_since([now - int(p) * 86400 for p in recent]):
+            key = listen_run_module._key(artist, name)
+            for (songs, artists), count in zip(counts.values(), plays):
+                if count:
+                    songs[key] += count
+                    artists[key[0]] += count
+        held = _play_counts = (stamp, counts)
+    return held[1]
+
+
+def _rank(count: int, counts: Counter) -> int | None:
+    """Where count comes among counts, 1 being the most. Equal counts share a
+    rank. None for something never played."""
+    return 1 + sum(other > count for other in counts.values()) if count else None
+
+
 def _plays(track: dict) -> dict | None:
-    """{"count", "first", "last"} (unix seconds), counting every release of the
-    song, or None if the listening history hasn't been downloaded."""
+    """{"first" (unix seconds, None if never played), "periods": {each of
+    PLAY_PERIODS: {"count", "rank", "artist_count", "artist_rank"}}}, counting
+    every release of the song, or None if the listening history hasn't been
+    downloaded. The artist is the first one."""
     if not scrobble_history.history_complete():
         return None
-    keys = listen_run_module._keys(track)
-    artists = {artist for artist, _ in keys}
-    title = keys[0][1]
-    return scrobble_history.song_plays(
-        lambda artist: listen_run_module._loose(artist) in artists,
+    keys = set(listen_run_module._keys(track))
+    artist = listen_run_module._keys(track)[0][0]
+    artists = {name for name, _ in keys}
+    title = next(iter(keys))[1]
+    first = scrobble_history.song_plays(
+        lambda name: listen_run_module._loose(name) in artists,
         lambda name: listen_run_module._key("", name)[1] == title,
-    )
+    )["first"]
+    periods = {}
+    for period, (song_counts, artist_counts) in _count_plays().items():
+        count = sum(song_counts[key] for key in keys)
+        periods[period] = {
+            "count": count,
+            "rank": _rank(count, song_counts),
+            "artist_count": artist_counts[artist],
+            "artist_rank": _rank(artist_counts[artist], artist_counts),
+        }
+    return {"first": first, "periods": periods}
 
 
 def _listen_through(track: dict, run: dict | None) -> dict | None:
@@ -216,6 +270,7 @@ def refresh_in_background(get_client, tiers: list[dict], with_scrobbles: bool) -
         try:
             if with_scrobbles and scrobble_history.history_complete():
                 scrobble_history.sync()
+                _count_plays()  # so the next answer doesn't wait for it
         except Exception:
             logger.warning("now playing: couldn't sync scrobbles", exc_info=True)
         finally:
