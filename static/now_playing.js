@@ -39,7 +39,7 @@
         try {
             resp = await fetch(url, options);
         } catch {
-            throw new Error("Couldn't reach Rotation. Check your connection.");
+            throw new Error("Couldn't reach rotation. Check your connection.");
         }
         if (resp.status === 401) {
             location.reload(); // the homepage shows the login button
@@ -204,6 +204,7 @@
     }
 
     // The cover's colours behind the page and on selected buttons, or a plain page without a cover.
+    // They're set on the body because the menu and notifications, outside this page, use them too.
     // Turned off in Settings, the page has no .np-glow to colour.
     async function showColours(imageUrl) {
         if (!root.querySelector(".np-glow") || imageUrl === colouredBy) return;
@@ -221,8 +222,8 @@
         }
         shown.classList.remove("on");
         for (const mode of ["light", "dark"]) {
-            if (colours) root.style.setProperty(`--pick-${mode}`, colours.button[mode]);
-            else root.style.removeProperty(`--pick-${mode}`);
+            if (colours) document.body.style.setProperty(`--pick-${mode}`, colours.button[mode]);
+            else document.body.style.removeProperty(`--pick-${mode}`);
         }
         document.body.classList.toggle("tinted", !!colours);
     }
@@ -230,7 +231,7 @@
     function showPlayer() {
         const track = state.track;
         if (!track) {
-            document.title = "Rotation";
+            document.title = "rotation";
             return;
         }
         const live = state.status !== "last";
@@ -245,7 +246,7 @@
         const toggle = root.querySelector('[data-action="toggle"]');
         toggle.setAttribute("aria-label", playing ? "Pause" : "Play");
         el("toggle-icon").setAttribute("d", playing ? PAUSE_ICON : PLAY_ICON);
-        document.title = playing ? `${track.name} - Rotation` : "Rotation";
+        document.title = playing ? `${track.name} - rotation` : "rotation";
         tick();
     }
 

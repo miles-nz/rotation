@@ -1,5 +1,5 @@
 // Picks the main colours out of a cover, for the background of the homepage
-// and the selected buttons on it.
+// (and the menu and notifications over it) and the selected buttons on it.
 //
 // artColours(url) resolves to {light: [css, css, css], dark: [...], glow: null
 // or [css, css], button: {light: css, dark: css}}, or null for a cover with no

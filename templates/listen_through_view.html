@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_listen_views.html" import nav, pager, styles %}
 {% set titles = {"songs": "Songs", "order": "Out of order", "outside": "Outside the list", "artists": "Artists", "recent": "Recent plays", "days": "Per day", "albums": "Albums"} %}
-{% block title %}{{ titles[view] }} - Listen Through - Rotation{% endblock %}
+{% block title %}{{ titles[view] }} - Listen Through - rotation{% endblock %}
 {% block nav %}<p class="nav"><a href="{{ url_for('listen_through_page') }}">← Listen Through</a></p>{% endblock %}
 {% block extra_style %}{{ styles() }}{% endblock %}
 {% block content %}

@@ -42,7 +42,7 @@ def parse(raw: bytes) -> dict:
     if not isinstance(data, dict) or data.get("kind") != KIND:
         raise ValueError("that isn't a Listen Through export.")
     if data.get("version") != VERSION:
-        raise ValueError("that export is from a different version of Rotation.")
+        raise ValueError("that export is from a different version of rotation.")
     settings = data.get("settings")
     if not (
         isinstance(settings, dict)

@@ -1,6 +1,6 @@
 {
-  "name": "Rotation",
-  "short_name": "Rotation",
+  "name": "rotation",
+  "short_name": "rotation",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

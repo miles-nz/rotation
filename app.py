@@ -882,7 +882,7 @@ def _shown_song():
     if track is None:
         # Only after a restart: the page asks what's playing again, which
         # makes the song known.
-        return None, None, (jsonify({"error": "Rotation has restarted since this song was shown. Try again."}), 404)
+        return None, None, (jsonify({"error": "rotation has restarted since this song was shown. Try again."}), 404)
     return sp, track, None
 
 

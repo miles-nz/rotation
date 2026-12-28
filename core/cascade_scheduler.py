@@ -363,7 +363,7 @@ def _notify_pending_review(summaries: list[dict]) -> None:
     if not url:
         return
     lines = [f"- {s['label']}: {s['detail']}" for s in summaries if s["count"] > 0]
-    text = "Rotation: daily cascade scan found items to review.\n" + "\n".join(lines)
+    text = "rotation: daily cascade scan found items to review.\n" + "\n".join(lines)
     base_url = _base_url()
     if base_url:
         text += f"\n\n{base_url}/"
@@ -375,7 +375,7 @@ def _notify_reauth_needed() -> None:
     if not url:
         return
     text = (
-        "Rotation: daily cascade scan couldn't run - your Spotify login "
+        "rotation: daily cascade scan couldn't run - your Spotify login "
         "has expired. Open the app and log in again."
     )
     base_url = _base_url()

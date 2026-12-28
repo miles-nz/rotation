@@ -38,7 +38,7 @@ RUN_PATH = DATA_DIR / "listen_through_run.json"
 
 UP_NEXT_SIZE = 500
 PLAYLIST_NAME = "Listen Through: up next"
-PLAYLIST_DESCRIPTION = "The next songs in your listen-through, kept up to date by Rotation."
+PLAYLIST_DESCRIPTION = "The next songs in your listen-through, kept up to date by rotation."
 
 # A song you haven't heard counts as skipped once SKIP_HEARD of the
 # SKIP_WINDOW songs after it have been heard.

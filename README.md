@@ -1,4 +1,4 @@
-# Rotation
+# rotation
 
 A small local web app for managing a Spotify library. The homepage shows the
 song playing now and what the app knows about it; everything else is in the
@@ -46,9 +46,11 @@ The background takes its colours from the cover, faintly for a muted one and
 not at all for a black and white one. The browser works them out from the image
 itself, and keeps them pale (or dark, in dark mode) enough to read the text on.
 Yellow doesn't survive being darkened, so in dark mode it's a bright glow in the
-top corner instead, away from the text. Selected buttons take the
-cover's main colour too, deep in light mode and pale in dark mode, or black or
-white when it has none.
+top corner instead, away from the text. Everything that's green elsewhere,
+like selected buttons and outlines, takes the cover's main colour too, deep in
+light mode and pale in dark mode, or black or white when it has none. The menu
+and notifications take the same colours when opened over the homepage; the
+tools' own pages stay plain and green.
 Turn this off on the **Settings** page for a plain background and green buttons.
 
 The **Menu** opens over the page you're on, from any page, so closing it
