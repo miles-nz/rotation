@@ -42,6 +42,7 @@ import playlists.ranking_check as ranking_check_module
 import playlists.ranking_dismissals as ranking_dismissals_module
 import playlists.removal_history as removal_history_module
 import playlists.snapshots as snapshots_module
+import playlists.song_details as song_details_module
 import lastfm.album_switches as album_switches_module
 import lastfm.find_more_hidden as find_more_hidden_module
 import lastfm.find_more_like_this as find_more_module
@@ -58,6 +59,7 @@ import listen_through.swaps as listen_swaps_module
 import listen_through.transfer as listen_transfer_module
 import listen_through.transitions as listen_transitions_module
 import listen_through.views as listen_views_module
+import spotify.now_playing as now_playing_module
 import spotify.rate_limit as spotify_rate_limit
 import visuals.artist_river as artist_river_module
 import visuals.listening_shape as listening_shape_module
@@ -343,7 +345,7 @@ def _require_owner_session():
         return jsonify({"error": "not_authenticated"}), 401
     if request.endpoint != "home":
         return redirect(url_for("home"))
-    return render_template("home.html", needs_credentials=False, logged_in=False)
+    return render_template("home.html", needs_credentials=False, logged_in=False, show_menu=False)
 
 
 def _lastfm_configured() -> bool:
@@ -782,39 +784,160 @@ def health():
     return "ok", 200
 
 
+@app.context_processor
+def _navigation():
+    """Whether base.html shows the Menu button and the phone tab bar: only to
+    the owner's browser, since every link in them needs it."""
+    return {"show_menu": bool(SPOTIFY_OWNER_ID) and session.get("user_id") == SPOTIFY_OWNER_ID}
+
+
 @app.route("/")
 def home():
     if not _credentials_configured():
-        return render_template("home.html", needs_credentials=True)
+        return render_template("home.html", needs_credentials=True, show_menu=False)
 
-    sp = get_authenticated_client()
-    pending_review = None
-    cascade_step_labels = []
-    prepend_default = None
-    album_swap_default = None
-    if sp is not None:
-        pending_review = cascade_scheduler.load_pending_review()
-        # The same steps /cascade/start-default would run, so the card only
-        # offers Start when there's something runnable.
-        runnable = cascade_scheduler.canonicalize_default_cascade(_default_cascade_steps(sp) or [])
-        cascade_step_labels = [_CASCADE_STEP_LABELS.get(s["type"], s["type"]) for s in runnable]
-        prepend_default = _default_preferences("playlist_prepend", sp)
-        album_swap_default = _default_preferences("album_swap", sp)
-    listen_run = listen_run_module.load()
+    logged_in = get_authenticated_client() is not None
+    pending_review = cascade_scheduler.load_pending_review() if logged_in else None
     return render_template(
         "home.html",
         needs_credentials=False,
-        logged_in=sp is not None,
-        listen_run={"total": len(listen_run["songs"]), "started_ago": _ago(listen_run["started_at"])} if listen_run else None,
+        logged_in=logged_in,
+        show_menu=logged_in,
         pending_review=pending_review,
-        cascade_step_labels=cascade_step_labels,
-        prepend_default=prepend_default,
-        album_swap_default=album_swap_default,
+        pending_count=sum(s["count"] or 0 for s in pending_review["summaries"]) if pending_review else 0,
         scrobble_fixes_pending=scrobble_fixes_module.pending_count() if _lastfm_configured() else 0,
+        cover_background=_cover_background(),
+    )
+
+
+@app.route("/menu")
+def menu():
+    """Every tool. Opened over the current page by static/menu.js, which asks
+    for just the contents (?panel=1); a page of its own without JavaScript."""
+    if not _credentials_configured():
+        return redirect(url_for("home"))
+    sp = get_authenticated_client()
+    if sp is None:
+        return redirect(url_for("home"))
+    # The same steps /cascade/start-default would run, so the menu only
+    # offers Start when there's something runnable.
+    runnable = cascade_scheduler.canonicalize_default_cascade(_default_cascade_steps(sp) or [])
+    listen_run = listen_run_module.load()
+    return render_template(
+        "_menu.html" if request.args.get("panel") == "1" else "menu.html",
+        listen_run={"total": len(listen_run["songs"]), "started_ago": _ago(listen_run["started_at"])} if listen_run else None,
+        cascade_step_labels=[_CASCADE_STEP_LABELS.get(step["type"], step["type"]) for step in runnable],
+        prepend_default=_default_preferences("playlist_prepend", sp),
+        album_swap_default=_default_preferences("album_swap", sp),
         album_swap_can_detect=_lastfm_configured(),
         album_swap_window=album_switches_module.DEFAULT_WINDOW,
         album_swap_window_label=album_switches_module.WINDOW_LABELS[album_switches_module.DEFAULT_WINDOW],
     )
+
+
+# --- Now playing (the homepage) ------------------------------------------
+#
+# The page polls /api/now-playing while it's on screen, and asks for a song's
+# details when the song changes. A change to a playlist is only ever sent
+# after a confirm step on the page.
+
+
+def _ranking_tiers() -> list[dict]:
+    """Your ranking playlists, best first, as saved for Ranking Check."""
+    return [t for t in _stored_default("ranking_check") or [] if t.get("id")]
+
+
+def _shown_song():
+    """(client, track, None) for the song a now playing request is about, or
+    (None, None, error response)."""
+    sp = get_authenticated_client()
+    if sp is None:
+        return None, None, (jsonify({"error": "not_authenticated"}), 401)
+    track = now_playing_module.shown_track(request.values.get("uri", ""))
+    if track is None:
+        # Only after a restart: the page asks what's playing again, which
+        # makes the song known.
+        return None, None, (jsonify({"error": "Rotation has restarted since this song was shown. Try again."}), 404)
+    return sp, track, None
+
+
+@app.route("/api/now-playing")
+def now_playing_state():
+    sp = get_authenticated_client()
+    if sp is None:
+        return jsonify({"error": "not_authenticated"}), 401
+    return jsonify(now_playing_module.get_state(sp))
+
+
+@app.route("/api/now-playing/song")
+def now_playing_song():
+    _, track, error = _shown_song()
+    if error:
+        return error
+    tiers = _ranking_tiers()
+    # Started before reading, so "updating" covers anything it changes after.
+    updating = song_details_module.refresh_in_background(
+        lambda: get_authenticated_client(long_running=True), tiers, _lastfm_configured()
+    )
+    return jsonify({**song_details_module.details(track, tiers), "updating": updating})
+
+
+@app.route("/now-playing/control", methods=["POST"])
+def now_playing_control():
+    control = now_playing_module.CONTROLS.get(request.form.get("action", ""))
+    if control is None:
+        return jsonify({"error": "Unknown playback action."}), 400
+    sp = get_authenticated_client()
+    if sp is None:
+        return jsonify({"error": "not_authenticated"}), 401
+    try:
+        control(sp)
+    except SpotifyException as exc:
+        return jsonify({"error": now_playing_module.playback_error(exc)}), 400
+    return jsonify({"ok": True})
+
+
+@app.route("/now-playing/rank", methods=["POST"])
+def now_playing_rank():
+    sp, track, error = _shown_song()
+    if error:
+        return error
+    tiers = _ranking_tiers()
+    tier_id = request.form.get("tier_id")
+    if tier_id not in {t["id"] for t in tiers}:
+        return jsonify({"error": "Your ranking playlists have changed. Reload the page."}), 409
+    try:
+        name = song_details_module.move_to_ranking(sp, track, tiers, tier_id, request.form.getlist("shown_id"))
+    except song_details_module.ChangedSinceShown:
+        return jsonify({"error": f"{track['name']}'s ranking has changed since this was shown, so nothing was moved."}), 409
+    except ValueError:
+        return jsonify({"error": "Spotify doesn't let apps move local files."}), 400
+    except SpotifyException:
+        logger.exception("now playing: ranking '%s' failed", track["name"])
+        return jsonify({"error": "Spotify didn't accept all of that. Check which ranking playlists the song is in."}), 502
+    return jsonify({"message": f"{track['name']} is now in {name}."})
+
+
+@app.route("/now-playing/add", methods=["POST"])
+def now_playing_add():
+    sp, track, error = _shown_song()
+    if error:
+        return error
+    playlist_id = request.form.get("playlist_id", "")
+    if not re.fullmatch(r"[A-Za-z0-9]+", playlist_id):
+        return jsonify({"error": "Pick a playlist."}), 400
+    if playlist_id in {t["id"] for t in _ranking_tiers()}:
+        return jsonify({"error": "That's a ranking playlist. Use the ranking buttons instead."}), 400
+    if track["is_local"]:
+        return jsonify({"error": "Spotify doesn't let apps add local files."}), 400
+    try:
+        added, name = song_details_module.add_to_playlist(sp, track, playlist_id)
+    except SpotifyException as exc:
+        logger.exception("now playing: adding '%s' failed", track["name"])
+        if exc.http_status in (403, 404):
+            return jsonify({"error": "Spotify won't let you add to that playlist."}), 400
+        return jsonify({"error": "Spotify didn't accept that. Try again."}), 502
+    return jsonify({"message": f"{track['name']} was added to {name}." if added else f"{track['name']} is already in {name}."})
 
 
 @app.route("/api/playlists")
@@ -984,6 +1107,11 @@ def _parse_hour(raw) -> int:
     return hour
 
 
+def _cover_background() -> bool:
+    """Whether the homepage's background takes its colours from the cover."""
+    return settings_store.get("cover_background", lambda: True)
+
+
 def _parse_settings_form(form) -> dict:
     days = cascade_scheduler.schedule_settings()["days"]
     if form.get("cascade_schedule_mode") == "days":
@@ -997,6 +1125,7 @@ def _parse_settings_form(form) -> dict:
         "cascade_auto_hour": _parse_hour(form.get("cascade_auto_hour")),
         "cascade_auto_schedule": schedule,
         "snapshot_hour": _parse_hour(form.get("snapshot_hour")),
+        "cover_background": form.get("cover_background") == "on",
     }
 
 
@@ -1016,6 +1145,7 @@ def settings_page():
         "settings.html",
         cascade=cascade_scheduler.schedule_settings(),
         snapshot_hour=snapshot_scheduler.configured_hour(),
+        cover_background=_cover_background(),
         has_cascade_default=bool(_stored_default("cascade")),
         error=error,
         saved=request.args.get("saved") == "1" and error is None,
@@ -3166,15 +3296,7 @@ def listen_through_play():
             position_ms=max(0, (pair["a"].get("duration_ms") or 0) - lead_in_ms),
         )
     except SpotifyException as exc:
-        reason = (getattr(exc, "reason", None) or "").upper()
-        if exc.http_status == 404 or reason == "NO_ACTIVE_DEVICE":
-            message = "No active Spotify device. Start playing something in Spotify on a phone or computer, then try again."
-        elif reason == "PREMIUM_REQUIRED":
-            message = "Playing a song from here needs Spotify Premium."
-        elif exc.http_status in (401, 403):
-            message = "Spotify wouldn't allow it - log out and log in again to give the app playback control."
-        else:
-            message = f"Spotify couldn't play it ({exc.http_status})."
+        message = now_playing_module.playback_error(exc)
         return jsonify({"ok": False, "message": message}), 400
     return jsonify({"ok": True, "message": f"Playing the end of {pair['a']['name']} into {pair['b']['name']}."})
 

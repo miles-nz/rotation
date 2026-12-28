@@ -60,6 +60,14 @@
     <p>Snapshots always run, whether or not the Cascade scan is on.</p>
     <p>Run at {{ hour_select("snapshot_hour", snapshot_hour) }}</p>
 
+    <h2>Now playing</h2>
+    <p>
+        <label>
+            <input type="checkbox" name="cover_background" {% if cover_background %}checked{% endif %}>
+            Colour the background to match the album art
+        </label>
+    </p>
+
     <p><button class="button" type="submit">Save</button></p>
 </form>
 

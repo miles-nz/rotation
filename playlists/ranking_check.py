@@ -757,11 +757,13 @@ def view(results: list[dict], played_more_only: bool) -> dict:
     return {"results": shown[:MAX_RESULTS], "total": len(shown)}
 
 
-def move_song(sp: Spotify, result: dict, tiers: list[dict], tier_index: int) -> str | None:
+def move_song(
+    sp: Spotify, result: dict, tiers: list[dict], tier_index: int, source: str = "Ranking Check"
+) -> str | None:
     """Puts a flagged song in tiers[tier_index] and takes it out of every
     other ranking playlist it's in. Adds first, so a failed add never
     leaves the song in no ranking playlist at all; the removal is logged to
-    Removal History. Returns that history entry's id (None if nothing was
+    Removal History under source. Returns that history entry's id (None if nothing was
     removed).
 
     One move at a time: the results page sends them without waiting, and
@@ -798,4 +800,4 @@ def move_song(sp: Spotify, result: dict, tiers: list[dict], tier_index: int) -> 
         ]
         if not removals:
             return None
-        return duplicates.remove_from_playlists(sp, removals, source="Ranking Check")
+        return duplicates.remove_from_playlists(sp, removals, source=source)

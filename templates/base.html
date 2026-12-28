@@ -2,7 +2,7 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}Rotation{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon-static.svg') }}">
   <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32x32.png') }}">
@@ -19,8 +19,27 @@
     {% block extra_style %}{% endblock %}
   </style>
 </head>
-<body>
-  {% block nav %}<p class="nav"><a href="{{ url_for('home') }}">← Home</a></p>{% endblock %}
-  {% block content %}{% endblock %}
+<body{% if show_menu %} class="has-tabs"{% endif %}>
+  <div id="page">
+    <header class="page-head">
+      {% block nav %}<p class="nav nav-home"><a href="{{ url_for('home') }}">← Home</a></p>{% endblock %}
+      {% if show_menu and request.endpoint != 'menu' %}<a class="menu-button" href="{{ url_for('menu') }}" data-menu>Menu</a>{% endif %}
+    </header>
+    {% block content %}{% endblock %}
+  </div>
+  {% if show_menu %}
+    <div id="menu-panel" role="dialog" aria-modal="true" aria-label="Menu" tabindex="-1" hidden></div>
+    <nav class="tab-bar" aria-label="Main">
+      <a href="{{ url_for('home') }}" data-tab="home"{% if request.endpoint == 'home' %} aria-current="page"{% endif %}>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
+        Now playing
+      </a>
+      <a href="{{ url_for('menu') }}" data-menu data-tab="menu"{% if request.endpoint == 'menu' %} aria-current="page"{% endif %}>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16" /><path d="M4 12h16" /><path d="M4 18h16" /></svg>
+        Menu
+      </a>
+    </nav>
+    <script src="{{ url_for('static', filename='menu.js') }}" defer></script>
+  {% endif %}
 </body>
 </html>

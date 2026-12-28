@@ -1,7 +1,53 @@
 # Rotation
 
-A small local web app with a homepage listing Spotify library-management
-functions. Currently available:
+A small local web app for managing a Spotify library. The homepage shows the
+song playing now and what the app knows about it; everything else is in the
+**Menu**.
+
+## Homepage
+
+The homepage shows what's playing on any of your Spotify devices, with
+previous, pause and next buttons (these need Spotify Premium), or the last
+song you played when nothing is. It checks for a new song every 10 seconds
+while the page is on screen, every 30 when nothing is playing, and not at all
+in the background, since Spotify limits how much an app can ask. Under the
+song:
+
+- **Plays** - how often you've scrobbled it, on any release, and when you
+  first did. Requires Last.fm, and the listening history to have been
+  downloaded by another tool (see Listening history below).
+- **Listen Through** - whether it's been heard, skipped or is still to come,
+  during a listen-through.
+- **Also in** - the other playlists you own that it's in, on any release (the
+  same match as Duplicate Finder). **Add** puts it at the end of one, after a
+  confirm step. This list comes from the daily snapshot and the last time
+  the app read each playlist, so a change made in Spotify can take up to a
+  day to show. The ranking playlists are refreshed at most every 10 minutes
+  while you use the page.
+- **Ranking** - which of your ranking playlists it's in (the ones saved on
+  the Ranking Check page). Pick another and confirm to move it: it's added to
+  the bottom of that playlist, taken out of the others and logged in Removal
+  History. Nothing changes until you confirm. The confirm step stays for the
+  song you picked it for, even once the next one starts. If the song's
+  ranking has changed in the meantime, nothing is moved.
+
+The background takes its colours from the cover, faintly for a muted one and
+not at all for a black and white one. The browser works them out from the image
+itself, and keeps them pale (or dark, in dark mode) enough to read the text on.
+Yellow doesn't survive being darkened, so in dark mode it's a bright glow in the
+top corner instead, away from the text.
+Turn this off on the **Settings** page for a plain one.
+
+A Cascade scan waiting for review and songs waiting on Scrobble Fixes are
+listed at the bottom when there are any.
+
+The **Menu** opens over the page you're on, from any page, so closing it
+leaves what you'd ticked or typed as it was. Cascade, Playlist Prepend and
+Album Swap have a button that runs your saved default straight away, and
+**Options** to choose something else first. On a phone, a bar at the bottom of the
+screen switches between Now playing and Menu.
+
+## Tools
 
 - **Liked Songs Sync** - keeps your Liked Songs in sync with the union of
   two playlists: reads both playlists, reads your current Liked Songs, adds
@@ -222,8 +268,8 @@ functions. Currently available:
   (see Setup), and the first run downloads your listening history (see
   Listening history below).
 - **Removal History** - every track Duplicate Finder or Playlist Cleanup
-  removes (standalone or in a Cascade), or Ranking Check moves out of a
-  ranking playlist, is logged, keeping the last 20
+  removes (standalone or in a Cascade), or Ranking Check or the homepage
+  moves out of a ranking playlist, is logged, keeping the last 20
   removals, so you can put tracks back later - all of them or just the
   ones you pick. Restored tracks go back in their original positions if
   the playlist hasn't changed since, otherwise at the end.
@@ -399,7 +445,7 @@ functions. Currently available:
     python app.py
     ```
     Open http://127.0.0.1:8888/, log in with Spotify if prompted, then pick
-    a function from the homepage. Each one follows the same pattern:
+    a tool from the **Menu**. Each one follows the same pattern:
     configure it (pick playlist(s) and, where relevant, a condition), then
     run it. **Use these** applies your picks for this visit only; **Save as
     default** also remembers them, so next time the page opens straight on

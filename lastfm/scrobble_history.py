@@ -392,6 +392,34 @@ def history_complete() -> bool:
         return bool(_get_state(conn, "backfill_complete"))
 
 
+def synced_through() -> int | None:
+    """When the stored scrobbles were last brought up to date (unix seconds)."""
+    if not _PATH.exists():
+        return None
+    with closing(_connect()) as conn:
+        return _get_state(conn, "synced_through")
+
+
+def song_plays(is_artist, is_title) -> dict:
+    """All-time scrobbles of one song, as {"count", "first", "last"} (unix
+    timestamps, None if never scrobbled). is_artist and is_title say whether
+    a stored name is the song's, so callers match spellings however they
+    need."""
+    with closing(_connect()) as conn:
+        artists = [i for i, name in conn.execute("SELECT id, name FROM artists") if is_artist(name)]
+        tracks = [
+            i
+            for artist_id in artists
+            for i, name in conn.execute("SELECT id, name FROM tracks WHERE artist_id = ?", (artist_id,))
+            if is_title(name)
+        ]
+        marks = ",".join("?" * len(tracks))
+        count, first, last = conn.execute(
+            f"SELECT COUNT(*), MIN(timestamp), MAX(timestamp) FROM scrobbles WHERE track_id IN ({marks})", tracks
+        ).fetchone()
+    return {"count": count, "first": first, "last": last}
+
+
 def artist_plays() -> dict[str, int]:
     """All-time scrobbles per artist, keyed by the artist's name exactly as
     stored (callers group spellings however they need)."""

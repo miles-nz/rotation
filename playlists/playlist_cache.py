@@ -44,6 +44,26 @@ def _load_cached_tracks(playlist_id: str, snapshot_id: str) -> list[dict] | None
     return data.get("tracks")
 
 
+def saved_stamp(playlist_id: str) -> int | None:
+    """Changes whenever the playlist's saved copy does; None if it has none."""
+    try:
+        return _cache_path(playlist_id).stat().st_mtime_ns
+    except OSError:
+        return None
+
+
+def saved_tracks(playlist_id: str) -> list[dict] | None:
+    """The playlist's tracks as last read, without asking Spotify whether
+    they've changed since - for showing where a song is, not for deciding
+    what to add or remove. None if there's no copy. One saved by an older
+    version of the app counts, so only rely on "uri", "name" and "artists"
+    being there."""
+    try:
+        return json.loads(_cache_path(playlist_id).read_text()).get("tracks")
+    except (json.JSONDecodeError, OSError):
+        return None
+
+
 def _save_cached_tracks(playlist_id: str, snapshot_id: str, tracks: list[dict]) -> None:
     CACHE_DIR.mkdir(exist_ok=True)
     _cache_path(playlist_id).write_text(

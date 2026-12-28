@@ -130,3 +130,50 @@ legend { font-weight: bold; padding: 0 0.4rem; }
   display: flex; align-items: center; justify-content: center; font-size: 0.8rem; flex-shrink: 0;
 }
 .cascade-empty { color: var(--muted); font-style: italic; margin: 1rem 0; }
+
+/* The menu, and the bar at the bottom of the screen on phones. --tab-bar is
+   the room the bar takes up: anything else fixed to the bottom adds it. */
+:root { --tab-bar: 0px; }
+.page-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+.page-head .nav, .page-head h1 { margin: 0; }
+.menu-button {
+  margin-left: auto; font: inherit; font-size: 0.9rem; padding: 0.45rem 0.9rem; border: 1px solid var(--border-light);
+  border-radius: 8px; background: var(--glass, none); color: inherit; text-decoration: none; cursor: pointer;
+}
+.menu-button:hover { border-color: var(--accent); }
+#menu-panel { position: fixed; inset: 0 0 var(--tab-bar); z-index: 50; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); outline: none; }
+#menu-panel[hidden] { display: none; }
+.menu-open { overflow: hidden; }
+.menu-body { max-width: 40rem; margin: 4rem auto; padding: 0 1rem; }
+.quick-tools section { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
+.quick-tools h2 { font-size: 1rem; margin: 0; }
+.quick-tools p { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.4; }
+.quick-tools a:not(.button) { color: inherit; }
+.quick-tools h2 a { text-decoration: none; }
+.quick-tools h2 a:hover { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.25em; }
+.quick-actions { display: flex; flex-shrink: 0; gap: 0.5rem; }
+.quick-tools form { margin: 0; }
+.quick-tools .button { margin-right: 0; width: 5.5rem; box-sizing: border-box; padding: 0.6rem 0.8rem; font-size: 0.9rem; text-align: center; }
+.menu-heading { margin: 1.5rem 0 0.25rem; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+.menu-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1rem; }
+.menu-links a { padding: 0.6rem 0; color: inherit; text-decoration: none; }
+.menu-links a:hover { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.25em; }
+.tab-bar { display: none; }
+
+@media (max-width: 600px) {
+  body { padding: 0 max(1rem, env(safe-area-inset-right)) 0 max(1rem, env(safe-area-inset-left)); }
+  .has-tabs { --tab-bar: calc(3.5rem + env(safe-area-inset-bottom)); margin-bottom: calc(1.5rem + var(--tab-bar)); }
+  .has-tabs .nav-home, .has-tabs .page-head > a.menu-button { display: none; }
+  .has-tabs .page-head:not(:has(h1, .nav:not(.nav-home))) { display: none; }
+  .menu-body { margin: 1.5rem auto; }
+  .quick-actions { flex-direction: column-reverse; }
+  .menu-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .menu-links a { padding: 0.75rem 0; }
+  .tab-bar {
+    display: grid; grid-template-columns: 1fr 1fr; position: fixed; inset: auto 0 0; z-index: 60; box-sizing: border-box;
+    height: var(--tab-bar); padding-bottom: env(safe-area-inset-bottom); background: var(--bg); border-top: 1px solid var(--border-light);
+  }
+  .tab-bar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; font-size: 0.8rem; color: var(--muted); text-decoration: none; }
+  .tab-bar a[aria-current] { color: var(--text); font-weight: 600; background: var(--hover-bg); }
+  .tab-bar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+}

@@ -1,94 +1,122 @@
 {% extends "base.html" %}
 {% block title %}Rotation{% endblock %}
-{% block nav %}{% endblock %}
+{% block nav %}<h1 class="wordmark"><img src="{{ url_for('static', filename='favicon-static.svg') }}" alt="" width="48" height="48">rotation</h1>{% endblock %}
 {% block extra_style %}
-  .section-heading { margin: 1.75rem 0 0.6rem; font-size: 0.8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-  .home-icon { display: inline-flex; flex-shrink: 0; color: var(--accent); }
-  .home-icon svg { width: 100%; height: 100%; }
+  #page .page-head { border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
+  .wordmark { display: flex; align-items: center; gap: 0.5rem; }
+  .np { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 1.5rem; align-items: center; margin: 1.5rem 0; }
+  .np-art { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--thumb-bg); color: var(--muted); display: flex; align-items: center; justify-content: center; }
+  .np-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .np-art svg { width: 25%; }
+  .np svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .np-status, .np-album, .np-year { color: var(--muted); font-size: 0.9rem; margin: 0; }
+  .np-album, .np-year { font-size: 1.1rem; line-height: 1.35; }
+  .np-name { font-size: 1.9rem; line-height: 1.2; margin: 0.35rem 0 0.2rem; }
+  .np-artists { font-size: 1.25rem; line-height: 1.3; margin: 0 0 0.2rem; }
+  .np-bar { height: 4px; border-radius: 2px; background: var(--secondary-bg); margin-top: 1.1rem; overflow: hidden; }
+  .np-bar div { height: 100%; width: 0; background: var(--accent); }
+  .np-times { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.8rem; margin: 0.3rem 0 0.6rem; font-variant-numeric: tabular-nums; }
+  .np-controls { display: grid; grid-template-columns: 1fr 1.3fr 1fr; align-items: center; gap: 0.6rem; width: 14rem; max-width: 100%; }
+  .np button { font: inherit; font-size: 0.9rem; min-height: 44px; border: 1px solid var(--border-light); border-radius: 8px; background: var(--glass, none); color: inherit; cursor: pointer; padding: 0 0.8rem; }
+  .np-controls button { aspect-ratio: 1; border-radius: 50%; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+  .np-controls svg { width: 44%; }
 
-  /* Primary: one card per everyday feature, with its saved default ready to run. */
-  .hero-card {
-    border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.1rem;
-    background: var(--panel-bg); margin: 0.75rem 0;
+  .np-facts { display: flex; flex-direction: column; }
+  .np-fact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.7rem 0; border-top: 1px solid var(--border); }
+  .np-label { color: var(--muted); font-size: 0.9rem; }
+  .np-facts button:where(:not(.button)), .np-pending button {
+    font: inherit; font-size: 0.9rem; min-height: 40px; padding: 0 0.8rem; border: 1px solid var(--border-light); border-radius: 8px;
+    background: var(--glass, none); color: inherit; cursor: pointer;
   }
-  .hero-head { display: flex; align-items: center; gap: 0.6rem; }
-  .hero-head .home-icon { width: 28px; height: 28px; }
-  .hero-head h2 { margin: 0; font-size: 1.2rem; }
-  .hero-summary { margin: 0.5rem 0 0.9rem; color: var(--muted); line-height: 1.4; }
-  .hero-summary strong { color: var(--text); font-weight: 600; }
-  .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
-  .hero-actions form { margin: 0; }
-  .hero-actions .button { margin-right: 0; }
-  .hero-link { color: var(--muted); font-size: 0.9rem; }
+  .np-page button:hover:not(:disabled) { border-color: var(--accent); }
+  .np-page button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .np-page button:disabled { opacity: 0.6; cursor: default; }
+  .np-ranks { display: flex; gap: 0.4rem; }
+  .np-ranks button { min-width: 44px; border-width: 2px; }
+  .np-page .np-ranks button.current, .np-pending button.confirm { background: var(--accent); border-color: var(--accent); color: #04342c; font-weight: 600; }
+  .np-page .np-ranks button.picked { border-style: dashed; border-color: var(--accent); font-weight: 600; }
+  .np-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.4rem; }
+  .np-lists { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+  .np-lists .np-label { flex-shrink: 0; }
+  /* The same size as the buttons in the menu. */
+  .np-fact .np-add { margin-right: 0; width: 5.5rem; box-sizing: border-box; padding: 0.6rem 0.8rem; font-size: 0.9rem; text-align: center; }
+  .np-chip { background: var(--glass, none); border: 1px solid var(--border-light); border-radius: 8px; padding: 0.25rem 0.6rem; font-size: 0.85rem; }
+  .np-picker { flex-basis: 100%; display: flex; gap: 0.5rem; }
+  .np-pending { background: var(--glass, none); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding: 0.8rem 1rem; margin-bottom: 0.7rem; border: 1px solid var(--accent); border-radius: 10px; scroll-margin-bottom: calc(var(--tab-bar) + 0.7rem); }
+  .np-pending p { margin: 0; flex: 1; min-width: 12rem; }
+  .np-pending div { display: flex; gap: 0.5rem; }
+  .np-message { margin: 0; }
+  .np-message:not(:empty) { margin: 0 0 0.8rem; }
+  .np-message.error { color: var(--error); }
+  .np-fact > a { color: inherit; }
+  .np-attention { margin-top: 1.5rem; }
+  .np-attention .np-fact .button { margin-right: 0; padding: 0.5rem 0.9rem; font-size: 0.9rem; }
+  [hidden] { display: none !important; }
 
-  /* Secondary: the interesting-to-look-at tools. */
-  .explore-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
-  .explore-tile {
-    display: flex; flex-direction: column; gap: 0.35rem; padding: 0.8rem 0.9rem;
-    border: 1px solid var(--border); border-radius: 10px; text-decoration: none; color: inherit;
-    transition: border-color 0.15s ease, background 0.15s ease;
+  /* The cover's colours, faded behind the page. Two layers, so one song's
+     colours can fade into the next's. now_playing.js sets the colours. */
+  .np-glow { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; --c1: var(--light-1); --c2: var(--light-2); --c3: var(--light-3); }
+  .np-glow.on { opacity: 1; }
+  .np-glow {
+    background:
+      radial-gradient(110% 75% at 0% 0%, var(--c1), transparent 75%),
+      radial-gradient(100% 70% at 100% 10%, var(--c2), transparent 75%),
+      radial-gradient(120% 70% at 50% 75%, var(--c3), transparent 80%);
+    -webkit-mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.3));
+    mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.3));
   }
-  .explore-tile:hover, .explore-tile:focus-visible { border-color: var(--accent); background: var(--hover-bg); }
-  .explore-tile .home-icon { width: 22px; height: 22px; }
-  .explore-name { font-weight: 600; line-height: 1.2; }
-  .explore-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.3; }
-
-  /* Everything else: compact, always one tap away. */
-  .chip-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .chip {
-    display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.75rem;
-    border: 1px solid var(--border); border-radius: 999px; font-size: 0.85rem;
-    text-decoration: none; color: inherit; transition: border-color 0.15s ease, background 0.15s ease;
+  /* On those colours: stronger text, and see-through lines and buttons. */
+  .tinted #page {
+    --muted: #4d4d4d; --error: #991b1b; --border: rgb(0 0 0 / 0.14); --border-light: rgb(0 0 0 / 0.24);
+    --secondary-bg: rgb(0 0 0 / 0.08); --glass: rgb(255 255 255 / 0.35);
   }
-  .chip:hover, .chip:focus-visible { border-color: var(--accent); background: var(--hover-bg); }
-  .chip .home-icon { width: 15px; height: 15px; color: var(--muted); }
+  .tinted .np-bar { background: var(--border); }
+  .tinted .np-bar div { background: var(--text); }
+  .tinted .np-art { box-shadow: 0 8px 30px rgb(0 0 0 / 0.18); }
+  html:not(.menu-open) .tinted .tab-bar { background: color-mix(in srgb, var(--bg) 70%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5); }
+  html:not(.menu-open) .tinted .tab-bar a[aria-current] { background: color-mix(in srgb, var(--text) 8%, transparent); }
+  @media (prefers-color-scheme: dark) {
+    /* The corners are brighter than text can be read on, so they scroll away
+       with the top of the page. The rest stays. */
+    .np-glow { position: absolute; height: 100vh; background: none; -webkit-mask-image: none; mask-image: none; }
+    .np-glow::before, .np-glow::after { content: ""; inset: 0; }
+    .np-glow::before {
+      position: fixed; background: radial-gradient(120% 70% at 50% 75%, var(--dark-3), transparent 80%);
+      -webkit-mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.3)); mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.3));
+    }
+    .np-glow::after {
+      position: absolute; --wide: 34%; --tall: 45%;
+      background:
+        radial-gradient(var(--wide) var(--tall) at 100% 0%, var(--glow-1), var(--glow-2) 45%, transparent),
+        radial-gradient(110% 75% at 0% 0%, var(--dark-1), transparent 75%),
+        radial-gradient(100% 70% at 100% 10%, var(--dark-2), transparent 75%);
+    }
+    .tinted #page {
+      --muted: #d8d8d8; --error: #fecaca; --secondary-text: #fff; --border: rgb(255 255 255 / 0.16); --border-light: rgb(255 255 255 / 0.26);
+      --secondary-bg: rgb(255 255 255 / 0.14); --glass: rgb(255 255 255 / 0.07);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) { .np-glow { transition: none; } }
 
-  .home-footer { margin-top: 2rem; }
+  /* Here the Menu button is close to the corner, so its colours are held back. */
+  @media (min-width: 601px) and (max-width: 950px) { .np-glow::after { --tall: 5rem; opacity: 0.65; } }
+  @media (max-width: 600px) {
+    .np-glow::after { --wide: 60%; }
+    .np { display: block; text-align: center; margin: 0.75rem 0 1rem; }
+    .np-art { width: 80%; margin: 0 auto 0.9rem; }
+    .np-name { font-size: 1.7rem; }
+    .np-status { margin-top: 0.2rem; }
+    .np-bar { margin-top: 0.8rem; }
+    .np-controls { margin: 0 auto; }
+    .np-ranking .np-ranks { flex-basis: 100%; }
+    .np-ranks button { flex: 1; }
+    .np-lists { display: block; }
+    .np-chips { justify-content: flex-start; margin-top: 0.5rem; }
+    .np-pending div { flex-basis: 100%; }
+    .np-pending button { flex: 1; }
+  }
 {% endblock %}
 {% block content %}
-  {% macro icon(name) -%}
-    {%- set paths = {
-      "cascade": '<rect x="2" y="7" width="8" height="8" rx="2" /><rect x="14" y="9" width="8" height="8" rx="2" /><path d="M10 11h4" />',
-      "prepend": '<path d="M12 5v14" /><path d="m19 12-7-7-7 7" />',
-      "most_played": '<path d="M3 3v18h18" /><path d="M7 16l4-6 3 3 5-7" />',
-      "ranking_check": '<path d="m3 16 4 4 4-4" /><path d="M7 20V4" /><path d="M11 4h10" /><path d="M11 8h7" /><path d="M11 12h4" />',
-      "playlist_reorder": '<path d="m3 16 4 4 4-4" /><path d="M7 20V4" /><path d="m21 8-4-4-4 4" /><path d="M17 4v16" />',
-      "playlist_overlap": '<path d="M3 5h18" /><path d="M3 10h18" /><path d="M3 15h8" /><path d="M14 15h7" /><path d="M3 20h18" />',
-      "forgotten_favourites": '<path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />',
-      "find_more": '<path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8L4 8.8h6.1z" />',
-      "old_songs": '<path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" />',
-      "listening_visuals": '<circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" />',
-      "liked_songs_sync": '<path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" />',
-      "duplicates": '<line x1="12" x2="18" y1="15" y2="15" /><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />',
-      "playlist_filter": '<path d="M13.354 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14v6a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341l1.218-1.348" /><path d="M16 6h6" /><path d="M19 3v6" />',
-      "playlist_cleanup": '<path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" />',
-      "playlist_diff": '<path d="m3 17 2 2 4-4" /><path d="m3 7 2 2 4-4" /><path d="M13 6h8" /><path d="M13 12h8" /><path d="M13 18h8" />',
-      "search": '<path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" />',
-      "listen_through": '<path d="M2 12h4l3-9 4 18 3-9h6" />',
-      "scrobble_fixes": '<path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />',
-      "album_swap": '<path d="m17 2 4 4-4 4" /><path d="M3 11v-1a4 4 0 0 1 4-4h14" /><path d="m7 22-4-4 4-4" /><path d="M21 13v1a4 4 0 0 1-4 4H3" />',
-      "snapshots": '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" />',
-      "removal_history": '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" />',
-      "all_playlists": '<path d="M21 15V6" /><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" /><path d="M12 6H3" /><path d="M16 10H3" /><path d="M12 14H3" />',
-      "settings": '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" />',
-    } -%}
-    <span class="home-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ paths[name] | safe }}</svg></span>
-  {%- endmacro %}
-
-  {% macro explore_tile(endpoint, icon_name, name, desc, title) -%}
-    <a class="explore-tile" href="{{ url_for(endpoint) }}" title="{{ title }}">
-      {{ icon(icon_name) }}
-      <span class="explore-name">{{ name }}</span>
-      <span class="explore-desc">{{ desc }}</span>
-    </a>
-  {%- endmacro %}
-
-  {% macro chip(endpoint, icon_name, name, title) -%}
-    <a class="chip" href="{{ url_for(endpoint) }}" title="{{ title }}">{{ icon(icon_name) }}{{ name }}</a>
-  {%- endmacro %}
-
-  <h1>Rotation</h1>
-
   {% if needs_credentials %}
     <p class="warning">
       No Spotify credentials found. Copy <code>.env.example</code> to
@@ -99,140 +127,90 @@
   {% elif not logged_in %}
     <p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
   {% else %}
-    {% if pending_review %}
-      <div class="cascade-step-card">
-        <p class="cascade-banner">Pending review</p>
-        <p>The daily cascade scan on {{ pending_review.created_at[:10] }} found items to review:</p>
-        <ul>
-          {% for s in pending_review.summaries %}
-            {% if s.count %}<li>{{ s.label }}: {{ s.detail }}</li>{% endif %}
-          {% endfor %}
-        </ul>
-        <p><a class="button" href="{{ url_for('cascade_resume_auto') }}">Review now</a></p>
-      </div>
-    {% endif %}
+    <div class="np-page" id="now-playing"
+         data-state-url="{{ url_for('now_playing_state') }}"
+         data-song-url="{{ url_for('now_playing_song') }}"
+         data-control-url="{{ url_for('now_playing_control') }}"
+         data-rank-url="{{ url_for('now_playing_rank') }}"
+         data-add-url="{{ url_for('now_playing_add') }}"
+         data-playlists-url="{{ url_for('api_playlists') }}"
+         data-login-url="{{ url_for('login') }}">
+      {% if cover_background %}
+        <div class="np-glow" aria-hidden="true"></div>
+        <div class="np-glow" aria-hidden="true"></div>
+      {% endif %}
+      <p class="hint" data-np="empty">Checking what's playing…</p>
 
-    {% if scrobble_fixes_pending %}
-      <section class="hero-card" aria-labelledby="hero-scrobble-fixes">
-        <div class="hero-head">{{ icon("scrobble_fixes") }}<h2 id="hero-scrobble-fixes">Scrobble Fixes</h2></div>
-        <p class="hero-summary"><strong>{{ scrobble_fixes_pending }}</strong> song{{ "s" if scrobble_fixes_pending != 1 }} waiting for a Last.fm edit.</p>
-        <div class="hero-actions">
-          <a class="button" href="{{ url_for('scrobble_fixes_page') }}">Open Scrobble Fixes</a>
+      <section class="np" data-np="song" aria-label="Now playing" hidden>
+        <div class="np-art">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
+          <img data-np="art" alt="" hidden>
+        </div>
+        <div>
+          <p class="np-status" data-np="status"></p>
+          <h2 class="np-name" data-np="name"></h2>
+          <p class="np-artists" data-np="artists"></p>
+          <p class="np-album" data-np="album"></p>
+          <p class="np-year" data-np="year"></p>
+          <div data-np="player">
+            <div class="np-bar"><div data-np="bar"></div></div>
+            <div class="np-times"><span data-np="elapsed"></span><span data-np="length"></span></div>
+            <div class="np-controls">
+              <button type="button" data-action="previous" aria-label="Previous"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 20 9 12l10-8z" /><path d="M5 19V5" /></svg></button>
+              <button type="button" data-action="toggle" aria-label="Pause"><svg aria-hidden="true" viewBox="0 0 24 24"><path data-np="toggle-icon" d="M8 5v14M16 5v14" /></svg></button>
+              <button type="button" data-action="next" aria-label="Next"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 4 10 8-10 8z" /><path d="M19 5v14" /></svg></button>
+            </div>
+          </div>
         </div>
       </section>
+
+      <p class="np-message" data-np="message" aria-live="polite"></p>
+
+      <section class="np-facts" data-np="facts" aria-label="About this song" hidden>
+        <div class="np-fact" data-np="plays-row"><span class="np-label">Plays</span><span data-np="plays"></span></div>
+        <div class="np-fact" data-np="listen-row"><span class="np-label">Listen Through</span><a href="{{ url_for('listen_through_page') }}" data-np="listen"></a></div>
+        <div class="np-fact" data-np="playlists-row">
+          <div class="np-lists">
+            <span class="np-label">Also in</span>
+            <span class="np-chips" data-np="playlists"></span>
+          </div>
+          <button class="button secondary np-add" type="button" data-np="add" aria-expanded="false" aria-label="Add to a playlist">Add</button>
+          <div class="np-picker" data-np="picker" hidden>
+            <div class="combo">
+              <input class="combo-input" type="text" autocomplete="off" placeholder="Search your playlists" aria-label="Playlist to add this song to">
+              <div class="combo-panel"></div>
+            </div>
+            <button type="button" data-np="picker-done">Choose</button>
+          </div>
+        </div>
+        <div class="np-fact np-ranking" data-np="ranking-row">
+          <span class="np-label" data-np="ranking-label">Ranking</span>
+          <div class="np-ranks" data-np="ranks" role="group" aria-label="Ranking"></div>
+          <a data-np="ranking-setup" href="{{ url_for('ranking_check_picker') }}">Choose your ranking playlists</a>
+        </div>
+      </section>
+      <div data-np="pending"></div>
+      <p class="np-message" data-np="change-message" aria-live="polite"></p>
+    </div>
+
+    {% if pending_review or scrobble_fixes_pending %}
+      <section class="np-attention" aria-label="Needs attention">
+        {% if pending_review %}
+          <div class="np-fact">
+            <span>Cascade scan on {{ pending_review.created_at[:10] }} found {{ pending_count }} item{{ "s" if pending_count != 1 }} to review</span>
+            <a class="button" href="{{ url_for('cascade_resume_auto') }}">Review</a>
+          </div>
+        {% endif %}
+        {% if scrobble_fixes_pending %}
+          <div class="np-fact">
+            <span>{{ scrobble_fixes_pending }} scrobble fix{{ "es" if scrobble_fixes_pending != 1 }} waiting</span>
+            <a class="button secondary" href="{{ url_for('scrobble_fixes_page') }}">Open</a>
+          </div>
+        {% endif %}
+      </section>
     {% endif %}
-
-    <section class="hero-card" aria-labelledby="hero-listen-through">
-      <div class="hero-head">{{ icon("listen_through") }}<h2 id="hero-listen-through">Listen Through</h2></div>
-      {% if listen_run %}
-        <p class="hero-summary">Under way: <strong>{{ "{:,}".format(listen_run.total) }}</strong> songs in one shuffled order, started {{ listen_run.started_ago }}.</p>
-        <div class="hero-actions">
-          <a class="button" href="{{ url_for('listen_through_page') }}">Open Listen Through</a>
-          <a class="hero-link" href="{{ url_for('listen_through_songs') }}">Songs</a>
-          <a class="hero-link" href="{{ url_for('listen_through_recent') }}">Recent plays</a>
-        </div>
-      {% else %}
-        <p class="hero-summary">Hear your library once, in one shuffled order.</p>
-        <div class="hero-actions">
-          <a class="button" href="{{ url_for('listen_through_page') }}">Open Listen Through</a>
-        </div>
-      {% endif %}
-    </section>
-
-    <section class="hero-card" aria-labelledby="hero-cascade">
-      <div class="hero-head">{{ icon("cascade") }}<h2 id="hero-cascade">Cascade</h2></div>
-      {% if cascade_step_labels %}
-        <p class="hero-summary">{{ cascade_step_labels | join(" → ") }}</p>
-        <div class="hero-actions">
-          <form method="post" action="{{ url_for('cascade_start_default') }}">
-            <button class="button" type="submit">Start Cascade</button>
-          </form>
-          <a class="hero-link" href="{{ url_for('cascade_picker') }}">Edit steps</a>
-        </div>
-      {% else %}
-        <p class="hero-summary">Chain functions together, fetching each playlist only once.</p>
-        <div class="hero-actions">
-          <a class="button" href="{{ url_for('cascade_picker') }}">Open Cascade</a>
-        </div>
-      {% endif %}
-    </section>
-
-    <section class="hero-card" aria-labelledby="hero-prepend">
-      <div class="hero-head">{{ icon("prepend") }}<h2 id="hero-prepend">Playlist Prepend</h2></div>
-      {% if prepend_default %}
-        <p class="hero-summary"><strong>{{ prepend_default.sourceName }}</strong> → <strong>{{ prepend_default.destinationName }}</strong></p>
-        <div class="hero-actions">
-          <a class="button" href="{{ url_for('playlist_prepend_scan', source_id=prepend_default.sourceId, destination_id=prepend_default.destinationId) }}">Preview prepend</a>
-          <a class="hero-link" href="{{ url_for('playlist_prepend_picker') }}">Change playlists</a>
-        </div>
-      {% else %}
-        <p class="hero-summary">Add one playlist's tracks to the top of another, in order, skipping duplicates.</p>
-        <div class="hero-actions">
-          <a class="button" href="{{ url_for('playlist_prepend_picker') }}">Open Prepend</a>
-        </div>
-      {% endif %}
-    </section>
-
-    <section class="hero-card" aria-labelledby="hero-album-swap">
-      <div class="hero-head">{{ icon("album_swap") }}<h2 id="hero-album-swap">Album Swap</h2></div>
-      {% if album_swap_default and album_swap_can_detect %}
-        <p class="hero-summary">
-          Singles of albums you've switched to ({{ album_swap_window_label | lower }}) in
-          {% for p in album_swap_default %}<strong>{{ p.name }}</strong>{{ ", " if not loop.last }}{% endfor %}
-        </p>
-        <div class="hero-actions">
-          <a class="button" href="{{ url_for('album_swap_detect', window=album_swap_window, playlist_id=album_swap_default | map(attribute='id') | list) }}">Detect switched albums</a>
-          <a class="hero-link" href="{{ url_for('album_swap_picker') }}">Pick an album or change playlists</a>
-        </div>
-      {% else %}
-        <p class="hero-summary">Swap single versions of an album's tracks for the album version across your playlists, in place.</p>
-        <div class="hero-actions">
-          <a class="button" href="{{ url_for('album_swap_picker') }}">Open Album Swap</a>
-        </div>
-      {% endif %}
-    </section>
-
-    <h2 class="section-heading">Explore</h2>
-    <div class="explore-grid">
-      {{ explore_tile("most_played_picker", "most_played", "Most Played", "Top tracks, artists and albums from Last.fm",
-                      "See your most-scrobbled tracks, artists, or albums from Last.fm, filterable and enriched with Spotify metadata") }}
-      {{ explore_tile("ranking_check_picker", "ranking_check", "Ranking Check", "Songs ranked out of step with your plays",
-                      "Find songs whose ranking playlist doesn't match your yearly playlist's order or how much you play them, and move them") }}
-      {{ explore_tile("playlist_reorder_picker", "playlist_reorder", "Playlist Reorder", "Sort or shuffle a playlist",
-                      "Sort a playlist by release date, title, artist, album, genre, popularity and more, or shuffle it, then reorder it in place or write it to a new playlist") }}
-      {{ explore_tile("playlist_overlap_picker", "playlist_overlap", "Playlist Overlap", "Where a playlist's songs sit among others",
-                      "See a playlist song by song, coloured by which of a set of other playlists (by default your ranking playlists) each song is in") }}
-      {{ explore_tile("forgotten_favourites_picker", "forgotten_favourites", "Forgotten Favourites", "Old favourites you've stopped playing",
-                      "Find tracks you've played a lot on Last.fm but not recently, and add them to a playlist") }}
-      {{ explore_tile("find_more_picker", "find_more", "Find More Like This", "Recent music similar to a playlist",
-                      "Find recent releases by artists similar to the ones in a playlist, from Last.fm and ListenBrainz rather than Spotify's recommendations, leaving out artists you already have") }}
-      {{ explore_tile("scrobble_fixes_page", "scrobble_fixes", "Scrobble Fixes", "Singles to re-file under the album on Last.fm",
-                      "List songs whose Last.fm scrobbles are filed under a single or EP although they're on an album you've mostly played, so you can edit them on Last.fm and tick them off") }}
-      {{ explore_tile("old_songs_picker", "old_songs", "Old Songs on Repeat", "Older songs you're playing most this year",
-                      "See the songs you've played most this year that were released before it, and add them to a playlist") }}
-      {{ explore_tile("listening_visuals", "listening_visuals", "Listening Visuals", "Your listening history as art",
-                      "See your Last.fm listening history as art - when you listen, a river of your top artists, and the colour of each month") }}
-    </div>
-
-    <h2 class="section-heading">Cascade steps</h2>
-    <div class="chip-row">
-      {{ chip("liked_songs_sync", "liked_songs_sync", "Liked Songs Sync", "Keep Liked Songs in sync with the union of two playlists") }}
-      {{ chip("duplicates_picker", "duplicates", "Duplicate Finder", "Find tracks that appear in more than one playlist and remove the extras") }}
-      {{ chip("playlist_filter_picker", "playlist_filter", "Playlist Filter", "Find tracks matching a condition and add them to another playlist") }}
-      {{ chip("playlist_cleanup_picker", "playlist_cleanup", "Playlist Cleanup", "Remove tracks from a playlist that don't match a rule, like an added date cutoff") }}
-      {{ chip("playlist_diff_picker", "playlist_diff", "Playlist Diff", "Find tracks in one or more playlists that are missing from other playlists, and add the ones you want") }}
-      {{ chip("playlist_search_picker", "search", "Playlist Search", "Search playlists with any combination of conditions and exclusions - read-only, nothing gets added or removed") }}
-    </div>
-
-    <h2 class="section-heading">Admin</h2>
-    <div class="chip-row">
-      {{ chip("snapshots_page", "snapshots", "Snapshots", "Daily snapshots of your playlists and Liked Songs - see what's changed, put tracks back, or roll a playlist back") }}
-      {{ chip("removal_history", "removal_history", "Removal History", "See tracks this app has removed from your playlists and put them back") }}
-      {{ chip("search_page", "search", "Track Search", "Search Spotify's catalog and preview any track") }}
-      {{ chip("all_playlists_page", "all_playlists", "All Playlists", "List every playlist with click-to-copy ID and name") }}
-      {{ chip("settings_page", "settings", "Settings", "Tool defaults and scheduler settings") }}
-    </div>
-
-    <p class="nav home-footer"><a href="{{ url_for('logout') }}">Log out</a></p>
+    <script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>
+    {% if cover_background %}<script src="{{ url_for('static', filename='art_colours.js') }}"></script>{% endif %}
+    <script src="{{ url_for('static', filename='now_playing.js') }}"></script>
   {% endif %}
 {% endblock %}
