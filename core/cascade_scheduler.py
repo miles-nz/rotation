@@ -16,7 +16,9 @@ import certifi
 from spotipy import Spotify
 
 from core.paths import DATA_DIR
+import core.job_failures as job_failures
 import core.settings_store as settings_store
+from core.cancellation import CancelCheck
 from spotify.spotify_client import get_authenticated_client
 import playlists.cascade as cascade_module
 
@@ -383,37 +385,46 @@ def _notify_reauth_needed() -> None:
 
 
 def run_daily_scan(default_steps_fn: Callable[[Spotify], list[dict] | None]) -> None:
-    """default_steps_fn is app._default_cascade_steps, injected here to
-    avoid a circular import. Scan-only - never calls apply_step/apply_current,
-    so this can never change a real playlist on its own."""
+    """The scheduled scan. A failure is kept for the notifications, and not
+    tried again until the next scheduled day."""
     sp = get_authenticated_client(long_running=True)
     if sp is None:
         logger.warning("cascade auto-scan: no authenticated client, skipping")
         _notify_reauth_needed()
-        _mark_ran_today()
-        return
+        job_failures.record(job_failures.CASCADE_SCAN)
+    else:
+        try:
+            scan(sp, default_steps_fn)
+        except Exception:
+            logger.exception("cascade auto-scan: scan failed")
+            job_failures.record(job_failures.CASCADE_SCAN)
+    _mark_ran_today()
 
+
+def scan(
+    sp: Spotify,
+    default_steps_fn: Callable[[Spotify], list[dict] | None],
+    cancel_check: CancelCheck | None = None,
+) -> None:
+    """default_steps_fn is app._default_cascade_steps, injected here to
+    avoid a circular import. Scan-only - never calls apply_step/apply_current,
+    so this can never change a real playlist on its own."""
     ui_steps = default_steps_fn(sp)
     steps = canonicalize_default_cascade(ui_steps) if ui_steps else []
     if not steps:
         logger.info("cascade auto-scan: no default cascade configured, skipping")
-        _mark_ran_today()
+        job_failures.clear(job_failures.CASCADE_SCAN)
         return
 
     run = cascade_module.CascadeRun(steps)
-    try:
-        run.prefetch(sp)
-        results = [cascade_module.scan_step(run.cache, step) for step in steps]
-    except Exception:
-        logger.exception("cascade auto-scan: scan failed")
-        _mark_ran_today()
-        return
-
+    run.prefetch(sp, cancel_check)
+    results = [cascade_module.scan_step(run.cache, step) for step in steps]
     summaries = [_summarize_step(step, result) for step, result in zip(steps, results)]
-    _mark_ran_today()
+    job_failures.clear(job_failures.CASCADE_SCAN)
 
     if not any(s["count"] > 0 for s in summaries):
         logger.info("cascade auto-scan: nothing to review")
+        clear_pending_review()  # whatever an earlier scan found is gone
         return
 
     # Always refresh the pending-review file/banner with the latest scan,

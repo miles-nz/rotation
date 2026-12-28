@@ -176,6 +176,7 @@ details.fix-group > summary { cursor: pointer; font-weight: 600; }
             });
             const data = await response.json();
             if (!response.ok) throw new Error(data.message || "That didn’t work.");
+            document.dispatchEvent(new Event("notifications-changed"));
             row.classList.add("leaving");
             setTimeout(() => {
                 row.remove();

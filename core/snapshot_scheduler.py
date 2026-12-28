@@ -8,6 +8,7 @@ import threading
 import time
 
 from core.paths import DATA_DIR
+import core.job_failures as job_failures
 import core.settings_store as settings_store
 from spotify.spotify_client import get_authenticated_client
 import playlists.snapshots as snapshots_module
@@ -45,7 +46,8 @@ def env_settings() -> dict:
 
 
 def read_last_run() -> dict | None:
-    """{"date", "at"} for the last completed daily run, or None."""
+    """{"date": the day of the last daily run, "at": when a run last worked,
+    daily or not}, or None before the first. Either can be None."""
     if not LAST_RUN_PATH.exists():
         return None
     try:
@@ -54,10 +56,14 @@ def read_last_run() -> dict | None:
         return None
 
 
-def _mark_ran(now: datetime.datetime) -> None:
-    LAST_RUN_PATH.write_text(
-        json.dumps({"date": now.date().isoformat(), "at": now.strftime("%Y-%m-%dT%H:%M:%SZ")})
-    )
+def _mark(**changes) -> None:
+    LAST_RUN_PATH.write_text(json.dumps({"date": None, "at": None, **(read_last_run() or {}), **changes}))
+
+
+def mark_worked() -> None:
+    """Called after every run that worked, including "Snapshot now"."""
+    _mark(at=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    job_failures.clear(job_failures.SNAPSHOT)
 
 
 def _maybe_run() -> None:
@@ -80,9 +86,11 @@ def _maybe_run() -> None:
 
     try:
         snapshots_module.take_snapshots(sp)
+        mark_worked()
     except Exception:
         logger.exception("snapshots: daily run failed")
-    _mark_ran(now)
+        job_failures.record(job_failures.SNAPSHOT)
+    _mark(date=today)
 
 
 def _scheduler_loop() -> None:

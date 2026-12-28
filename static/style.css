@@ -131,18 +131,36 @@ legend { font-weight: bold; padding: 0 0.4rem; }
 }
 .cascade-empty { color: var(--muted); font-style: italic; margin: 1rem 0; }
 
-/* The menu, and the bar at the bottom of the screen on phones. --tab-bar is
+/* The menu and notifications, and the bar at the bottom of the screen on phones. --tab-bar is
    the room the bar takes up: anything else fixed to the bottom adds it. */
 :root { --tab-bar: 0px; }
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
 .page-head .nav, .page-head h1 { margin: 0; }
+.page-actions { display: flex; gap: 0.5rem; margin-left: auto; }
 .menu-button {
-  margin-left: auto; font: inherit; font-size: 0.9rem; padding: 0.45rem 0.9rem; border: 1px solid var(--border-light);
+  font: inherit; font-size: 0.9rem; padding: 0.45rem 0.9rem; border: 1px solid var(--border-light);
   border-radius: 8px; background: var(--glass, none); color: inherit; text-decoration: none; cursor: pointer;
 }
 .menu-button:hover { border-color: var(--accent); }
-#menu-panel { position: fixed; inset: 0 0 var(--tab-bar); z-index: 50; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); outline: none; }
-#menu-panel[hidden] { display: none; }
+.bell { display: flex; align-items: center; }
+.bell svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.with-badge { position: relative; display: flex; }
+.badge {
+  position: absolute; top: -0.45rem; left: 0.75rem; min-width: 1.1rem; height: 1.1rem; padding: 0 0.25rem; box-sizing: border-box;
+  border-radius: 0.55rem; background: var(--accent); color: #04342c; font-size: 0.7rem; font-weight: 600; line-height: 1.1rem; text-align: center;
+}
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.panel { position: fixed; inset: 0 0 var(--tab-bar); z-index: 50; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); outline: none; }
+.panel.dropdown {
+  position: absolute; inset: auto; width: 24rem; max-width: calc(100vw - 2rem); box-sizing: border-box; background: var(--panel-bg);
+  border: 1px solid var(--border-light); border-radius: 12px; box-shadow: 0 8px 30px rgb(0 0 0 / 0.25);
+}
+.dropdown .menu-body { margin: 1rem 0 0.25rem; }
+.dropdown .page-head { margin-bottom: 0.25rem; }
+.dropdown h1 { font-size: 1.1rem; }
+.dropdown .page-head button { display: none; }
+.dropdown section:last-child { border-bottom: 0; }
+.panel[hidden], .badge[hidden] { display: none; }
 .menu-open { overflow: hidden; }
 .menu-body { max-width: 40rem; margin: 4rem auto; padding: 0 1rem; }
 .quick-tools section { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
@@ -163,14 +181,14 @@ legend { font-weight: bold; padding: 0 0.4rem; }
 @media (max-width: 600px) {
   body { padding: 0 max(1rem, env(safe-area-inset-right)) 0 max(1rem, env(safe-area-inset-left)); }
   .has-tabs { --tab-bar: calc(3.5rem + env(safe-area-inset-bottom)); margin-bottom: calc(1.5rem + var(--tab-bar)); }
-  .has-tabs .nav-home, .has-tabs .page-head > a.menu-button { display: none; }
+  .has-tabs .nav-home, .has-tabs .page-actions { display: none; }
   .has-tabs .page-head:not(:has(h1, .nav:not(.nav-home))) { display: none; }
   .menu-body { margin: 1.5rem auto; }
   .quick-actions { flex-direction: column-reverse; }
   .menu-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .menu-links a { padding: 0.75rem 0; }
   .tab-bar {
-    display: grid; grid-template-columns: 1fr 1fr; position: fixed; inset: auto 0 0; z-index: 60; box-sizing: border-box;
+    display: grid; grid-template-columns: repeat(3, 1fr); position: fixed; inset: auto 0 0; z-index: 60; box-sizing: border-box;
     height: var(--tab-bar); padding-bottom: env(safe-area-inset-bottom); background: var(--bg); border-top: 1px solid var(--border-light);
   }
   .tab-bar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; font-size: 0.8rem; color: var(--muted); text-decoration: none; }

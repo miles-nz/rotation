@@ -38,14 +38,20 @@ Yellow doesn't survive being darkened, so in dark mode it's a bright glow in the
 top corner instead, away from the text.
 Turn this off on the **Settings** page for a plain one.
 
-A Cascade scan waiting for review and songs waiting on Scrobble Fixes are
-listed at the bottom when there are any.
-
 The **Menu** opens over the page you're on, from any page, so closing it
 leaves what you'd ticked or typed as it was. Cascade, Playlist Prepend and
 Album Swap have a button that runs your saved default straight away, and
 **Options** to choose something else first. On a phone, a bar at the bottom of the
-screen switches between Now playing and Menu.
+screen switches between Now playing, Notifications and Menu.
+
+**Notifications** (the bell next to Menu, or its tab on a phone) lists what
+needs doing, with a count of them on every page:
+
+- a daily snapshot or scheduled Cascade scan that failed, with **Try again**
+- songs a scheduled Cascade scan found for you to review
+- songs waiting on Scrobble Fixes
+
+Each one goes away once it's dealt with.
 
 ## Tools
 
@@ -122,7 +128,7 @@ screen switches between Now playing and Menu.
   Last.fm** re-reads the song's scrobbles from Last.fm to confirm the edit
   took (slow for a song played over many years) and puts it back on the
   list if they're still under the single; **Leave on single** hides a song
-  from later scans. The homepage shows how many songs are waiting. Requires
+  from later scans. **Notifications** shows how many songs are waiting. Requires
   Last.fm to be configured (see Setup), and the first run downloads your
   listening history (see Listening history below).
 - **Cascade** - chain the tools above together, fetching each playlist only
@@ -132,8 +138,8 @@ screen switches between Now playing and Menu.
   read-only scan (every day at one time, or on specific days/times)
   - it never applies changes on its own, but if it finds something to
   review it posts a summary and a link back to the app to a Discord or
-  Slack webhook (`CASCADE_WEBHOOK_URL`) and shows a "pending review" banner
-  on the homepage until you review it.
+  Slack webhook (`CASCADE_WEBHOOK_URL`) and shows in **Notifications**
+  until you review it.
 - **Most Played** - see your most-scrobbled tracks, albums, or artists from
   Last.fm (top 25-200, over all time or the last 7 days to 12 months),
   enriched with Spotify metadata (release year, genre, popularity) so you

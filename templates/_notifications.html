@@ -1,0 +1,44 @@
+{# What needs doing: shown over the current page by static/menu.js, and as a
+   page of its own by notifications.html. #}
+{% macro notification(title, detail, action, url, post=False) %}
+  <section>
+    <div>
+      <h2>{{ title }}</h2>
+      <p>{{ detail }}</p>
+    </div>
+    <div class="quick-actions">
+      {% if post %}
+        <form method="post" action="{{ url }}"><button class="button" type="submit" aria-label="{{ action }}: {{ title }}">{{ action }}</button></form>
+      {% else %}
+        <a class="button" href="{{ url }}" aria-label="{{ action }}: {{ title }}">{{ action }}</a>
+      {% endif %}
+    </div>
+  </section>
+{% endmacro %}
+
+<div class="quick-tools" data-count="{{ notifications | length }}">
+  {% for n in notifications %}
+    {% if n.kind == "snapshot_failed" %}
+      {{ notification(
+        "Daily snapshot failed",
+        "Failed " ~ ago(n.failed_at) ~ "." ~ (" The last one worked " ~ ago(n.last_saved_at) ~ "." if n.last_saved_at else ""),
+        "Try again", url_for("snapshots_run"), post=True) }}
+    {% elif n.kind == "cascade_failed" %}
+      {{ notification("Cascade scan failed", "Failed " ~ ago(n.failed_at) ~ ".", "Try again", url_for("cascade_auto_run_now"), post=True) }}
+    {% elif n.kind == "cascade_review" %}
+      {% set found = [] %}
+      {% for step in n.steps %}{% set _ = found.append(step.label ~ " " ~ "{:,}".format(step.count)) %}{% endfor %}
+      {{ notification(
+        "{:,}".format(n.count) ~ " song" ~ ("s" if n.count != 1 else "") ~ " to review from Cascade",
+        ("Scanned " ~ ago(n.scanned_at) ~ ". " if n.scanned_at else "") ~ found | join(", ") ~ ".",
+        "Review", url_for("cascade_resume_auto")) }}
+    {% elif n.kind == "scrobble_fixes" %}
+      {{ notification(
+        "{:,}".format(n.count) ~ " scrobble fix" ~ ("es" if n.count != 1 else "") ~ " waiting",
+        "Singles to re-file under the album on Last.fm.",
+        "Open", url_for("scrobble_fixes_page")) }}
+    {% endif %}
+  {% else %}
+    <p class="hint">Nothing needs your attention.</p>
+  {% endfor %}
+</div>

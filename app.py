@@ -17,6 +17,7 @@ from spotipy.cache_handler import MemoryCacheHandler
 from core.background_job import BackgroundJob
 import core.cascade_scheduler as cascade_scheduler
 import core.listen_through_scheduler as listen_through_scheduler
+import core.notifications as notifications_module
 import core.snapshot_scheduler as snapshot_scheduler
 from core.paths import DATA_DIR
 import core.settings_store as settings_store
@@ -226,6 +227,7 @@ _prepend_job = BackgroundJob(["playlists.playlist_prepend", "app"])
 _reorder_job = BackgroundJob(["playlists.playlist_reorder", "playlists.playlist_cache", "app"])
 _reorder_apply_job = BackgroundJob(["playlists.playlist_reorder", "app"])
 _cascade_job = BackgroundJob(["playlists.playlist_cache", "app"])
+_cascade_auto_job = BackgroundJob(["core.cascade_scheduler", "playlists.playlist_cache", "app"])
 _most_played_job = BackgroundJob(["lastfm.most_played", "lastfm.scrobble_history", "app"])
 _swap_job = BackgroundJob(
     [
@@ -786,9 +788,14 @@ def health():
 
 @app.context_processor
 def _navigation():
-    """Whether base.html shows the Menu button and the phone tab bar: only to
-    the owner's browser, since every link in them needs it."""
-    return {"show_menu": bool(SPOTIFY_OWNER_ID) and session.get("user_id") == SPOTIFY_OWNER_ID}
+    """Whether base.html shows the Notifications and Menu buttons and the phone
+    tab bar: only to the owner's browser, since every link in them needs it."""
+    show_menu = bool(SPOTIFY_OWNER_ID) and session.get("user_id") == SPOTIFY_OWNER_ID
+    return {"show_menu": show_menu, "notification_count": len(_notifications()) if show_menu else 0}
+
+
+def _notifications() -> list[dict]:
+    return notifications_module.current(lastfm_ready=_lastfm_configured())
 
 
 @app.route("/")
@@ -797,15 +804,11 @@ def home():
         return render_template("home.html", needs_credentials=True, show_menu=False)
 
     logged_in = get_authenticated_client() is not None
-    pending_review = cascade_scheduler.load_pending_review() if logged_in else None
     return render_template(
         "home.html",
         needs_credentials=False,
         logged_in=logged_in,
         show_menu=logged_in,
-        pending_review=pending_review,
-        pending_count=sum(s["count"] or 0 for s in pending_review["summaries"]) if pending_review else 0,
-        scrobble_fixes_pending=scrobble_fixes_module.pending_count() if _lastfm_configured() else 0,
         cover_background=_cover_background(),
     )
 
@@ -833,6 +836,24 @@ def menu():
         album_swap_window=album_switches_module.DEFAULT_WINDOW,
         album_swap_window_label=album_switches_module.WINDOW_LABELS[album_switches_module.DEFAULT_WINDOW],
     )
+
+
+@app.route("/notifications")
+def notifications():
+    """What needs doing. Opened over the current page by static/menu.js, like
+    the menu; a page of its own without JavaScript."""
+    if not _credentials_configured() or get_authenticated_client() is None:
+        return redirect(url_for("home"))
+    return render_template(
+        "_notifications.html" if request.args.get("panel") == "1" else "notifications.html",
+        notifications=_notifications(),
+        ago=_ago,
+    )
+
+
+@app.route("/api/notifications/count")
+def notifications_count():
+    return jsonify({"count": len(_notifications())})
 
 
 # --- Now playing (the homepage) ------------------------------------------
@@ -1731,7 +1752,9 @@ def removal_history_restore(entry_id: str):
 def _run_take_snapshots():
     def target(cancel_check):
         sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
-        return {"kind": "run", **snapshots_module.take_snapshots(sp, cancel_check)}
+        result = snapshots_module.take_snapshots(sp, cancel_check)
+        snapshot_scheduler.mark_worked()
+        return {"kind": "run", **result}
 
     return target
 
@@ -5320,14 +5343,38 @@ def cascade_resume_auto():
 
 @app.route("/cascade/auto/run-now", methods=["POST"])
 def cascade_auto_run_now():
-    """Debug helper: fires the daily auto-scan immediately instead of
-    waiting for the scheduled hour. Same scan-only code path as the real
-    scheduled job - lets the feature be verified without waiting a day."""
+    """Runs the scheduled scan now, after it failed. Anything it finds waits
+    in the notifications, as if it had run on time."""
     if not _credentials_configured():
         return redirect(url_for("home"))
+    if get_authenticated_client() is None:
+        return redirect(url_for("login"))
 
-    cascade_scheduler.run_daily_scan(_default_cascade_steps)
-    return redirect(url_for("home"))
+    def target(cancel_check):
+        sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
+        cascade_scheduler.scan(sp, _default_cascade_steps, cancel_check)
+
+    _cascade_auto_job.start(target)
+    return render_template(
+        "progress.html",
+        status_url=url_for("cascade_auto_status"),
+        cancel_url=url_for("cascade_auto_cancel"),
+        result_url=url_for("notifications"),
+        back_url=url_for("notifications"),
+        heading="Scanning…",
+        description="Checking every step of your default Cascade. Nothing is changed: anything it finds is there for you to review afterwards.",
+    )
+
+
+@app.route("/cascade/auto/status")
+def cascade_auto_status():
+    return jsonify(_cascade_auto_job.status())
+
+
+@app.route("/cascade/auto/cancel", methods=["POST"])
+def cascade_auto_cancel():
+    _cascade_auto_job.cancel()
+    return jsonify({"ok": True})
 
 
 @app.route("/cascade/scan/status")

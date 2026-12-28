@@ -49,8 +49,6 @@
   .np-message:not(:empty) { margin: 0 0 0.8rem; }
   .np-message.error { color: var(--error); }
   .np-fact > a { color: inherit; }
-  .np-attention { margin-top: 1.5rem; }
-  .np-attention .np-fact .button { margin-right: 0; padding: 0.5rem 0.9rem; font-size: 0.9rem; }
   [hidden] { display: none !important; }
 
   /* The cover's colours, faded behind the page. Two layers, so one song's
@@ -193,22 +191,6 @@
       <p class="np-message" data-np="change-message" aria-live="polite"></p>
     </div>
 
-    {% if pending_review or scrobble_fixes_pending %}
-      <section class="np-attention" aria-label="Needs attention">
-        {% if pending_review %}
-          <div class="np-fact">
-            <span>Cascade scan on {{ pending_review.created_at[:10] }} found {{ pending_count }} item{{ "s" if pending_count != 1 }} to review</span>
-            <a class="button" href="{{ url_for('cascade_resume_auto') }}">Review</a>
-          </div>
-        {% endif %}
-        {% if scrobble_fixes_pending %}
-          <div class="np-fact">
-            <span>{{ scrobble_fixes_pending }} scrobble fix{{ "es" if scrobble_fixes_pending != 1 }} waiting</span>
-            <a class="button secondary" href="{{ url_for('scrobble_fixes_page') }}">Open</a>
-          </div>
-        {% endif %}
-      </section>
-    {% endif %}
     <script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>
     {% if cover_background %}<script src="{{ url_for('static', filename='art_colours.js') }}"></script>{% endif %}
     <script src="{{ url_for('static', filename='now_playing.js') }}"></script>
