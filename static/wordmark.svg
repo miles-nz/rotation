@@ -7,8 +7,45 @@
       <stop offset="0.25" stop-color="#111"/>
       <stop offset="0.9" stop-color="#111" stop-opacity="0"/>
     </radialGradient>
+    <linearGradient id="grooves" gradientUnits="userSpaceOnUse" x1="700" y1="0" x2="1280" y2="0">
+      <stop offset="0" stop-color="#111" stop-opacity="0"/>
+      <stop offset="1" stop-color="#111" stop-opacity="0.16"/>
+    </linearGradient>
   </defs>
   <rect width="1280" height="640" fill="#fff"/>
+  <!-- The grooves of a large record, mostly off the right edge. They fade out towards the logo. -->
+  <g fill="none" stroke="url(#grooves)" stroke-width="3">
+    <circle cx="1420" cy="320" r="170"/>
+    <circle cx="1420" cy="320" r="190"/>
+    <circle cx="1420" cy="320" r="210"/>
+    <circle cx="1420" cy="320" r="230"/>
+    <circle cx="1420" cy="320" r="250"/>
+    <circle cx="1420" cy="320" r="270"/>
+    <circle cx="1420" cy="320" r="290"/>
+    <circle cx="1420" cy="320" r="310"/>
+    <circle cx="1420" cy="320" r="330"/>
+    <circle cx="1420" cy="320" r="350"/>
+    <circle cx="1420" cy="320" r="370"/>
+    <circle cx="1420" cy="320" r="390"/>
+    <circle cx="1420" cy="320" r="410"/>
+    <circle cx="1420" cy="320" r="430"/>
+    <circle cx="1420" cy="320" r="450"/>
+    <circle cx="1420" cy="320" r="470"/>
+    <circle cx="1420" cy="320" r="490"/>
+    <circle cx="1420" cy="320" r="510"/>
+    <circle cx="1420" cy="320" r="530"/>
+    <circle cx="1420" cy="320" r="550"/>
+    <circle cx="1420" cy="320" r="570"/>
+    <circle cx="1420" cy="320" r="590"/>
+    <circle cx="1420" cy="320" r="610"/>
+    <circle cx="1420" cy="320" r="630"/>
+    <circle cx="1420" cy="320" r="650"/>
+    <circle cx="1420" cy="320" r="670"/>
+    <circle cx="1420" cy="320" r="690"/>
+    <circle cx="1420" cy="320" r="710"/>
+    <circle cx="1420" cy="320" r="730"/>
+    <circle cx="1420" cy="320" r="750"/>
+  </g>
   <!-- In the homepage's own pixels, scaled up: a 42 by 48 logo, then 31px text. -->
   <g transform="translate(125.000 180.511) scale(5.81205)">
     <g transform="scale(0.48) translate(-11.25 -5)">
