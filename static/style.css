@@ -220,9 +220,10 @@ legend { font-weight: bold; padding: 0 0.4rem; }
   .menu-account a { display: flex; align-items: center; height: var(--float-size); padding: 0 0.75rem; }
   .menu-float svg { width: 24px; height: 24px; }
   .menu-float[aria-expanded="true"] .icon-open, .menu-float:not([aria-expanded="true"]) .icon-close { display: none; }
-  /* The bell's lines are as thick as the logo's. The badge sits on its shoulder,
-     with a gap cut out of the bell around it. */
-  .has-menu .bell svg { width: 32px; height: 32px; stroke-width: 2.7; overflow: visible; }
+  /* The bell's lines are slightly thinner than the logo's, which makes them look
+     the same. The badge sits on its shoulder, with a gap cut out of the bell
+     around it. */
+  .has-menu .bell svg { width: 32px; height: 32px; stroke-width: 2.4; overflow: visible; }
   .bell .with-badge { position: static; }
   .bell .badge { top: 3px; left: 28px; min-width: 16px; height: 16px; border-radius: 8px; font-size: 10.5px; font-weight: 700; line-height: 16px; }
   .bell svg:has(+ .badge:not([hidden])) { --gap: radial-gradient(circle at 29px 4px, transparent 9.6px, #000 10.1px); -webkit-mask: var(--gap); mask: var(--gap); }
