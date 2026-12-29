@@ -58,10 +58,10 @@ screen in order.
 
 Optionally, turn on the daily scan on the **Settings** page to run the Cascade's
 default steps automatically as a read-only scan, every day at one time or on
-specific days and times. It never applies changes on its own. If it finds
-something to review, it posts a summary and a link back to the app to a Discord
-or Slack webhook (`CASCADE_WEBHOOK_URL`), and shows in **Notifications** until
-you review it.
+specific days and times. It needs a saved default Cascade to run. It never
+applies changes on its own. If it finds something to review, it posts a summary
+and a link back to the app to a Discord or Slack webhook
+(`CASCADE_WEBHOOK_URL`), and shows in **Notifications** until you review it.
 
 ### Playlist Prepend
 
@@ -72,22 +72,36 @@ source playlist (logged in [Removal History](#removal-history)).
 
 ### Album Swap
 
-For when a single you've added to your playlists gets a full album release.
+For when a single you've added to your playlists gets a full album release. It
+finds the tracks in your playlists that are the single version of an album track,
+and swaps them for the album version.
 
-1. Search for the album, or pick one of up to 5 suggestions: albums you've
-   recently scrobbled that came out in the last 30 days, if Last.fm is
-   configured.
-2. Choose the playlists to check. It finds tracks that are the single version of
-   an album track.
-3. Review the matches. Each confirmed single is replaced with the album version
-   in the exact position it occupied.
+**One album**: search for it, or pick one of up to 5 suggestions: albums you've
+recently scrobbled that came out in the last 30 days, if Last.fm is configured.
+Then choose the playlists to check.
 
-If a match is really a different version of the song, ticking **Keep this
-version** instead stops that track being offered again once you submit (undo it
-under Kept versions on the Album Swap page).
+**Detect Switched Albums** finds the albums for you, from your
+[listening history](listening-history.md), and checks your playlists for the
+singles of all of them at once. *Requires Last.fm.*
 
-Songs it swaps are added to [Scrobble Fixes](#scrobble-fixes) when their Last.fm
-scrobbles are still filed under the single.
+- A song counts as switched once you've played the album version at least twice
+  after first playing the single. The first of those plays has to be in the
+  period you pick: the last 7, 30, 90, 180 or 365 days, since the start of this
+  year (the default), or all time.
+- Once you've saved default playlists, **Detect** in the **Menu** runs it on them
+  straight away, for this year so far.
+
+Either way, you review the matches first. Each confirmed single is replaced with
+the album version in the exact position it occupied.
+
+- When an album has several editions, such as a deluxe, each song goes to the
+  earliest one it's on. A track already on any edition is left alone, and so is a
+  single that came out more than 4 years before a later edition that includes it.
+- If a match is really a different version of the song, ticking **Keep this
+  version** instead stops that track being offered again once you submit (undo it
+  under Kept versions on the Album Swap page).
+- Songs it swaps are added to [Scrobble Fixes](#scrobble-fixes) when their Last.fm
+  scrobbles are still filed under the single.
 
 ## Explore
 
@@ -101,8 +115,8 @@ you can filter them.
 
 With conditions set, it looks past your literal top N to find that many matches:
 "top 200 released before 1990" keeps scanning your history until it finds 200
-that qualify. Tracks can be added to an existing or new playlist; albums and
-artists are read-only.
+that qualify, or has looked through 40 times that many. Tracks can be added to
+an existing or new playlist; albums and artists are read-only.
 
 ### Ranking Check
 
@@ -147,7 +161,7 @@ compare. For each one you can:
 - move it to the suggested ranking playlist with one click (it's added to the
   bottom and taken out of its other ranking playlists)
 - mark it as fine, so it isn't flagged again for 6 months while it stays where
-  it is
+  it is (undo it under Dismissed songs on the Ranking Check page)
 
 A switch narrows the list to songs you've played more than their rankings
 suggest, showing only those flags and the moves up. Reordering the yearly
@@ -175,10 +189,10 @@ BPM isn't available, as Spotify has retired it for new apps.
 
 ### Playlist Overlap
 
-See one playlist song by song, coloured by which of a set of other playlists each
-song is in. It defaults to the playlist named after the current year, coloured by
-your Ranking Check playlists (change those on Ranking Check), so you can see at a
-glance where the songs in your yearly ranking come from.
+See one playlist song by song, coloured by which of a set of other playlists
+each song is in, up to 10. It defaults to the playlist named after the current
+year, coloured by your Ranking Check playlists (change those on Ranking Check),
+so you can see at a glance where the songs in your yearly ranking come from.
 
 Each song is a band, top to bottom in playlist order:
 
@@ -276,6 +290,12 @@ page in your Last.fm library, where the edit is made. Then:
   the list if they're still under the single.
 - **Leave on single** hides a song from later scans.
 
+Fixed songs and ones left on the single are listed further down the page, where
+they can be put back on the list.
+
+While Spotify is limiting the app, **Use saved lookups only** scans without
+asking it for anything. Artists that haven't been looked up yet are skipped.
+
 ### Old Songs on Repeat
 
 *Requires Last.fm, and your [listening history](listening-history.md).*
@@ -367,8 +387,8 @@ from the Duplicate Finder page.
 
 ### Playlist Filter
 
-Pick one or more playlists and one or more conditions, and add every matching
-track to another playlist. Conditions can be on added date, release year,
+Pick one or more playlists and one or more conditions, and add every track that
+matches all of them to another playlist. Conditions can be on added date, release year,
 popularity, duration, explicit, artist name, track name or genre.
 
 The destination can be an existing playlist, a brand new one, or this year's: the
@@ -379,6 +399,10 @@ midnight in [your time zone](homepage.md#time-zone).
 
 It flags tracks already in the destination, and unchecks any that look like a
 different version (remaster, live, single edit, etc.) of a track already there.
+
+Tick **Ignore** on a match to stop it being suggested for that playlist again, in
+any scan, a Cascade or the scheduled auto-scan. Unlike a Playlist Diff snooze, it
+doesn't run out. Undo it under Ignored songs on the Playlist Filter page.
 
 ### Playlist Cleanup
 
@@ -403,14 +427,16 @@ snoozes are listed on the Playlist Diff page, where they can be un-snoozed early
 
 Once a day (at the hour set on the **Settings** page, 4am UTC by default), every
 playlist you own plus Liked Songs is snapshotted if it's changed since its last
-snapshot. This runs whether or not the Cascade auto-scan is enabled.
+snapshot. This runs whether or not the Cascade auto-scan is enabled. **Snapshot
+now** runs it straight away.
 
 Pick a snapshot to see what's been added and removed since. You can put selected
 tracks back (at the end of the playlist, or re-liked), or roll the whole playlist
 back to it after a confirmation screen. A rollback snapshots the playlist first
 so it can be undone.
 
-Snapshots are kept until 90 days after a newer one replaced them.
+Snapshots are kept until 90 days after a newer one replaced them, and the latest
+one is always kept while you have the playlist.
 
 ### Removal History
 

@@ -10,6 +10,8 @@ database at `.lastfm_cache/scrobbles.sqlite3`:
 - Listening Visuals
 - Listen Through
 - Most Played's First/Last Played filters
+- Album Swap's Detect Switched Albums
+- sorting by play count in Playlist Reorder
 
 The first of these you use downloads your full history. That takes about 20
 minutes, with a progress screen and **Cancel**; a cancelled download carries on

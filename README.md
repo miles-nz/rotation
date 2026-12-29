@@ -15,6 +15,25 @@ playlists it's in. Everything else is in the **Menu**.
   scrobbles
 - [Deploying to Railway](docs/deploying.md)
 
+## Built around my playlists
+
+I made this for my own library, so some of it assumes playlists organised the way
+I like them:
+
+- **A playlist for each year**, named after it (e.g. "2026") and ranked best to
+  worst.
+- **Ranking playlists**: a few playlists that sort songs by how much I like them,
+  with each song in only one.
+- **Liked Songs as a copy of two playlists**, rather than a list of its own.
+
+If yours are organised differently, some tools won't be much use without changing
+how you do things or changing the code. That's mainly Ranking Check, Liked Songs
+Sync, and the ranking on the homepage. Playlist Overlap and Old Songs on Repeat
+start from the current year, but you can pick something else.
+
+Most of the rest, such as Duplicate Finder, Playlist Search, Playlist Reorder and
+Snapshots, works with any playlists.
+
 ## Tools
 
 Tools that change a playlist show you a preview first.
@@ -27,8 +46,8 @@ Tools that change a playlist show you a preview first.
   daily read-only scan.
 - [Playlist Prepend](docs/tools.md#playlist-prepend) - add one playlist's tracks
   to the top of another.
-- [Album Swap](docs/tools.md#album-swap) - swap singles for the album version
-  once the album is out.
+- [Album Swap](docs/tools.md#album-swap) - swap singles for the album version, for
+  one album or every album you've switched to.
 
 **Explore**
 
@@ -107,8 +126,8 @@ Tools that change a playlist show you a preview first.
    `LASTFM_USERNAME`. These need it:
     - Listen Through, Most Played, Ranking Check, Forgotten Favourites, Find
       More Like This, Scrobble Fixes, Old Songs on Repeat and Listening Visuals
-    - Album Swap's album suggestions, and sorting by play count in Playlist
-      Reorder
+    - Album Swap's album suggestions and Detect button, and sorting by play
+      count in Playlist Reorder
     - plays, ranks and tags on the homepage
 
     Everything else works without it.
