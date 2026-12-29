@@ -879,8 +879,8 @@ def notifications_count():
 
 # --- Now playing (the homepage) ------------------------------------------
 #
-# The page polls /api/now-playing while it's on screen, and asks for a song's
-# details when the song changes. A change to a playlist is only ever sent
+# The page polls /api/now-playing, less often in the background, and asks for a
+# song's details when it shows a new one. A change to a playlist is only ever sent
 # after a confirm step on the page.
 
 

@@ -10,9 +10,9 @@ from spotipy import Spotify, SpotifyException
 import playlists.playlist_cache as playlist_cache_module
 
 # What the homepage shows: the song playing now on any of your devices, or
-# the last one played when nothing is. The page asks every few seconds while
-# it's on screen, so each answer costs as few Spotify calls as possible -
-# one while something is playing.
+# the last one played when nothing is. The page asks every few seconds
+# (less often in the background), so each answer costs as few Spotify calls
+# as possible - one while something is playing.
 
 # The last played song only changes by playing something, which the state
 # call notices first, so it isn't asked for again this soon.

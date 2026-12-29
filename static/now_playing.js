@@ -2,8 +2,8 @@
 //
 // Asks what's playing every few seconds while the page is on screen, moving
 // the progress bar itself in between. Spotify limits how much an app may ask
-// in total, so it asks less often when nothing's playing and not at all in
-// the background.
+// in total, so it asks less often when nothing's playing or the page is in
+// the background, where only the tab's title is kept up to date.
 (() => {
     const root = document.getElementById("now-playing");
     const urls = root.dataset;
@@ -12,6 +12,8 @@
     const POLL_PLAYING = 10000;
     const POLL_IDLE = 30000;
     const POLL_FAILED = 30000;
+    const POLL_HIDDEN_PLAYING = 30000;
+    const POLL_HIDDEN_IDLE = 60000;
     const MAX_CHIPS = 6;
     const MAX_DETAIL_RETRIES = 10;
     // Filled in and outlined 3 thick, which rounds the corners.
@@ -70,7 +72,7 @@
 
     function schedule(delay) {
         clearTimeout(pollTimer);
-        if (!document.hidden) pollTimer = setTimeout(poll, delay);
+        pollTimer = setTimeout(poll, delay);
     }
 
     function progressNow() {
@@ -87,7 +89,13 @@
             const failed = el("message").dataset.from === "poll";
             if (failed) say("");
             delete el("message").dataset.from;
-            show(next);
+            if (document.hidden) {
+                // Coming back to the page asks again and shows the rest.
+                showTitle(next);
+                scheduleNext(next);
+            } else {
+                show(next);
+            }
         } catch (error) {
             if (number !== pollNumber) return;
             say(error.message, true);
@@ -129,13 +137,22 @@
         showPlayer();
         renderPending();
 
-        const active = state.status === "playing" || state.status === "unknown";
-        let delay = active ? POLL_PLAYING : POLL_IDLE;
-        if (state.status === "playing" && track.duration_ms) {
+        scheduleNext(state);
+    }
+
+    function scheduleNext({ status, track, progress_ms }) {
+        const active = status === "playing" || status === "unknown";
+        const [whenPlaying, whenIdle] = document.hidden ? [POLL_HIDDEN_PLAYING, POLL_HIDDEN_IDLE] : [POLL_PLAYING, POLL_IDLE];
+        let delay = active ? whenPlaying : whenIdle;
+        if (status === "playing" && track.duration_ms) {
             // Look again just after the song should have ended.
-            delay = Math.min(delay, Math.max(1000, track.duration_ms - state.progress_ms + 800));
+            delay = Math.min(delay, Math.max(1000, track.duration_ms - progress_ms + 800));
         }
         schedule(delay);
+    }
+
+    function showTitle({ status, track }) {
+        document.title = status === "playing" ? `${track.name} - rotation` : "rotation";
     }
 
     // Sizes to try for each line of text, as [rem, lines], until one holds all
@@ -243,11 +260,9 @@
     }
 
     function showPlayer() {
+        showTitle(state);
         const track = state.track;
-        if (!track) {
-            document.title = "rotation";
-            return;
-        }
+        if (!track) return;
         const live = state.status !== "last";
         if (!live) fullScreen.setProgress();
         const playing = state.status === "playing";
@@ -261,7 +276,6 @@
         const toggle = root.querySelector('[data-action="toggle"]');
         toggle.setAttribute("aria-label", playing ? "Pause" : "Play");
         el("toggle-icon").setAttribute("d", playing ? PAUSE_ICON : PLAY_ICON);
-        document.title = playing ? `${track.name} - rotation` : "rotation";
         tick();
     }
 
@@ -745,8 +759,11 @@
             ? format(seconds, { day: "numeric", month: "long" })
             : fullDate(seconds);
 
-    // Phones pause pages in the background, so catch up on coming back.
-    document.addEventListener("visibilitychange", () => (document.hidden ? clearTimeout(pollTimer) : poll()));
+    // Phones pause pages in the background, and only the title is kept up to
+    // date there anyway, so catch up on coming back.
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) poll();
+    });
     setInterval(tick, 1000);
     poll();
 })();

@@ -15,9 +15,9 @@ The homepage shows what's playing on any of your Spotify devices, with previous,
 pause and next buttons (these need Spotify Premium), or the last song you played
 when nothing is.
 
-It checks for a new song every 10 seconds while the page is on screen, every 30
-when nothing is playing, and not at all in the background, since Spotify limits
-how much an app can ask.
+It checks for a new song every 10 seconds while the page is on screen, or every
+30 when nothing is playing, since Spotify limits how much an app can ask. In the
+background it checks a third to half as often, and only updates the tab's title.
 
 - A "(feat. X)" is left out of the title when X is already among the artists
   shown.
