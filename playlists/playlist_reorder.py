@@ -157,13 +157,25 @@ def _shuffle_spread_artists(tracks: list[dict], rng: random.Random) -> list[int]
 
 
 def _shuffle_album_blocks(tracks: list[dict], rng: random.Random) -> list[int]:
-    blocks: dict[object, list[int]] = {}
+    """Songs are on the same album if they share its ID, which holds for a
+    soundtrack or compilation with many artists, or its name and artist, as
+    Spotify can have the same album under more than one ID."""
+    shuffled: list[list[int]] = []
+    by_id: dict[str, list[int]] = {}
+    by_name: dict[tuple[str, str], list[int]] = {}
     for i, track in enumerate(tracks):
+        album_id = track.get("album_id")
         album = (track.get("album") or "").casefold()
-        # A song with no album (a local file) is a block of its own.
-        key = (album, _artist_key(track)) if album else ("", i)
-        blocks.setdefault(key, []).append(i)
-    shuffled = list(blocks.values())
+        name = (album, _artist_key(track)) if album else None
+        block = by_id.get(album_id) or by_name.get(name)
+        if block is None:  # a song with no album is a block of its own
+            block = []
+            shuffled.append(block)
+        block.append(i)
+        if album_id:
+            by_id.setdefault(album_id, block)
+        if name:
+            by_name.setdefault(name, block)
     rng.shuffle(shuffled)
     return [i for block in shuffled for i in block]
 
