@@ -223,13 +223,13 @@
        --head is the body's margin and the header above the song. */
     @media (min-height: 600px) { html { scroll-snap-type: y mandatory; } }
     html:has(.np-picker:not([hidden]), .np-pending, .np-chips.all) { scroll-snap-type: none; }
-    .page-head { scroll-snap-align: start; scroll-margin-top: 1.5rem; }
+    .page-head { scroll-snap-align: start; scroll-margin-top: var(--page-top); }
     #page .page-head { margin-bottom: 0; }
-    /* The logo and the bell are 27px from the sides, and their middles 48px from
+    /* The logo and the bell are 27px from the sides, and their middles 64px from
        the top. The logo's middle is in line with the menu button's. */
     .on-home .wordmark { margin-left: 11px; }
     .on-home .page-actions { margin-right: 2px; }
-    .np-page { --head: calc(1.5rem + 48px + 1rem + 1px); }
+    .np-page { --head: calc(var(--page-top) + 48px + 1rem + 1px); }
     .np-screen:has(> .np:not([hidden])) { display: flex; flex-direction: column; box-sizing: border-box; min-height: calc(100svh - var(--head)); padding-bottom: 22px; }
     .np { flex: 1; display: flex; flex-direction: column; gap: 0; text-align: center; margin: 1rem 0 0; }
     /* The cover takes the room the text leaves, up to 80% of the width. */
@@ -241,7 +241,7 @@
     .np-more[hidden] { display: grid !important; visibility: hidden; }
     .np-more svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.7; stroke-linecap: round; stroke-linejoin: round; }
     /* Kept while the next song's facts load, so the page doesn't jump. */
-    .np-screen:has(> .np-more:not([hidden])) + .np-about { display: flex; flex-direction: column; scroll-snap-align: start; box-sizing: border-box; min-height: calc(100lvh - var(--float-room) - 1.5rem); padding-top: 1rem; }
+    .np-screen:has(> .np-more:not([hidden])) + .np-about { display: flex; flex-direction: column; scroll-snap-align: start; box-sizing: border-box; min-height: calc(100lvh - var(--float-room) - 1.5rem); padding-top: calc(var(--page-top) - 0.5rem); }
     /* Safari's toolbar makes the screen shorter while it's showing. Without
        this the end would be further down than the start by that much. */
     .np-about { padding-bottom: calc(100lvh - 100dvh); }

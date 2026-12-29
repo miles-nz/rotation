@@ -51,7 +51,10 @@ input, select, textarea {
   background: var(--bg); color: var(--text);
 }
 @media (max-width: 600px) {
-  body { margin: 1.5rem auto; }
+  /* Once a page is scrolled, iOS 26 fades whatever is within about 40px of the
+     clock, in front of the page. This starts pages below that. */
+  :root { --page-top: 2.5rem; }
+  body { margin: var(--page-top) auto 1.5rem; }
 }
 a.button, button.button {
   font-size: 1rem; padding: 0.6rem 1.2rem; border-radius: 6px; border: none;
@@ -189,7 +192,7 @@ legend { font-weight: bold; padding: 0 0.4rem; }
   /* The menu has its own button and the bell is only on the homepage. */
   .has-menu .page-actions a:not(.bell), .has-menu:not(.on-home) .page-actions { display: none; }
   .nav a { display: inline-block; margin: -0.8rem 0; padding: 0.8rem 0; }
-  .menu-body { margin: 1.5rem auto 0; padding-bottom: calc(1.5rem + var(--float-room)); }
+  .menu-body { margin: var(--page-top) auto 0; padding-bottom: calc(1.5rem + var(--float-room)); }
   .quick-actions { flex-direction: column-reverse; }
   .menu-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .menu-links a { padding: 0.75rem 0; }
