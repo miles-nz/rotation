@@ -11,14 +11,18 @@
   --thumb-bg: #ddd;
   --secondary-bg: #eee;
   --secondary-text: #333;
-  --accent: #1db954;
-  /* The accent for behind text: darker, so that white reads well on it. */
-  --accent-fill: #15803d;
-  --on-accent: #fff;
+  /* Neutral, so that it goes with any cover. The only colour of the app's own is the logo's dot. */
+  --accent: var(--text);
+  --accent-fill: var(--accent); /* behind text, which is --on-accent */
+  --on-accent: var(--bg);
+  --logo-dot: #ff5533;
+  /* What a plain icon changes to on hover, as the accent is the colour it has already. */
+  --icon-hover: var(--muted);
   --warning: #b45309;
   --error: #b91c1c;
-  --banner-bg: #eafaf1;
-  --banner-text: #146c3a;
+  /* The Cascade step banner: a tint of the accent, in dark mode too. */
+  --banner-bg: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  --banner-text: color-mix(in srgb, var(--accent) 75%, var(--text));
   --float-bg: rgb(255 255 255 / 0.64);
   --dropdown-bg: rgb(255 255 255 / 0.8);
   --dropdown-dim: 1.1;
@@ -38,8 +42,6 @@
     --secondary-text: #ddd;
     --warning: #d9a441;
     --error: #f87171;
-    --banner-bg: #163826;
-    --banner-text: #6fe0a0;
     --float-bg: rgb(44 42 48 / 0.58);
     --dropdown-bg: rgb(44 42 48 / 0.7);
     --dropdown-dim: 0.5;
@@ -189,11 +191,11 @@ fieldset > :last-child, fieldset > div > :last-child { margin-bottom: 0; }
   background: var(--float-bg); box-shadow: var(--float-shadow);
   -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8);
 }
-.menu-button:not(.bell), .round-button { color: var(--float-icon, var(--banner-text)); }
+.menu-button:not(.bell), .round-button { color: var(--float-icon, var(--accent)); }
 .menu-button svg, .round-button svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (hover: hover) {
-  .menu-button.bell:hover { color: var(--accent); }
-  .menu-button:not(.bell):hover { color: var(--text); }
+  .menu-button.bell:hover { color: var(--icon-hover); }
+  .menu-button:not(.bell):hover { color: var(--float-hover, var(--icon-hover)); }
 }
 /* The bell's lines are slightly thinner than the logo's, which makes them look
    the same. The badge sits on its shoulder, with a gap cut out of the bell
@@ -311,7 +313,7 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: 0.9rem;
 .checkbox-col { width: 1.6rem; }
 .preview-col { width: 2rem; }
 .preview-btn { background: none; border: 1px solid var(--border); border-radius: 50%; width: 1.6rem; height: 1.6rem; padding: 0; cursor: pointer; color: var(--text); font-size: 0.7rem; line-height: 1; }
-.preview-btn:hover { border-color: var(--accent); color: var(--accent); }
+.preview-btn:hover { border-color: var(--accent); background: var(--hover-bg); }
 .preview-embed { border: none; border-radius: 12px; width: 100%; height: 80px; background: var(--bg); }
 .explicit-badge { display: inline-block; font-size: 0.65rem; line-height: 1; border: 1px solid var(--muted); border-radius: 3px; padding: 0.15rem 0.25rem; margin-left: 0.4rem; color: var(--muted); vertical-align: middle; font-weight: normal; }
 /* On a phone each row is stacked (see stacked_rows.js), between its tick box on
@@ -355,7 +357,8 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: 0.9rem;
 
 /* The dot in the logo. It's a registered colour so it can fade on the homepage,
    which takes it from the cover. */
-@property --dot { syntax: "<color>"; inherits: true; initial-value: #1db954; }
+@property --dot { syntax: "<color>"; inherits: true; initial-value: #ff5533; }
+:root { --dot: var(--logo-dot); }
 /* The logo: a playlist curling into a record. The mask is its lines, over
    vinyl lit by one lamp, 60px from the middle and --shine degrees round from
    the top, plus --tilt while a phone is being tilted (see tilt.js). A line shines where it's side-on to the lamp, as grooves do. */
@@ -389,9 +392,8 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: 0.9rem;
 .logo.turning { animation: shine 1.3s cubic-bezier(0.2, 0, 0.1, 1); }
 @media (prefers-reduced-motion: reduce) { .logo.turning { animation: none; } }
 @media (prefers-color-scheme: dark) {
-  /* Black would be lost on the dark page, so the vinyl is green, or the cover's
-     colour on the homepage (--pick). The dot is white. */
-  :root { --dot: #fff; }
+  /* Black would be lost on the dark page, so the vinyl is pale, or the cover's
+     colour on the homepage (--pick). */
   .logo { --vinyl: color-mix(in srgb, var(--pick, var(--accent)) 78%, #000); --sheen: color-mix(in srgb, var(--pick, var(--accent)) 80%, #fff); --glint: #fff; }
 }
 /* On every page but the homepage, where it has the name beside it instead. */

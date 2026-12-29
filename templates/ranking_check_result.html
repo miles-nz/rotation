@@ -14,7 +14,7 @@
 .rank-embed { border-radius: 12px; overflow: hidden; margin-top: 0.75rem; background: var(--bg); }
 .rank-embed iframe { display: block; border: none; }
 /* Blue is always the song; amber, orange and red (the meter only) say how
-   strong the inconsistency is; green is the song's own ranking. */
+   strong the inconsistency is; the accent colour is the song's own ranking. */
 body { --song: #2563eb; --sev-1: #b7791f; --sev-2: #ea580c; --sev-3: #dc2626; }
 @media (prefers-color-scheme: dark) {
   body { --song: #60a5fa; --sev-1: #facc15; --sev-2: #fb923c; --sev-3: #f87171; }
@@ -57,8 +57,8 @@ body { --song: #2563eb; --sev-1: #b7791f; --sev-2: #ea580c; --sev-3: #dc2626; }
 {% endblock %}
 {% block content %}
 {# The yearly playlist as one strip split into each ranking's section: the
-   song's own ranking in green, everything else grey, and the song itself as
-   a blue dot - so the gap between the dot and the green is the problem. #}
+   song's own ranking in the accent colour, everything else grey, and the song itself as
+   a blue dot - so the gap between the dot and that section is the problem. #}
 {% macro strip(position, own_tier) %}
 {% set pct = 100 / year_length %}
 {# Near either end a centred label would hang off the strip, so it lines up with that end instead. #}

@@ -63,6 +63,6 @@
       <path d="M55 55L4.8 68.5L4.0 65.1Z" fill="#181819"/>
       <path d="M55 55L4.1 65.8L3.6 63.1Z" fill="#121212"/>
     </g>
-    <circle cx="55" cy="55" r="8" fill="#1db954" />
+    <circle cx="55" cy="55" r="8" fill="#ff5533" />
   </g>
 </svg>

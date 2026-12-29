@@ -16,7 +16,7 @@
   /* Beside the bell, and as plain. Only where there's a large screen to fill. */
   .menu-button.full-screen-button { color: var(--text); background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .full-screen-button svg { width: 28px; height: 28px; stroke-width: 2.4; }
-  @media (hover: hover) { .menu-button.full-screen-button:hover { color: var(--accent); } }
+  @media (hover: hover) { .menu-button.full-screen-button:hover { color: var(--icon-hover); } }
   @media (max-width: 600px) { .full-screen-button { display: none; } }
   /* The cover is as tall as the most text allowed beside it, with the player
      (see fitText in now_playing.js), so the player stays put between songs. */
@@ -48,7 +48,7 @@
   .np-controls button { aspect-ratio: 1; border: 0; border-radius: 50%; background: none; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
   .np-controls svg { width: 78%; fill: currentColor; stroke-width: 3; }
   .np-controls [data-action="toggle"] svg { width: 89%; }
-  @media (hover: hover) { .np-controls button:hover:not(:disabled) { color: var(--pick); } }
+  @media (hover: hover) { .np-controls button:hover:not(:disabled) { color: var(--icon-hover); } }
 
   .np-more, .np-heading { display: none; }
   .np-facts { display: flex; flex-direction: column; }
@@ -63,14 +63,15 @@
     font: inherit; font-size: 0.9rem; min-height: 40px; padding: 0 0.8rem; border: 1px solid var(--border-light); border-radius: 8px;
     background: var(--glass, none); color: inherit; cursor: pointer;
   }
-  /* What's selected. Green can clash with the cover's colours, so when Settings
-     has those behind the page (it only has an .np-glow then) it's one of them,
+  /* What's selected. It's neutral, but when Settings has the cover's colours
+     behind the page (it only has an .np-glow then) it's one of them,
      or the text's colour for a cover with none. That replaces the accent colour
      of everything here, the menu and notifications included. Registered as a
      colour so it can fade with the page. */
-  @property --pick { syntax: "<color>"; inherits: true; initial-value: #1db954; }
-  body { --pick: var(--accent); --dot: var(--accent); --badge: var(--accent-fill); --on-dot: var(--on-accent); }
-  body:has(.np-glow) { --pick: var(--pick-light, var(--text)); --accent: var(--pick); --accent-fill: var(--pick); --on-accent: var(--bg); --badge: var(--dot); --float-icon: var(--pick); --dot: var(--dot-light, var(--text)); --on-dot: var(--on-dot-light, var(--bg)); transition: --pick 1.2s ease, --dot 1.2s ease; }
+  @property --pick { syntax: "<color>"; inherits: true; initial-value: #1a1a1a; }
+  @property --badge { syntax: "<color>"; inherits: true; initial-value: #1a1a1a; }
+  body { --pick: var(--accent); --badge: var(--accent-fill); --on-dot: var(--on-accent); }
+  body:has(.np-glow) { --pick: var(--pick-light, var(--text)); --accent: var(--pick); --accent-fill: var(--pick); --on-accent: var(--bg); --badge: var(--dot-light, var(--text)); --float-icon: var(--pick); --float-hover: var(--text); --icon-hover: var(--pick); --dot: var(--dot-light, var(--logo-dot)); --on-dot: var(--on-dot-light, var(--bg)); transition: --pick 1.2s ease, --dot 1.2s ease, --badge 1.2s ease; }
   .bell .badge { background: var(--badge); color: var(--on-dot); }
   body:has(.np-glow) :focus-visible { outline-color: var(--pick); }
   .np-page:has(> .np-glow) .np-bar div { background: var(--text); }
@@ -142,8 +143,7 @@
   .menu-open .tinted .np-glow, .menu-open .tinted .np-page::after { visibility: visible; }
   .menu-open .tinted .panel { background: none; }
   @media (prefers-color-scheme: dark) {
-    body { --dot: #fff; --badge: var(--dot); --on-dot: #000; }
-    body:has(.np-glow) { --pick: var(--pick-dark, var(--text)); --dot: var(--dot-dark, #fff); --on-dot: var(--on-dot-dark, #000); }
+    body:has(.np-glow) { --pick: var(--pick-dark, var(--text)); --dot: var(--dot-dark, var(--logo-dot)); --badge: var(--dot-dark, #fff); --on-dot: var(--on-dot-dark, #000); }
     /* The corners are brighter than text can be read on, so they scroll away
        with the top of the page. The rest stays. */
     .np-glow { position: absolute; height: 100vh; background: none; -webkit-mask-image: none; mask-image: none; }
