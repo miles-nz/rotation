@@ -45,8 +45,9 @@
 }
 
 /* Base page chrome, shared by every template. */
+:root { --page-top: 2rem; }
 body {
-  font-family: system-ui, sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1rem;
+  font-family: system-ui, sans-serif; max-width: 40rem; margin: var(--page-top) auto 4rem; padding: 0 1rem;
   overflow-wrap: break-word;
   background: var(--bg); color: var(--text);
 }
@@ -193,7 +194,7 @@ legend { font-weight: bold; padding: 0 0.4rem; }
 .dropdown section:last-child { border-bottom: 0; }
 .panel[hidden], .badge[hidden] { display: none; }
 .menu-open { overflow: hidden; }
-.menu-body { max-width: 40rem; margin: 4rem auto; padding: 0 1rem; }
+.menu-body { max-width: 40rem; margin: var(--page-top) auto 4rem; padding: 0 1rem; }
 .quick-tools section { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
 .quick-tools h2 { font-size: 1rem; margin: 0; }
 .quick-tools p { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.4; }
