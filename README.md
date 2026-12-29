@@ -1,3 +1,5 @@
+![rotation](static/wordmark.png)
+
 # rotation
 
 A small local web app for managing a Spotify library. The homepage shows the
