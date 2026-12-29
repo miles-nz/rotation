@@ -2,6 +2,7 @@
 {% block title %}rotation{% endblock %}
 {% block logo %}<h1 class="wordmark"><span class="logo" aria-hidden="true"></span>rotation</h1>{% endblock %}
 {% block nav %}{% endblock %}
+{% block page_actions %}<button class="menu-button full-screen-button" id="full-screen-open" type="button" title="Full screen"><span class="visually-hidden">Full screen</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3" /></svg></button>{% endblock %}
 {% block extra_style %}
   #page .page-head { border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
   /* Comfortaa Bold with just the letters in "rotation", kept in the page so
@@ -12,6 +13,11 @@
     display: flex; align-items: center; gap: 0.5rem; -webkit-tap-highlight-color: transparent;
     font: 700 31px/1 "Wordmark", sans-serif; letter-spacing: -0.4px; -webkit-text-stroke: 1px currentColor;
   }
+  /* Beside the bell, and as plain. Only where there's a large screen to fill. */
+  .menu-button.full-screen-button { color: var(--text); background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .full-screen-button svg { width: 28px; height: 28px; stroke-width: 2.4; }
+  @media (hover: hover) { .menu-button.full-screen-button:hover { color: var(--accent); } }
+  @media (max-width: 600px) { .full-screen-button { display: none; } }
   /* The cover is as tall as the most text allowed beside it, with the player
      (see fitText in now_playing.js), so the player stays put between songs. */
   .np { display: grid; grid-template-columns: minmax(0, 18.5rem) minmax(0, 1fr); gap: 1.5rem; margin: 1.5rem 0; }
@@ -343,8 +349,49 @@
       </div>
     </div>
 
+  {% endif %}
+{% endblock %}
+{% block after_page %}
+  {% if logged_in %}
+    {# The full-screen view. Outside the page, which can't be used while it's open. #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='full_screen.css') }}">
+    <div class="fs nothing plain {{ full_screen.layout }}" id="full-screen" role="dialog" aria-modal="true" aria-label="Full screen" tabindex="-1" data-facts="{{ full_screen.facts | tojson }}" hidden>
+      <div class="fs-back" data-fs="back" aria-hidden="true"><img alt=""><img alt=""></div>
+      <div class="fs-shade" aria-hidden="true"></div>
+      <div class="fs-logo">
+        <svg aria-hidden="true" viewBox="11.25 5 87.5 100">
+          <defs><linearGradient id="fs-shine" gradientUnits="userSpaceOnUse" x1="23" y1="23" x2="87" y2="87"><stop offset="0.32" /><stop class="shine" offset="0.5" /><stop offset="0.68" /></linearGradient></defs>
+          <path fill="none" stroke="url(#fs-shine)" stroke-width="7.5" stroke-linecap="round" d="M15 15h40a40 40 0 1 1-40 40M15 28h40a27 27 0 1 1-27 27M15 41h40a14 14 0 1 1-14 14" />
+          <circle cx="55" cy="55" r="6.5" />
+        </svg>
+        <span>rotation</span>
+      </div>
+      <div class="fs-cover">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
+        <img data-fs="cover" alt="" hidden>
+      </div>
+      <div class="fs-text">
+        <div class="fs-song">
+          <h2 class="fs-title" data-fs="title"></h2>
+          <p class="fs-artists" data-fs="artists"></p>
+          <p class="fs-album" data-fs="album"></p>
+        </div>
+        <div class="fs-player" data-fs="player" hidden>
+          <div class="fs-bar"><div data-fs="bar"></div></div>
+          <div class="fs-times"><span data-fs="elapsed"></span><span data-fs="length"></span></div>
+        </div>
+      </div>
+      <div class="fs-facts" data-fs="facts" hidden>
+        <div class="fs-item" data-fs="item"></div>
+        <div class="fs-dots" data-fs="dots"></div>
+      </div>
+      <p class="fs-empty" data-fs="empty">Checking what's playing…</p>
+      <button class="fs-close" data-fs="close" type="button" aria-label="Close full screen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+    </div>
+
     <script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>
     {% if cover_background %}<script src="{{ url_for('static', filename='art_colours.js') }}"></script>{% endif %}
+    <script src="{{ url_for('static', filename='full_screen.js') }}"></script>
     <script src="{{ url_for('static', filename='now_playing.js') }}"></script>
   {% endif %}
 {% endblock %}

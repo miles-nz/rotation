@@ -46,6 +46,7 @@ import playlists.ranking_dismissals as ranking_dismissals_module
 import playlists.removal_history as removal_history_module
 import playlists.snapshots as snapshots_module
 import playlists.song_details as song_details_module
+import playlists.song_facts as song_facts_module
 import lastfm.album_switches as album_switches_module
 import lastfm.find_more_hidden as find_more_hidden_module
 import lastfm.find_more_like_this as find_more_module
@@ -826,6 +827,7 @@ def home():
         logged_in=logged_in,
         show_menu=logged_in,
         cover_background=_cover_background(),
+        full_screen=_full_screen_settings(),
         lastfm_ready=_lastfm_configured(),
         play_periods=song_details_module.PLAY_PERIODS,
     )
@@ -918,7 +920,14 @@ def now_playing_song():
     updating = song_details_module.refresh_in_background(
         lambda: get_authenticated_client(long_running=True), tiers, _lastfm_configured()
     )
-    return jsonify({**song_details_module.details(track, tiers), "updating": updating})
+    return jsonify(
+        {
+            **song_details_module.details(track, tiers),
+            "artist": (track["artist_names"] or [""])[0],
+            "facts": song_facts_module.for_song(track),
+            "updating": updating,
+        }
+    )
 
 
 @app.route("/api/now-playing/tags")
@@ -1051,6 +1060,7 @@ def api_search():
                 "uri": track["uri"],
                 "name": track["name"],
                 "artists": ", ".join(a["name"] for a in track["artists"]),
+                "first_artist": track["artists"][0]["name"] if track["artists"] else "",
                 "image_url": images[0]["url"] if images else None,
             }
         )
@@ -1168,7 +1178,23 @@ def _cover_background() -> bool:
     return settings_store.get("cover_background", lambda: True)
 
 
+FULL_SCREEN_LAYOUTS = {"side": "Side by side", "edge": "Edge to edge"}
+
+
+def _full_screen_settings() -> dict:
+    """How the homepage's full-screen view looks: its "layout", one of
+    FULL_SCREEN_LAYOUTS, and whether it shows stats and "facts"."""
+    layout = settings_store.get("full_screen_layout")
+    return {
+        "layout": layout if layout in FULL_SCREEN_LAYOUTS else "side",
+        "facts": settings_store.get("full_screen_facts", lambda: True),
+    }
+
+
 def _parse_settings_form(form) -> dict:
+    layout = form.get("full_screen_layout")
+    if layout not in FULL_SCREEN_LAYOUTS:
+        raise ValueError("Pick a full-screen layout.")
     days = cascade_scheduler.schedule_settings()["days"]
     if form.get("cascade_schedule_mode") == "days":
         schedule = {d: _parse_hour(form.get(f"day_hour_{d}")) for d in days if form.get(f"day_{d}") == "on"}
@@ -1182,6 +1208,8 @@ def _parse_settings_form(form) -> dict:
         "cascade_auto_schedule": schedule,
         "snapshot_hour": _parse_hour(form.get("snapshot_hour")),
         "cover_background": form.get("cover_background") == "on",
+        "full_screen_layout": layout,
+        "full_screen_facts": form.get("full_screen_facts") == "on",
         local_year.ZONE_KEY: local_year.parse_zone(form.get("time_zone")),
     }
 
@@ -1203,6 +1231,8 @@ def settings_page():
         cascade=cascade_scheduler.schedule_settings(),
         snapshot_hour=snapshot_scheduler.configured_hour(),
         cover_background=_cover_background(),
+        full_screen=_full_screen_settings(),
+        full_screen_layouts=FULL_SCREEN_LAYOUTS,
         has_cascade_default=bool(_stored_default("cascade")),
         error=error,
         saved=request.args.get("saved") == "1" and error is None,
@@ -1220,6 +1250,55 @@ def save_new_year_utc_offset():
     except ValueError as e:
         return jsonify({"error": "invalid", "detail": str(e)}), 400
     return jsonify({"ok": True})
+
+
+# --- Song Facts ---------------------------------------------------------
+
+
+def _song_facts_page(error: str | None = None, **typed):
+    """typed: what was in the form that had an error, to put back in it."""
+    return render_template(
+        "song_facts.html",
+        needs_credentials=not _credentials_configured(),
+        songs=song_facts_module.list_songs(),
+        max_length=song_facts_module.MAX_FACT_LENGTH,
+        error=error,
+        typed=typed,
+    )
+
+
+@app.route("/song-facts")
+def song_facts_page():
+    return _song_facts_page()
+
+
+@app.route("/song-facts/add", methods=["POST"])
+def song_facts_add():
+    """Facts for one song, or for several pasted in together."""
+    form = request.form
+    try:
+        if "pasted" in form:
+            entries = song_facts_module.parse(form["pasted"])
+        else:
+            entries = [(form.get("title", ""), form.get("artist", ""), form.get("facts", "").splitlines())]
+        added = song_facts_module.add(entries)
+    except ValueError as e:
+        return _song_facts_page(str(e), **form.to_dict()), 400
+    flash(f"Added {added} fact{'' if added == 1 else 's'}." if added else "You already had all of those.")
+    return redirect(url_for("song_facts_page"))
+
+
+@app.route("/song-facts/edit", methods=["POST"])
+def song_facts_edit():
+    form = request.form
+    title, artist = form.get("title", ""), form.get("artist", "")
+    facts = [] if form.get("action") == "delete" else form.get("facts", "").splitlines()
+    try:
+        song_facts_module.replace(title, artist, facts)
+    except ValueError as e:
+        return _song_facts_page(str(e), editing=(title, artist), edited=form.get("facts", "")), 400
+    flash(f"Saved {title}." if any(f.strip() for f in facts) else f"Deleted the facts for {title}.")
+    return redirect(url_for("song_facts_page"))
 
 
 # --- Liked Songs Sync -------------------------------------------------

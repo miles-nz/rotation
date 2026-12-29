@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Song Facts - rotation{% endblock %}
+{% block extra_style %}
+.facts-form { display: grid; gap: 0.8rem; }
+.facts-form label { display: grid; gap: 0.3rem; }
+.facts-form .names { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 0.8rem; }
+.facts-form textarea { width: 100%; line-height: 1.45; resize: vertical; }
+.facts-form .button { justify-self: start; margin-right: 0; }
+.facts-form .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.combo-option img { width: 2rem; height: 2rem; border-radius: 4px; object-fit: cover; background: var(--thumb-bg); flex-shrink: 0; }
+.combo-option { width: 100%; border: 0; background: none; color: inherit; font-size: 1rem; text-align: left; }
+.combo-option .hint { display: block; font-size: 0.85rem; }
+.facts-page summary { cursor: pointer; }
+.facts-page summary strong { font-weight: 600; }
+.facts-page details[open] > summary { margin-bottom: 0.8rem; }
+.facts-page pre { margin: 0; padding: 0.7rem 0.8rem; border-radius: 8px; background: var(--secondary-bg); font-size: 0.85rem; white-space: pre-wrap; }
+{% endblock %}
+{% block content %}
+<h1>Song Facts</h1>
+
+{% if needs_credentials %}
+{% include "_needs_spotify.html" %}
+{% else %}
+<div class="facts-page">
+{% for message in get_flashed_messages() %}
+<p class="notice" role="status">{{ message }}</p>
+{% endfor %}
+{% if error %}<p class="warning" role="alert">{{ error }}</p>{% endif %}
+
+<p>
+    Shown in between your stats in the full-screen view, on every release of the
+    song. The only facts there are the ones you add here.
+</p>
+
+<h2>Add facts</h2>
+<form class="facts-form" method="post" action="{{ url_for('song_facts_add') }}">
+    <div class="combo" id="song-search" hidden>
+        <input class="combo-input" type="search" autocomplete="off" placeholder="Search Spotify for a song" aria-label="Search Spotify for a song">
+        <div class="combo-panel"></div>
+    </div>
+    <div class="names">
+        <label>Title <input type="text" name="title" id="fact-title" required maxlength="300" value="{{ typed.title }}"></label>
+        <label>Artist <input type="text" name="artist" id="fact-artist" required maxlength="300" value="{{ typed.artist }}"></label>
+    </div>
+    <label>
+        <span>Facts <span class="hint">(one on each line, up to {{ max_length }} characters)</span></span>
+        <textarea name="facts" id="fact-text" rows="4" required>{{ typed.facts }}</textarea>
+    </label>
+    <button class="button" type="submit">Add</button>
+</form>
+
+<details class="list-row" style="margin-top: 1.5rem" {% if typed.pasted is defined %}open{% endif %}>
+    <summary><strong>Paste facts for several songs</strong></summary>
+    <form class="facts-form" method="post" action="{{ url_for('song_facts_add') }}">
+        <p class="hint" style="margin: 0">Start each song with its title and artist, and leave a blank line before the next one:</p>
+<pre>Title | Artist
+A fact about the song
+Another fact about it
+
+Another title | Another artist
+A fact about that one</pre>
+        <textarea name="pasted" rows="10" required aria-label="Facts for several songs">{{ typed.pasted }}</textarea>
+        <button class="button" type="submit">Add all</button>
+    </form>
+</details>
+
+<h2>Your facts ({{ songs | length }} song{{ "" if songs | length == 1 else "s" }})</h2>
+{% if not songs %}<p class="hint">None yet.</p>{% endif %}
+{% for song in songs %}
+{% set editing = typed.editing == (song.title, song.artist) %}
+<details class="list-row" {% if editing %}open{% endif %}>
+    <summary><strong>{{ song.title }}</strong> <span class="hint">{{ song.artist }} · {{ song.facts | length }} fact{{ "" if song.facts | length == 1 else "s" }}</span></summary>
+    <form class="facts-form" method="post" action="{{ url_for('song_facts_edit') }}">
+        <input type="hidden" name="title" value="{{ song.title }}">
+        <input type="hidden" name="artist" value="{{ song.artist }}">
+        <textarea name="facts" rows="{{ [song.facts | length * 2, 4] | max }}" aria-label="Facts about {{ song.title }}, one on each line">{{ typed.edited if editing else song.facts | join("\n") }}</textarea>
+        <div class="actions">
+            <button class="button" type="submit">Save</button>
+            <button class="button secondary" type="submit" name="action" value="delete" data-confirm="Delete every fact for {{ song.title }}?">Delete all</button>
+        </div>
+    </form>
+</details>
+{% endfor %}
+</div>
+
+<script>
+    document.querySelectorAll("[data-confirm]").forEach((button) =>
+        button.addEventListener("click", (e) => {
+            if (!confirm(button.dataset.confirm)) e.preventDefault();
+        }),
+    );
+
+    // Searching only fills in the title and artist, so they can be typed instead.
+    (() => {
+        const box = document.getElementById("song-search");
+        const input = box.querySelector("input");
+        const panel = box.querySelector(".combo-panel");
+        let timer = null;
+        let latest = 0;
+        box.hidden = false;
+
+        const show = (...rows) => {
+            panel.replaceChildren(...rows);
+            panel.style.display = rows.length ? "block" : "none";
+        };
+        const say = (text) => {
+            const row = document.createElement("div");
+            row.className = "combo-empty";
+            row.textContent = text;
+            show(row);
+        };
+
+        function option(song) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "combo-option";
+            const image = document.createElement("img");
+            image.alt = "";
+            if (song.image_url) image.src = song.image_url;
+            const text = document.createElement("span");
+            const artists = document.createElement("span");
+            artists.className = "hint";
+            artists.textContent = song.artists;
+            text.append(song.name, artists);
+            button.append(image, text);
+            button.addEventListener("click", () => {
+                document.getElementById("fact-title").value = song.name;
+                document.getElementById("fact-artist").value = song.first_artist;
+                input.value = "";
+                show();
+                document.getElementById("fact-text").focus();
+            });
+            return button;
+        }
+
+        async function search() {
+            const typed = input.value.trim();
+            const mine = ++latest;
+            if (typed.length < 2) return show();
+            try {
+                const response = await fetch("{{ url_for('api_search') }}?q=" + encodeURIComponent(typed));
+                if (!response.ok) throw new Error();
+                const songs = await response.json();
+                if (mine !== latest) return;
+                if (songs.length) show(...songs.map(option));
+                else say("No songs found.");
+            } catch {
+                if (mine === latest) say("Couldn't search just now. You can type the title and artist instead.");
+            }
+        }
+
+        input.addEventListener("input", () => {
+            clearTimeout(timer);
+            timer = setTimeout(search, 300);
+        });
+        input.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") e.preventDefault(); // not the form's Add
+            if (e.key === "Escape") show();
+        });
+        document.addEventListener("click", (e) => {
+            if (!box.contains(e.target)) show();
+        });
+    })();
+</script>
+{% endif %}
+{% endblock %}

@@ -106,6 +106,29 @@
         <input type="checkbox" id="cover-background" name="cover_background" {% if cover_background %}checked{% endif %}>
     </div>
 
+    <div class="setting list-row">
+        <label class="about" for="full-screen-layout">
+            <strong>Full-screen layout</strong>
+            <span class="hint">How the homepage's full-screen view looks, for a TV or other large screen.</span>
+        </label>
+        <select name="full_screen_layout" id="full-screen-layout">
+            {% for value, label in full_screen_layouts.items() %}
+            <option value="{{ value }}" {% if value == full_screen.layout %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="setting list-row">
+        <div class="about">
+            <label for="full-screen-facts">
+                <strong>Full-screen stats and facts</strong>
+                <span class="hint">Shows your plays of the song in the full-screen view, along with any facts you've added.</span>
+            </label>
+            <a class="hint" href="{{ url_for('song_facts_page') }}">Song Facts</a>
+        </div>
+        <input type="checkbox" id="full-screen-facts" name="full_screen_facts" {% if full_screen.facts %}checked{% endif %}>
+    </div>
+
     <p><button class="button" type="submit">Save</button></p>
 </form>
 

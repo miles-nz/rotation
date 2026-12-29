@@ -1,0 +1,317 @@
+// The homepage's full-screen view: the song that's playing, for a TV or other
+// large screen. now_playing.js tells it what's playing and what's known about
+// the song, so it asks Spotify for nothing itself.
+//
+//   fullScreen.setSong(track, emptyText)  what's playing, or null
+//   fullScreen.setDetails(details)        about that song, or null until they've loaded
+//   fullScreen.setProgress(elapsed, length, part)  as shown, with part from 0 to 1, or nothing to hide it
+const fullScreen = (() => {
+    const HIDE_AFTER = 3000; // ms without the mouse moving
+    const FACT_EVERY = 9000; // ms, or longer for a long fact
+    const PER_LETTER = 75;
+
+    const view = document.getElementById("full-screen");
+    const opener = document.getElementById("full-screen-open");
+    const page = document.getElementById("page");
+    const el = (name) => view.querySelector(`[data-fs="${name}"]`);
+    const wantsFacts = view.dataset.facts === "true";
+    const edge = view.classList.contains("edge");
+
+    let track = null;
+    let items = []; // the stats and facts, in the order they're shown
+    let at = 0;
+    let factTimer = null;
+    let hideTimer = null;
+    let wakeLock = null;
+    let mouseAt = null;
+
+    // --- Text ---
+
+    // Sizes to try, as [size, lines], until one holds all of the text. Past the
+    // last it's cut short with an ellipsis.
+    function fit(text, sizes) {
+        for (const [size, lines] of sizes) {
+            text.style.setProperty("--size", size);
+            text.style.webkitLineClamp = lines;
+            if (text.scrollHeight <= text.clientHeight + 1) return;
+        }
+    }
+
+    function fitText() {
+        if (view.hidden || !track) return;
+        const bigger = view.classList.contains("plain") && !edge;
+        fit(el("title"), edge ? [[92, 3], [76, 3], [62, 4]] : [...(bigger ? [[120, 3]] : []), [104, 3], [86, 3], [68, 4]]);
+        fit(el("artists"), edge ? [[46, 2], [38, 2]] : [[52, 2], [42, 2]]);
+        fit(el("album"), edge ? [[32, 2], [28, 2]] : [[34, 2], [28, 2]]);
+        fitItem();
+    }
+
+    // A fact shrinks until it fits its box.
+    function fitItem() {
+        const box = el("item");
+        const text = box.querySelector("p:last-child");
+        if (!text) return;
+        const sizes = box.querySelector(".fs-big") ? [34, 28] : edge ? [40, 34, 29, 25] : [38, 32, 28, 24];
+        for (const size of sizes) {
+            text.style.setProperty("--size", size);
+            if (box.firstElementChild.offsetHeight <= box.clientHeight) return;
+        }
+    }
+
+    // --- Background ---
+
+    // How much to dim a blurred cover, so white text can be read on its
+    // brightest part. A pale cover's colour is strengthened too, or it would
+    // just be grey.
+    function blurFor(image) {
+        let dim = 0.3;
+        let richer = 1.25;
+        try {
+            const canvas = document.createElement("canvas");
+            canvas.width = canvas.height = 8;
+            const context = canvas.getContext("2d");
+            context.imageSmoothingQuality = "high";
+            context.drawImage(image, 0, 0, 8, 8);
+            const { data } = context.getImageData(0, 0, 8, 8);
+            let brightest = 1;
+            let colour = 1;
+            for (let i = 0; i < data.length; i += 4) {
+                const [r, g, b] = data.subarray(i, i + 3);
+                brightest = Math.max(brightest, 0.2126 * r + 0.7152 * g + 0.0722 * b);
+                colour += (Math.max(r, g, b) - Math.min(r, g, b)) / 64;
+            }
+            dim = Math.min(0.9, (0.33 * 255) / brightest);
+            richer = Math.min(6, Math.max(1.25, 50 / colour));
+        } catch {} // a browser that won't let covers be read
+        return `blur(calc(120 * var(--u))) saturate(${richer.toFixed(2)}) brightness(${dim.toFixed(3)})`;
+    }
+
+    let backgroundUrl = null;
+    function showBackground(url) {
+        if (url === backgroundUrl) return;
+        backgroundUrl = url;
+        const [shown, next] = [...el("back").children].sort((a) => (a.classList.contains("on") ? -1 : 1));
+        if (!url) {
+            shown.classList.remove("on");
+            return;
+        }
+        const image = new Image();
+        image.crossOrigin = "anonymous";
+        image.onload = () => {
+            if (url !== backgroundUrl) return; // another song has started since
+            next.style.filter = blurFor(image);
+            next.crossOrigin = "anonymous";
+            next.src = url;
+            next.classList.add("on");
+            shown.classList.remove("on");
+        };
+        image.onerror = () => url === backgroundUrl && shown.classList.remove("on");
+        image.src = url;
+    }
+
+    // --- Stats and facts ---
+
+    const nth = (n) => {
+        const ending = n % 100 >= 11 && n % 100 <= 13 ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th";
+        return n.toLocaleString() + ending;
+    };
+    const most = (rank, what) => (rank === 1 ? `your most played ${what}` : `your ${nth(rank)} most played ${what}`);
+    const stat = (big, rest) => ({ big, rest, text: `${big} ${rest}` });
+
+    function statsFor({ plays, artist }) {
+        if (!plays) return [];
+        const all = plays.periods.all;
+        const stats = [];
+        if (all.count) stats.push(stat(all.count.toLocaleString(), `${all.count === 1 ? "play" : "plays"}, ${most(all.rank, "song")}`));
+        if (plays.first) {
+            const date = new Date(plays.first * 1000);
+            const day = date.toLocaleDateString(undefined, { day: "numeric", month: "long" });
+            stats.push({
+                big: String(date.getFullYear()),
+                rest: `is when you first played this, on ${day}`,
+                text: `You first played this on ${date.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}`,
+            });
+        }
+        if (all.artist_count) {
+            stats.push(stat(all.artist_count.toLocaleString(), `${all.artist_count === 1 ? "play" : "plays"} of ${artist}, ${most(all.artist_rank, "artist")}`));
+        }
+        return stats;
+    }
+
+    // Takes turns, starting with a fact. Whichever there's more of has the rest.
+    function mix(facts, stats) {
+        const mixed = [];
+        for (let i = 0; i < Math.max(facts.length, stats.length); i++) {
+            if (i < facts.length) mixed.push({ text: facts[i] });
+            if (i < stats.length) mixed.push(stats[i]);
+        }
+        return mixed;
+    }
+
+    function showItem(index) {
+        clearTimeout(factTimer);
+        at = index;
+        const item = items[at];
+        const content = document.createElement("div");
+        for (const [text, className] of edge && item.big ? [[item.big, "fs-big"], [item.rest, ""]] : [[item.text, ""]]) {
+            const line = document.createElement("p");
+            line.className = className;
+            line.textContent = text;
+            content.append(line);
+        }
+        el("item").replaceChildren(content);
+        [...el("dots").children].forEach((dot, i) => (i === at ? dot.setAttribute("aria-current", "true") : dot.removeAttribute("aria-current")));
+        fitItem();
+        keepTurning();
+    }
+
+    function keepTurning() {
+        clearTimeout(factTimer);
+        if (view.hidden || items.length < 2) return;
+        factTimer = setTimeout(() => showItem((at + 1) % items.length), Math.max(FACT_EVERY, items[at].text.length * PER_LETTER));
+    }
+
+    function showItems(next) {
+        // Details are asked for again while plays are being updated.
+        const showing = items[at] && items[at].text;
+        if (JSON.stringify(next) === JSON.stringify(items)) return;
+        items = next;
+        el("dots").replaceChildren(
+            ...(items.length > 1 ? items : []).map((_, i) => {
+                const dot = document.createElement("button");
+                dot.type = "button";
+                dot.setAttribute("aria-label", `${i + 1} of ${items.length}`);
+                dot.append(document.createElement("span"));
+                dot.addEventListener("click", () => showItem(i));
+                return dot;
+            }),
+        );
+        if (items.length) showItem(Math.max(0, items.findIndex((item) => item.text === showing)));
+        else {
+            clearTimeout(factTimer);
+            el("item").replaceChildren();
+        }
+    }
+
+    function setPlain(plain) {
+        view.classList.toggle("plain", plain);
+        el("facts").hidden = plain;
+    }
+
+    // --- What now_playing.js calls ---
+
+    function setSong(next, emptyText) {
+        const changed = (next && next.uri) !== (track && track.uri);
+        track = next;
+        view.classList.toggle("nothing", !track);
+        el("empty").hidden = !!track;
+        el("empty").textContent = track ? "" : emptyText;
+        if (!changed) return;
+        showItems([]);
+        showBackground(track && track.image_url);
+        if (!track) return;
+        // Only songs have any. Until this one's have loaded, their place is
+        // kept if the last song had some, so the page doesn't jump.
+        if (!wantsFacts || track.kind !== "song") setPlain(true);
+        el("title").textContent = track.title;
+        el("artists").textContent = track.artists;
+        el("album").textContent = [track.album, track.year].filter(Boolean).join(", ");
+        const cover = el("cover");
+        cover.hidden = !track.image_url;
+        if (track.image_url) cover.src = track.image_url;
+        else cover.removeAttribute("src");
+        fitText();
+    }
+
+    function setDetails(details) {
+        if (!wantsFacts || !details || !track || details.uri !== track.uri) return;
+        const next = mix(details.facts, statsFor(details));
+        const wasPlain = view.classList.contains("plain");
+        setPlain(!next.length);
+        showItems(next);
+        if (wasPlain !== !next.length) fitText();
+    }
+
+    function setProgress(elapsed, length, part) {
+        el("player").hidden = part === undefined;
+        if (part === undefined) return;
+        el("elapsed").textContent = elapsed;
+        el("length").textContent = length;
+        el("bar").style.width = `${part * 100}%`;
+    }
+
+    // --- Opening and closing ---
+
+    // The close button and pointer show while the mouse is moving.
+    function wake() {
+        view.classList.remove("still");
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => view.classList.add("still"), HIDE_AFTER);
+    }
+
+    // Keeps the screen on. The browser stops doing that when the page is hidden.
+    async function stayAwake() {
+        if (view.hidden || document.hidden || !navigator.wakeLock) return;
+        try {
+            const lock = await navigator.wakeLock.request("screen");
+            if (view.hidden) lock.release();
+            else wakeLock = lock;
+        } catch {} // such as on low battery
+    }
+
+    function open() {
+        view.hidden = false;
+        page.inert = true;
+        document.documentElement.classList.add("fs-open");
+        view.focus();
+        // Without it, as on an iPhone, the view still fills the window.
+        const request = view.requestFullscreen || view.webkitRequestFullscreen;
+        if (request) Promise.resolve(request.call(view)).then(() => view.hidden && leaveFullscreen()).catch(() => {});
+        fitText();
+        keepTurning();
+        wake();
+        stayAwake();
+    }
+
+    const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+    const leaveFullscreen = () => {
+        if (fullscreenElement()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    };
+
+    function close() {
+        if (view.hidden) return;
+        view.hidden = true;
+        page.inert = false;
+        document.documentElement.classList.remove("fs-open");
+        clearTimeout(factTimer);
+        clearTimeout(hideTimer);
+        if (wakeLock) wakeLock.release();
+        wakeLock = null;
+        leaveFullscreen();
+        opener.focus();
+    }
+
+    opener.addEventListener("click", open);
+    el("close").addEventListener("click", close);
+    view.addEventListener("pointermove", (e) => {
+        // Browsers also say it moved when what's under it changes.
+        const now = `${e.screenX},${e.screenY}`;
+        if (now !== mouseAt) wake();
+        mouseAt = now;
+    });
+    view.addEventListener("pointerdown", wake);
+    document.addEventListener("keydown", (e) => {
+        if (view.hidden) return;
+        wake();
+        if (e.key === "Escape") close();
+    });
+    // Leaving full screen any other way, such as with Esc, closes it too.
+    for (const name of ["fullscreenchange", "webkitfullscreenchange"]) {
+        document.addEventListener(name, () => fullscreenElement() || close());
+    }
+    document.addEventListener("visibilitychange", stayAwake);
+    new ResizeObserver(fitText).observe(view);
+    document.fonts.ready.then(fitText);
+
+    return { setSong, setDetails, setProgress };
+})();

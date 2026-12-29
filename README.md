@@ -99,6 +99,29 @@ this year" condition, Old Songs on Repeat, Ranking Check, Playlist Overlap and
 Album Swap. On Automatic, it's the time zone of the browser you last opened the
 app in. Scheduled scans and snapshots still run at a set hour in UTC.
 
+### Full screen
+
+The button next to the bell fills the screen with the song that's playing, for a
+TV or other large screen: the cover, over a blurred copy of itself, with the logo
+and progress bar. It isn't on phones. The close button and the pointer hide after 3 seconds and
+come back when the mouse moves, and Esc closes it too. The screen stays on while
+it's open, where the browser allows that. It asks Spotify for nothing extra.
+
+On the **Settings** page:
+
+- **Full-screen layout** - Side by side, or Edge to edge, where the cover is as
+  tall as the screen.
+- **Full-screen stats and facts** - whether to show, a few seconds each, your plays
+  of the song and its rank, when you first played it, and your plays of its artist
+  (all time). Without them, or for a song that has none, the rest is bigger or
+  moves to the middle.
+
+Facts about a song are shown in between its stats. They only come from the
+**Song Facts** page, in the menu, where you add them yourself, one song at a time or
+pasted in for several. The app never looks any up. They show for every release of
+the song. They're kept in `song_facts.json` in `DATA_DIR`, which is gitignored, so
+local runs and Railway each have their own.
+
 ## Tools
 
 - **Liked Songs Sync** - keeps your Liked Songs in sync with the union of

@@ -110,6 +110,7 @@
                     ? "Spotify is playing something it doesn't name, like an advert."
                     : "Nothing's playing. Start a song in Spotify and it'll show up here.";
         }
+        fullScreen.setSong(track || null, el("empty").textContent);
         if (track && track.uri !== songBefore) showTrack(track);
         showColours(track && track.image_url);
         el("more").hidden = !track || track.kind !== "song";
@@ -248,6 +249,7 @@
             return;
         }
         const live = state.status !== "last";
+        if (!live) fullScreen.setProgress();
         const playing = state.status === "playing";
         const where = state.device ? ` on ${state.device}` : "";
         el("status").textContent = live
@@ -270,6 +272,7 @@
         el("elapsed").textContent = clock(at);
         el("length").textContent = length ? clock(length) : "";
         el("bar").style.width = length ? `${(at / length) * 100}%` : "0";
+        fullScreen.setProgress(clock(at), length ? clock(length) : "", length ? at / length : 0);
     }
 
     root.querySelectorAll("[data-action]").forEach((button) =>
@@ -309,6 +312,7 @@
             if (!stillShown()) return;
             details = next;
             renderDetails();
+            fullScreen.setDetails(details);
             // The ranking playlists or plays are being brought up to date.
             if (next.updating && attempt < MAX_DETAIL_RETRIES) {
                 detailsTimer = setTimeout(() => loadDetails(uri, attempt + 1), 3000);

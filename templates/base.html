@@ -34,6 +34,7 @@
       {% block nav %}<p class="nav nav-home"><a href="{{ url_for('home') }}">← Home</a></p>{% endblock %}
       {% if show_menu %}
         <div class="page-actions">
+          {% block page_actions %}{% endblock %}
           {% if request.endpoint != 'notifications' %}
             <a class="menu-button bell" href="{{ url_for('notifications') }}" data-panel="notifications" title="Notifications">
               <span class="visually-hidden">Notifications</span>
@@ -49,6 +50,7 @@
     <script>setUpLogo(document.querySelector(".page-head > :is(.logo-link, .wordmark)"), { mayAsk: {{ (request.endpoint == 'home') | tojson }} });</script>
     {% block content %}{% endblock %}
   </div>
+  {% block after_page %}{% endblock %}
   {% if show_menu %}
     <div id="menu-panel" class="panel" role="dialog" aria-label="Menu" tabindex="-1" hidden></div>
     <div id="notifications-panel" class="panel" role="dialog" aria-label="Notifications" tabindex="-1" hidden></div>

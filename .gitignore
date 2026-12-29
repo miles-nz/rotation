@@ -24,6 +24,9 @@ job_failures.json
 settings.json
 settings.json.tmp
 settings.json.unreadable
+song_facts.json
+song_facts.json.tmp
+song_facts.json.unreadable
 scrobble_fixes.json
 listen_through.json
 listen_through_pool.json
