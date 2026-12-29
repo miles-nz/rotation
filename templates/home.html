@@ -231,12 +231,16 @@
     .on-home .page-actions { margin-right: 2px; }
     .np-page { --head: calc(var(--page-top) + 48px + 1rem + 1px); }
     .np-screen:has(> .np:not([hidden])) { display: flex; flex-direction: column; box-sizing: border-box; min-height: calc(100svh - var(--head)); padding-bottom: 22px; }
-    .np { flex: 1; display: flex; flex-direction: column; gap: 0; text-align: center; margin: 1rem 0 0; }
-    /* The cover takes the room the text leaves, up to 80% of the width. */
-    .np-cover { flex: 1 0 5.5rem; container-type: size; display: grid; place-items: center; }
-    .np-art { width: min(80cqw, 100cqh); align-self: center; }
+    .np { flex: 1; display: flex; flex-direction: column; gap: 0; text-align: center; margin: 0.75rem 0 0; }
+    /* The cover takes the room the text leaves, up to 92% of the width. What's
+       left after that is shared between above it and below the text, so the text
+       stays close to the cover. */
+    .np::before { content: ""; flex: 1 0 0; }
+    .np-info { flex: 1 0 auto; }
+    .np-cover { flex: 1000 0 5.5rem; max-height: calc(0.92 * (100vw - 2rem)); container-type: size; display: grid; place-items: center; }
+    .np-art { width: min(92cqw, 100cqh); align-self: center; }
     .np-screen .np-message { text-align: center; }
-    .np-more { display: grid; place-items: center; align-self: center; width: 4rem; height: 2.75rem; margin: 0.25rem 0; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+    .np-more { display: grid; place-items: center; align-self: center; width: 4rem; height: 2.75rem; margin: 0 0 0.25rem; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
     @media (max-height: 599px) { .np-controls { width: 11rem; } .np-more { height: 2rem; } }
     .np-more[hidden] { display: grid !important; visibility: hidden; }
     .np-more svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -250,9 +254,11 @@
     .np-about::after { content: ""; margin-top: auto; scroll-snap-align: end; scroll-margin-bottom: calc(var(--float-room) + 1.5rem); }
     .np-periods { border-top: 0; padding-top: 0; }
     .np-name { font-size: 1.7rem; }
-    .np-text { margin-top: 0.9rem; }
+    .np-text { margin: 0.6rem 0 auto; }
     .np-year { margin: 0 auto; }
     .np-bar { margin-top: 0.8rem; }
+    /* The buttons have empty space of their own around the icons. */
+    .np-times { margin-bottom: 0; }
     .np-stats { grid-template: none; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; gap: 0.9rem 0.75rem; }
     .np-stats dd { font-size: 1rem; }
     .np-ranking .np-ranks { flex-basis: 100%; }
