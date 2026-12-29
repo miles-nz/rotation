@@ -184,6 +184,11 @@ legend { font-weight: bold; padding: 0 0.4rem; }
 .menu-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1rem; }
 .menu-links a { padding: 0.6rem 0; color: inherit; text-decoration: none; }
 .menu-links a:hover { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.25em; }
+.menu-account { display: flex; gap: 1.25rem; margin-top: 1.5rem; font-size: 0.9rem; }
+.page-head .menu-account { margin: 0 0 0 auto; }
+.menu-account a { color: inherit; text-decoration: none; }
+.menu-account a:last-child { color: var(--muted); }
+.menu-account a:hover { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.25em; }
 .menu-float, .close-panel svg { display: none; }
 
 @media (max-width: 600px) {
@@ -200,13 +205,19 @@ legend { font-weight: bold; padding: 0 0.4rem; }
     display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; box-sizing: border-box; width: 46px; height: 46px; padding: 0;
     border: 0; border-radius: 50%; color: var(--text); background: none; -webkit-tap-highlight-color: transparent;
   }
-  .round-button, .panel .close-panel {
+  .round-button, .panel .close-panel, .menu-account {
     background: var(--float-bg); box-shadow: var(--float-shadow);
     -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8);
   }
   .round-button svg, .close-panel svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .has-menu .menu-float { position: fixed; left: max(var(--float-gap), env(safe-area-inset-left)); bottom: var(--float-gap); z-index: 60; width: var(--float-size); height: var(--float-size); }
   .has-menu .menu-float, .panel .close-panel { color: var(--float-icon, var(--banner-text)); }
+  /* Level with the menu button, on the other side. */
+  .menu-body .menu-account, .has-menu .menu-account {
+    position: fixed; right: max(var(--float-gap), env(safe-area-inset-right)); bottom: var(--float-gap); z-index: 1;
+    gap: 0; margin: 0; padding: 0 0.5rem; border-radius: calc(var(--float-size) / 2); font-size: 1rem;
+  }
+  .menu-account a { display: flex; align-items: center; height: var(--float-size); padding: 0 0.75rem; }
   .menu-float svg { width: 24px; height: 24px; }
   .menu-float[aria-expanded="true"] .icon-open, .menu-float:not([aria-expanded="true"]) .icon-close { display: none; }
   /* The bell's lines are as thick as the logo's. The badge sits on its shoulder,

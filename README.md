@@ -72,7 +72,8 @@ leaves what you'd ticked or typed as it was. Cascade, Playlist Prepend and
 Album Swap have a button that runs your saved default straight away, and
 **Options** to choose something else first. On a phone, the menu is a round
 button that floats at the bottom left of every page, and turns into an X to
-close it.
+close it. **Settings** and **Log out** are at the top of the menu, or at the
+bottom right on a phone.
 
 **Notifications** (the bell next to Menu) lists what needs doing, with a count
 of them on every page. On a phone, the bell is at the top right of the homepage

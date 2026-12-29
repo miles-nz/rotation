@@ -109,7 +109,10 @@
         }
     }
 
-    setUp("menu", "Menu", { keep: true });
+    setUp("menu", "Menu", {
+        keep: true,
+        onLoad: (body) => body.querySelector(".close-panel").before(body.querySelector(".menu-account")),
+    });
     setUp("notifications", "Notifications", {
         dropdown: true,
         onLoad: (body) => showCount(Number(body.querySelector("[data-count]").dataset.count)),
