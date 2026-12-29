@@ -121,7 +121,7 @@ const ListeningVisuals = (() => {
     }
 
     function bindTabs() {
-        document.querySelectorAll(".visual-tabs a[data-view]").forEach((tab) => {
+        document.querySelectorAll(".choices a[data-view]").forEach((tab) => {
             tab.addEventListener("click", (event) => {
                 event.preventDefault();
                 open(tab.dataset.view, savedSettings(tab.dataset.view));

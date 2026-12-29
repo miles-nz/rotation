@@ -1,4 +1,4 @@
-// The shine on the homepage's logo can follow a phone as it's tilted, as if the
+// The shine on the logo can follow a phone as it's tilted, as if the
 // light stayed still in the room. It's turned on in Settings, for that phone
 // only, as each one has to allow it: an iPhone asks, and only after a tap.
 const tilt = (() => {
@@ -50,7 +50,8 @@ const tilt = (() => {
     }
 
     // Moves the logo's light, by setting --tilt on it: degrees round from where
-    // it rests, at the top right.
+    // it rests, at the top right. `tapped` is what can ask for permission again,
+    // if anything.
     function follow(logo, tapped) {
         if (!isOn() || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         let level = null; // how the phone's being held, which it slowly gets used to
@@ -90,7 +91,7 @@ const tilt = (() => {
 
         // A phone can forget that it was allowed, once the app's been closed.
         // Asking again needs a tap, so it waits for one on the logo.
-        tapped.addEventListener("click", () => {
+        if (tapped) tapped.addEventListener("click", () => {
             if (!heard) ask();
         });
     }

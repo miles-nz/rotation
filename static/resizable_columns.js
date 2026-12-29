@@ -4,6 +4,13 @@
 function makeColumnsResizable(table, { storageKey, minWidth = 40 } = {}) {
     const headerRow = table.querySelector("thead tr");
     if (!headerRow) return;
+    // Rows are stacked on a phone (see stacked_rows.js), with no columns to
+    // measure until the window is wider.
+    const phone = window.matchMedia("(max-width: 600px)");
+    if (phone.matches) {
+        phone.addEventListener("change", () => makeColumnsResizable(table, { storageKey, minWidth }), { once: true });
+        return;
+    }
     const ths = [...headerRow.children];
 
     let colgroup = table.querySelector("colgroup");

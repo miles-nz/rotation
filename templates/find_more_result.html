@@ -2,21 +2,13 @@
 {% block title %}Find More Like This - rotation{% endblock %}
 {% block extra_style %}
 body { max-width: 80rem; }
-.results-table-wrap { overflow-x: auto; margin: 1rem 0; }
-table.results-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-.results-table th, .results-table td { padding: 0.5rem 0.6rem; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
-.results-table th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+.results-table th, .results-table td { vertical-align: top; overflow: visible; }
+.results-table td { white-space: normal; }
 .results-table td.nowrap { white-space: nowrap; }
-.results-table tbody tr:hover { background: var(--hover-bg); }
-.results-table tr.preview-row:hover { background: none; }
 .results-table tr.artist-start td { border-top: 2px solid var(--border-light); }
 tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45; }
-.checkbox-col { width: 1.6rem; }
-.preview-btn { background: none; border: 1px solid var(--border); border-radius: 50%; width: 1.6rem; height: 1.6rem; padding: 0; cursor: pointer; color: var(--text); font-size: 0.7rem; line-height: 1; }
-.preview-btn:hover { border-color: var(--accent); color: var(--accent); }
-.preview-embed { border: none; border-radius: 12px; width: 100%; height: 80px; background: var(--bg); display: block; }
+.preview-embed { display: block; }
 .preview-embed.album { height: 152px; }
-.explicit-badge { display: inline-block; font-size: 0.65rem; line-height: 1; border: 1px solid var(--muted); border-radius: 3px; padding: 0.15rem 0.25rem; margin-left: 0.4rem; color: var(--muted); vertical-align: middle; }
 .why { color: var(--muted); font-size: 0.8rem; }
 .source-badge { display: inline-block; font-size: 0.7rem; border: 1px solid var(--border); border-radius: 999px; padding: 0.05rem 0.45rem; margin-right: 0.25rem; color: var(--muted); white-space: nowrap; }
 .known-badge { display: inline-block; font-size: 0.7rem; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 0.05rem 0.45rem; margin: 0.15rem 0; }
@@ -34,8 +26,6 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
 .card-track-row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
 .card-track-row .track-label { flex: 1; min-width: 12rem; }
 .card-tracks .preview-embed { margin-top: 0.4rem; }
-.dest-option { display: block; margin: 0.5rem 0; }
-.dest-detail { margin: 0.5rem 0 0.5rem 1.5rem; }
 .run-notes li { margin: 0.2rem 0; }
 {% endblock %}
 {% block content %}
@@ -110,15 +100,15 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
         <table class="results-table">
             <thead>
                 <tr>
-                    <th class="checkbox-col"><input type="checkbox" id="select-all" checked title="Select all" /></th>
-                    <th></th>
-                    <th>Track</th>
-                    <th>Artist</th>
-                    <th>Release</th>
-                    <th>Released</th>
-                    <th title="All-time plays on Last.fm, across everyone">Plays</th>
-                    <th>Why</th>
-                    <th></th>
+                    <th data-col="pick" class="checkbox-col"><input type="checkbox" id="select-all" checked title="Select all" /></th>
+                    <th data-col="preview"></th>
+                    <th data-col="name">Track</th>
+                    <th data-col="artists">Artist</th>
+                    <th data-col="album">Release</th>
+                    <th data-col="released">Released</th>
+                    <th data-col="playcount" title="All-time plays on Last.fm, across everyone">Plays</th>
+                    <th data-col="why">Why</th>
+                    <th data-col="actions"></th>
                 </tr>
             </thead>
             <tbody>
@@ -158,16 +148,16 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
         <table class="results-table">
             <thead>
                 <tr>
-                    <th class="checkbox-col"><input type="checkbox" id="select-all" title="Select all" /></th>
-                    <th></th>
-                    <th></th>
-                    <th>Release</th>
-                    <th>Artist</th>
-                    <th>Type</th>
-                    <th>Released</th>
-                    <th>Tracks</th>
-                    <th>Why</th>
-                    <th></th>
+                    <th data-col="pick" class="checkbox-col"><input type="checkbox" id="select-all" title="Select all" /></th>
+                    <th data-col="preview"></th>
+                    <th data-col="image"></th>
+                    <th data-col="name">Release</th>
+                    <th data-col="artists">Artist</th>
+                    <th data-col="kind">Type</th>
+                    <th data-col="released">Released</th>
+                    <th data-col="tracks">Tracks</th>
+                    <th data-col="why">Why</th>
+                    <th data-col="actions"></th>
                 </tr>
             </thead>
             <tbody>
@@ -306,7 +296,9 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
 </details>
 
 <script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>
+<script src="{{ url_for('static', filename='stacked_rows.js') }}"></script>
 <script>
+    document.querySelectorAll(".results-table").forEach(stackOnPhones);
     const MODE = {{ result.mode | tojson }};
     const form = document.getElementById("apply-form");
     const rows = [...document.querySelectorAll(".item-row")];

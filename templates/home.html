@@ -1,20 +1,7 @@
 {% extends "base.html" %}
 {% block title %}rotation{% endblock %}
-{% block nav %}<h1 class="wordmark"><span class="logo" aria-hidden="true"></span>rotation</h1>
-<script src="{{ url_for('static', filename='tilt.js') }}"></script>
-<script>
-  // Not just :hover in the CSS, so that the shine always finishes its turn, even if the mouse leaves first.
-  (() => {
-    const wordmark = document.querySelector(".wordmark");
-    const logo = wordmark.querySelector(".logo");
-    const turn = () => logo.classList.add("turning");
-    // A finger also "enters" when it starts a scroll here, so on a phone only a tap counts.
-    wordmark.addEventListener("pointerenter", (event) => { if (event.pointerType !== "touch") turn(); });
-    wordmark.addEventListener("click", turn);
-    logo.addEventListener("animationend", () => logo.classList.remove("turning"));
-    tilt.follow(logo, wordmark);
-  })();
-</script>{% endblock %}
+{% block logo %}<h1 class="wordmark"><span class="logo" aria-hidden="true"></span>rotation</h1>{% endblock %}
+{% block nav %}{% endblock %}
 {% block extra_style %}
   #page .page-head { border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
   /* Comfortaa Bold with just the letters in "rotation", kept in the page so
@@ -25,37 +12,6 @@
     display: flex; align-items: center; gap: 0.5rem; -webkit-tap-highlight-color: transparent;
     font: 700 31px/1 "Wordmark", sans-serif; letter-spacing: -0.4px; -webkit-text-stroke: 1px currentColor;
   }
-  /* The logo: a playlist curling into a record. The mask is its lines, over
-     vinyl lit by one lamp, 60px from the middle and --shine degrees round from
-     the top, plus --tilt while a phone is being tilted (see tilt.js). A line shines where it's side-on to the lamp, as grooves do. */
-  .logo { position: relative; flex-shrink: 0; width: 42px; height: 48px; --lines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='11.25 5 87.5 100'%3E%3Cpath fill='none' stroke='%23000' stroke-width='7.5' stroke-linecap='round' d='M15 15h40a40 40 0 1 1-40 40M15 28h40a27 27 0 1 1-27 27M15 41h40a14 14 0 1 1-14 14'/%3E%3C/svg%3E"); }
-  .logo { --vinyl: #111; --sheen: #6d727b; --glint: #d5d9e0; }
-  .logo::before {
-    content: ""; position: absolute; inset: 0; -webkit-mask: var(--lines) center / 100% 100%; mask: var(--lines) center / 100% 100%;
-    --lamp: calc((var(--shine) + var(--tilt, 0)) * 1deg);
-    --x: calc(21px + 60px * sin(var(--lamp)));
-    --y: calc(60px * max(cos(var(--lamp)), -1 * cos(var(--lamp))));
-    --far-sheen: color-mix(in srgb, var(--sheen) 63%, var(--vinyl));
-    --far-glint: color-mix(in srgb, var(--glint) 63%, var(--vinyl));
-    /* No width with the lamp above the straight lines. Below, they're on its far side, so dimmer. */
-    --dimmed: clamp(0px, -1000px * cos(var(--lamp)), 21px);
-    /* The first three are the straight lines, brightest level with the lamp (--x)
-       and more evenly lit the further it is from them (--y). The other two are
-       the curves, with a glint facing the lamp and a dimmer one opposite. The
-       first of each fades the shine towards the middle, and the second dims it. */
-    background:
-      linear-gradient(transparent 5.1px, var(--vinyl) 18.75px) 0 0 / 21px 20.6px no-repeat,
-      linear-gradient(color-mix(in srgb, var(--vinyl) 37%, transparent) 0 0) 0 0 / var(--dimmed) 20.6px no-repeat,
-      linear-gradient(90deg, var(--vinyl) calc(var(--x) - 0.776 * var(--y)), var(--sheen) calc(var(--x) - 0.325 * var(--y)), var(--glint) var(--x), var(--sheen) calc(var(--x) + 0.325 * var(--y)), var(--vinyl) calc(var(--x) + 0.776 * var(--y))) 0 0 / 21px 20.6px no-repeat,
-      radial-gradient(circle 21px, var(--vinyl) 25%, transparent 90%),
-      conic-gradient(from var(--lamp), var(--glint), var(--sheen) 5%, var(--vinyl) 10.5% 39.5%, var(--far-sheen) 45%, var(--far-glint) 50%, var(--far-sheen) 55%, var(--vinyl) 60.5% 89.5%, var(--sheen) 95%, var(--glint));
-  }
-  .logo::after { content: ""; position: absolute; inset: calc(50% - 3px); border-radius: 50%; background: var(--dot); }
-  /* On hover, click or tap the lamp goes round once, clockwise: it's at top
-     speed almost at once, then coasts to a stop. The lines themselves stay still. */
-  @property --shine { syntax: "<number>"; inherits: true; initial-value: 45; } /* in degrees */
-  @keyframes shine { to { --shine: 405; } }
-  .logo.turning { animation: shine 1.3s cubic-bezier(0.2, 0, 0.1, 1); }
   /* The cover is as tall as the most text allowed beside it, with the player
      (see fitText in now_playing.js), so the player stays put between songs. */
   .np { display: grid; grid-template-columns: minmax(0, 18.5rem) minmax(0, 1fr); gap: 1.5rem; margin: 1.5rem 0; }
@@ -107,22 +63,34 @@
      of everything here, the menu and notifications included. Registered as a
      colour so it can fade with the page. */
   @property --pick { syntax: "<color>"; inherits: true; initial-value: #1db954; }
-  /* The dot in the logo and the badge on the bell, which follow the same setting. */
-  @property --dot { syntax: "<color>"; inherits: true; initial-value: #1db954; }
-  body { --pick: var(--accent); --on-pick: #04342c; --dot: var(--accent); --on-dot: #04342c; }
-  body:has(.np-glow) { --pick: var(--pick-light, var(--text)); --on-pick: var(--bg); --accent: var(--pick); --float-icon: var(--pick); --dot: var(--dot-light, var(--text)); --on-dot: var(--on-dot-light, var(--bg)); transition: --pick 1.2s ease, --dot 1.2s ease; }
-  body:has(.np-glow) .button:not(.secondary) { color: var(--on-pick); }
-  .bell .badge { background: var(--dot); color: var(--on-dot); }
+  body { --pick: var(--accent); --dot: var(--accent); --badge: var(--accent-fill); --on-dot: var(--on-accent); }
+  body:has(.np-glow) { --pick: var(--pick-light, var(--text)); --accent: var(--pick); --accent-fill: var(--pick); --on-accent: var(--bg); --badge: var(--dot); --float-icon: var(--pick); --dot: var(--dot-light, var(--text)); --on-dot: var(--on-dot-light, var(--bg)); transition: --pick 1.2s ease, --dot 1.2s ease; }
+  .bell .badge { background: var(--badge); color: var(--on-dot); }
   body:has(.np-glow) :focus-visible { outline-color: var(--pick); }
   .np-page:has(> .np-glow) .np-bar div { background: var(--text); }
   .np-page button:hover:not(:disabled) { border-color: var(--pick); }
   .np-page button:focus-visible { outline: 2px solid var(--pick); outline-offset: 2px; }
   .np-page button:disabled { opacity: 0.6; cursor: default; }
-  .np-ranks, .np-periods { display: flex; gap: 0.4rem; }
+  .np-ranks { display: flex; gap: 0.4rem; }
   /* Only what's selected has a shape. */
-  .np-ranks button, .np-periods button { min-width: 44px; border: 2px solid transparent; background: none; }
-  .np-periods button { flex: 1; padding: 0; }
-  .np-page .np-ranks button.current, .np-page .np-periods button[aria-pressed="true"], .np-pending button.confirm { background: var(--pick); border-color: var(--pick); color: var(--on-pick); font-weight: 600; }
+  .np-ranks button { min-width: 44px; border: 2px solid transparent; background: none; }
+  .np-page .np-ranks button.current, .np-pending button.confirm { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); font-weight: 600; }
+  /* One track, with a thumb that slides to the selected period or is dragged
+     there. now_playing.js sets --at, how many segments along it is. The thumb
+     is a second copy of the labels in its own colours, cut to its shape, so a
+     label it's halfway over can still be read. Both are the same weight, so
+     they line up. */
+  .np-segments { position: relative; display: flex; padding: 3px; border-radius: 11px; background: var(--secondary-bg); touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+  .np-page .np-segments button { flex: 1 1 0; min-width: 0; padding: 0; border: 0; background: none; font-weight: 500; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+  .np-thumb {
+    --step: calc(100% / var(--count)); position: absolute; inset: 3px; display: flex; pointer-events: none;
+    background: var(--accent-fill); color: var(--on-accent); font-size: 0.9rem; font-weight: 500;
+    clip-path: inset(0 calc((var(--count) - 1 - var(--at, 0)) * var(--step)) 0 calc(var(--at, 0) * var(--step)) round 8px);
+    transition: clip-path 0.25s cubic-bezier(0.3, 0.9, 0.3, 1);
+  }
+  .np-thumb span { flex: 1 1 0; display: grid; place-items: center; }
+  .np-segments.dragging .np-thumb { transition: none; }
+  .np-page .np-segments.dragging button { cursor: grabbing; }
   .np-page .np-ranks button.picked { border-style: dashed; border-color: var(--pick); font-weight: 600; }
   .np-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.2rem 0.35rem; font-size: 0.95rem; }
   .np-lists { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
@@ -168,11 +136,8 @@
   .menu-open .tinted .np-glow, .menu-open .tinted .np-page::after { visibility: visible; }
   .menu-open .tinted .panel { background: none; }
   @media (prefers-color-scheme: dark) {
-    body { --dot: #fff; --on-dot: #000; }
+    body { --dot: #fff; --badge: var(--dot); --on-dot: #000; }
     body:has(.np-glow) { --pick: var(--pick-dark, var(--text)); --dot: var(--dot-dark, #fff); --on-dot: var(--on-dot-dark, #000); }
-    /* Black would be lost on the dark page, so the vinyl is the cover's colour,
-       or green. The dot is white if nothing on the cover stands out from it. */
-    .logo { --vinyl: color-mix(in srgb, var(--pick) 78%, #000); --sheen: color-mix(in srgb, var(--pick) 80%, #fff); --glint: #fff; }
     /* The corners are brighter than text can be read on, so they scroll away
        with the top of the page. The rest stays. */
     .np-glow { position: absolute; height: 100vh; background: none; -webkit-mask-image: none; mask-image: none; }
@@ -193,11 +158,10 @@
       --secondary-bg: rgb(255 255 255 / 0.14); --glass: rgb(255 255 255 / 0.07);
     }
   }
-  @media (prefers-reduced-motion: reduce) { .np-glow, body:has(.np-glow) { transition: none; } .logo.turning { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .np-glow, body:has(.np-glow), .np-thumb { transition: none; } }
 
-  /* With room for it, the cover and everything beside and under it is bigger, and the menu is as wide. */
+  /* With room for it, the cover and everything beside it is bigger. The page is wider then too, in style.css. */
   @media (min-width: 1000px) {
-    .on-home, .on-home .menu-body { max-width: 56rem; }
     .np { grid-template-columns: 26rem minmax(0, 1fr); gap: 2.5rem; }
     .np-controls { width: 17rem; }
   }
@@ -232,9 +196,7 @@
     html:has(.np-picker:not([hidden]), .np-pending, .np-chips.all) { scroll-snap-type: none; }
     .page-head { scroll-snap-align: start; scroll-margin-top: var(--page-top); }
     #page .page-head { margin-bottom: 0; }
-    /* The logo and the bell are 27px from the sides, and their middles 64px from
-       the top. The logo's middle is in line with the menu button's. */
-    .on-home .wordmark { margin-left: 11px; }
+    /* 27px from the side, like the logo, and their middles are 64px from the top. */
     .on-home .page-actions { margin-right: 2px; }
     .np-page { --head: calc(var(--page-top) + 48px + 1rem + 1px); }
     .np-screen:has(> .np:not([hidden])) { display: flex; flex-direction: column; box-sizing: border-box; min-height: calc(100svh - var(--head)); padding-bottom: 22px; }
@@ -258,7 +220,7 @@
     /* Safari's toolbar makes the screen shorter while it's showing. Without
        this the end would be further down than the start by that much. */
     .np-about { padding-bottom: calc(100lvh - 100dvh); }
-    /* As big as the heading of the menu, and in the same place on the screen. */
+    /* As big as the heading of the menu. */
     .np-screen:has(> .np-more:not([hidden])) + .np-about .np-heading { display: block; margin: 0 0 1rem; font-size: 2em; line-height: 1.2; }
     .np-about::after { content: ""; margin-top: auto; scroll-snap-align: end; scroll-margin-bottom: calc(var(--float-room) + 1.5rem); }
     .np-periods { border-top: 0; padding-top: 0; }
@@ -337,9 +299,10 @@
       <div class="np-about" data-np="about">
       <h2 class="np-heading">Details</h2>
       <section class="np-facts" data-np="facts" aria-label="About this song" hidden>
-        <div class="np-periods" data-np="periods" role="group" aria-label="Period">
+        <div class="np-periods" data-np="periods"><div class="np-segments" data-np="segments" role="group" aria-label="Period" style="--count: {{ play_periods|length }}">
           {% for value, label in play_periods.items() %}<button type="button" data-period="{{ value }}" aria-label="{{ label }}" title="{{ label }}" aria-pressed="{{ 'true' if value == 'all' else 'false' }}">{{ "All" if value == "all" else value ~ "d" }}</button>{% endfor %}
-        </div>
+          <div class="np-thumb" aria-hidden="true">{% for value in play_periods %}<span>{{ "All" if value == "all" else value ~ "d" }}</span>{% endfor %}</div>
+        </div></div>
         {# In pairs: each is a row on a phone and a column on a wide screen. #}
         <dl class="np-stats" data-np="stats">
           <div data-plays><dt>Track plays</dt><dd data-np="plays"></dd></div>

@@ -1,10 +1,11 @@
 {% extends "base.html" %} {% block title %}Snapshots - rotation{% endblock %}
 {% block extra_style %}
-  .snapshot-playlist { border: 1px solid var(--border); border-radius: 8px; margin: 0.75rem 0; }
-  .snapshot-playlist > summary { cursor: pointer; padding: 0.75rem 1rem; list-style-position: inside; }
+  .snapshot-playlist { padding: 0; }
+  .snapshot-playlist > summary { cursor: pointer; padding: 0.9rem 0; list-style-position: inside; }
   .snapshot-playlist > summary .track-meta { display: block; margin-top: 0.2rem; }
-  .snapshot-list { list-style: none; margin: 0; padding: 0 1rem 1rem; }
+  .snapshot-list { list-style: none; margin: 0; padding: 0 0 1rem 1.1rem; }
   .snapshot-list li { display: flex; align-items: baseline; gap: 0.5rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .snapshot-list li:last-child { border-bottom: none; }
   .snapshot-tag { color: var(--muted); font-size: 0.85rem; margin-left: auto; }
 {% endblock %} {% block content %}
 <h1>Snapshots</h1>
@@ -29,7 +30,7 @@
 {% if not playlists %}
 <p>No snapshots yet.</p>
 {% endif %} {% for p in playlists %}
-<details class="snapshot-playlist">
+<details class="snapshot-playlist list-row">
     <summary>
         <strong>{{ p.name }}</strong>
         <span class="track-meta">

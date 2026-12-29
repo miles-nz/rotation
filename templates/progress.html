@@ -1,107 +1,118 @@
-{% extends "base.html" %} {% block title %}{{ heading | default('Working…') }} -
-rotation{% endblock %} {% block extra_style %} pre { background:
-#111; color: #ddd; padding: 1rem; border-radius: 6px; max-height: 20rem;
-overflow-y: auto; white-space: pre-wrap; word-break: break-word; font-size:
-0.85rem; } .error { color: var(--error); }
-#progress-bars { margin-bottom: 1rem; }
-.progress-row { margin-bottom: 0.6rem; }
-.progress-row .progress-label {
-  display: flex; justify-content: space-between; font-size: 0.85rem;
-  color: var(--muted); margin-bottom: 0.25rem;
-}
-.progress-row .progress-track {
-  background: var(--secondary-bg); border-radius: 4px; height: 0.5rem;
-  overflow: hidden;
-}
-.progress-row .progress-fill {
-  background: var(--accent); height: 100%; border-radius: 4px;
-  transition: width 0.2s ease;
-}
-{% endblock %} {% block content %}
-<h1>
-    <span class="spinner" id="spinner"></span
-    ><span id="heading">{{ heading | default('Working…') }}</span>
-</h1>
-<p>
-    {{ description | default('This can take a few minutes for large libraries.')
-    }}
-</p>
-<div id="progress-bars"></div>
-<pre id="log">Starting…</pre>
+{% extends "base.html" %}
+{% block title %}{{ heading | default('Working…') }} - rotation{% endblock %}
+{% block extra_style %}
+/* Room for a bar and the latest message, so the button under them stays put. */
+#now { min-height: 4.6rem; margin: 1.5rem 0; }
+.progress-row { margin-bottom: 0.8rem; }
+.progress-label { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 0.4rem; }
+.progress-label .count { color: var(--muted); font-size: 0.9rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.progress-track { background: var(--secondary-bg); border-radius: 4px; height: 0.5rem; overflow: hidden; }
+.progress-fill { background: var(--accent); height: 100%; width: 0; border-radius: 4px; transition: width 0.4s ease; }
+#latest { margin: 0; font-size: 0.9rem; overflow-wrap: anywhere; }
+.error { color: var(--error); overflow-wrap: anywhere; }
+details { margin-top: 1.5rem; }
+summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
+#log { margin: 0.6rem 0 0; max-height: 20rem; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); font-size: 0.8rem; line-height: 1.5; }
+{% endblock %}
+{% block content %}
+<h1><span class="spinner" id="spinner"></span><span id="heading">{{ heading | default('Working…') }}</span></h1>
+<p id="description">{{ description | default('This can take a few minutes for large libraries.') }}</p>
+<div id="now">
+    <div id="progress-bars"></div>
+    <p class="hint" id="latest">Starting…</p>
+</div>
+<p class="error" id="error" hidden></p>
 <p id="running-actions">
-    <button class="button secondary" id="cancel-btn" onclick="cancel()">
-        Cancel
-    </button>
+    <button class="button secondary" id="cancel-btn" onclick="cancel()">Cancel</button>
 </p>
 <p id="end-actions" style="display: none">
     <a class="button secondary" href="{{ back_url }}">Back</a>
 </p>
+<details>
+    <summary>Details</summary>
+    <pre id="log">Starting…</pre>
+</details>
 
 <script>
     const STATUS_URL = "{{ status_url }}";
     const CANCEL_URL = "{{ cancel_url }}";
     const RESULT_URL = "{{ result_url }}";
+    const el = (id) => document.getElementById(id);
 
     async function cancel() {
-        const btn = document.getElementById("cancel-btn");
+        const btn = el("cancel-btn");
         btn.disabled = true;
         btn.textContent = "Cancelling…";
         await fetch(CANCEL_URL, { method: "POST" });
     }
 
-    function escapeHtml(s) {
-        return s.replace(/[&<>"']/g, (c) => (
-            { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
-        ));
+    // A job can report a bar for each playlist it reads, so only the ones still
+    // going are shown. When they've all finished, the last ones stay until the
+    // next starts, so the page doesn't jump.
+    const bars = new Map();
+
+    function addBar(id) {
+        const row = document.createElement("div");
+        row.className = "progress-row";
+        row.innerHTML = `<div class="progress-label"><span class="name"></span><span class="count"></span></div>
+            <div class="progress-track"><div class="progress-fill"></div></div>`;
+        el("progress-bars").appendChild(row);
+        bars.set(id, row);
+        return row;
     }
 
     function renderProgress(progress) {
-        const container = document.getElementById("progress-bars");
         const entries = Object.values(progress || {});
-        if (!entries.length) {
-            container.innerHTML = "";
-            return;
+        const going = entries.filter((p) => p.current < p.total).map((p) => p.id);
+        if (going.length) {
+            bars.forEach((row, id) => {
+                if (going.includes(id)) return;
+                row.remove();
+                bars.delete(id);
+            });
         }
-        container.innerHTML = entries
-            .map((p) => {
-                const pct = p.total ? Math.min(100, Math.round((p.current / p.total) * 100)) : 0;
-                return `<div class="progress-row">
-                    <div class="progress-label"><span>${escapeHtml(p.name)}</span><span>${p.current}/${p.total}</span></div>
-                    <div class="progress-track"><div class="progress-fill" style="width: ${pct}%"></div></div>
-                </div>`;
-            })
-            .join("");
+        entries.forEach((p) => {
+            const row = bars.get(p.id) || (going.includes(p.id) ? addBar(p.id) : null);
+            if (!row) return;
+            row.querySelector(".name").textContent = p.name;
+            row.querySelector(".count").textContent = `${p.current.toLocaleString()} of ${p.total.toLocaleString()}`;
+            row.querySelector(".progress-fill").style.width = `${p.total ? Math.min(100, (p.current / p.total) * 100) : 100}%`;
+        });
+    }
+
+    function renderLines(lines) {
+        const log = el("log");
+        // Follows the newest line, unless you've scrolled up to read.
+        const following = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+        log.textContent = lines.join("\n") || "Starting…";
+        if (following) log.scrollTop = log.scrollHeight;
+        // The last message, without its time.
+        const latest = (lines[lines.length - 1] || "Starting…").split("\n")[0].replace(/^\d\d:\d\d:\d\d /, "");
+        el("latest").textContent = latest.charAt(0).toUpperCase() + latest.slice(1);
+    }
+
+    function end(heading) {
+        el("heading").textContent = heading;
+        ["spinner", "description", "now", "running-actions"].forEach((id) => (el(id).style.display = "none"));
+        el("end-actions").style.display = "block";
     }
 
     async function poll() {
         const resp = await fetch(STATUS_URL);
         const data = await resp.json();
         renderProgress(data.progress);
-        document.getElementById("log").textContent =
-            data.lines.join("\n") || "Starting…";
-        document.getElementById("log").scrollTop =
-            document.getElementById("log").scrollHeight;
+        renderLines(data.lines);
 
         if (data.status === "done") {
             window.location = RESULT_URL;
         } else if (data.status === "error") {
-            document.getElementById("spinner").style.display = "none";
-            document.getElementById("heading").textContent =
-                "Something went wrong";
-            document.getElementById("heading").className = "error";
-            document.getElementById("log").textContent +=
-                "\n\nError: " + data.error;
-            document.getElementById("running-actions").style.display = "none";
-            document.getElementById("end-actions").style.display = "block";
+            end("Something went wrong");
+            el("error").textContent = data.error || "No reason was given. The details below may help.";
+            el("error").hidden = false;
         } else if (data.status === "cancelled") {
-            document.getElementById("spinner").style.display = "none";
-            document.getElementById("heading").textContent = "Cancelled";
-            document.getElementById("running-actions").style.display = "none";
-            document.getElementById("end-actions").style.display = "block";
-        } else if (data.status === "cancelling") {
-            document.getElementById("heading").textContent = "Cancelling…";
-            setTimeout(poll, 1000);
+            end("Cancelled");
         } else {
+            if (data.status === "cancelling") el("heading").textContent = "Cancelling…";
             setTimeout(poll, 1000);
         }
     }

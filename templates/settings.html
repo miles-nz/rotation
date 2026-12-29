@@ -1,99 +1,128 @@
 {% extends "base.html" %}
 {% block title %}Settings - rotation{% endblock %}
-{% macro hour_select(name, selected) -%}
-<select name="{{ name }}" class="hour-select">
+{% macro hour_select(name, selected, label) -%}
+<select name="{{ name }}" class="hour-select" aria-label="{{ label }}">
     {% for h in range(24) %}
     <option value="{{ h }}" {% if h == selected %}selected{% endif %}>{{ "%02d" | format(h) }}:00 UTC</option>
     {% endfor %}
 </select>
 {%- endmacro %}
+{% block extra_style %}
+.setting { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.5rem; }
+/* The control goes underneath when there isn't room for both. */
+.setting > .about { flex: 1 1 14rem; }
+.setting strong { display: block; font-weight: 600; }
+.setting .hint, .setting .warning { display: block; margin-top: 0.2rem; font-size: 0.9rem; line-height: 1.4; }
+.setting select { max-width: 100%; }
+.settings input:is([type="checkbox"], [type="radio"]) { width: 1.2rem; height: 1.2rem; flex-shrink: 0; margin: 0; }
+.when { flex: 0 0 100%; min-width: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.when > div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.6rem; }
+.when label { display: flex; align-items: center; gap: 0.6rem; flex: 1 0 auto; min-height: 2.6rem; }
+.when select { min-width: 0; }
+.when .day { padding-left: 1.8rem; }
+/* Each day's time only matters when days are being picked. */
+.when:not(:has([value="days"]:checked)) .day { display: none; }
+#tilt-message:empty, .setting [hidden] { display: none; }
+.settings > p { margin-top: 1.5rem; }
+{% endblock %}
 {% block content %}
 <h1>Settings</h1>
 
-{% if saved %}<p>Saved.</p>{% endif %}
-{% if error %}<p class="warning">{{ error }}</p>{% endif %}
+{% if saved %}<p class="notice" role="status">Saved.</p>{% endif %}
+{% if error %}<p class="warning" role="alert">{{ error }}</p>{% endif %}
 
-<form method="post" action="{{ url_for('settings_page') }}">
-    <h2>Time zone</h2>
-    <p>
-        <select name="time_zone" id="time-zone" aria-label="Time zone" style="max-width: 100%">
+<form class="settings" method="post" action="{{ url_for('settings_page') }}">
+    <div class="setting list-row">
+        <label class="about" for="time-zone">
+            <strong>Time zone</strong>
+            <span class="hint">
+                Decides when a new year starts, wherever a tool uses "this year".
+                Automatic uses the time zone of the browser you last opened the
+                app in. The scans below still run at a set time in UTC.
+            </span>
+        </label>
+        <select name="time_zone" id="time-zone">
             <option value="">Automatic</option>
             {% if time_zone %}<option value="{{ time_zone }}" selected>{{ time_zone }}</option>{% endif %}
         </select>
-    </p>
-    <p class="hint">
-        Decides when a new year starts, wherever a tool uses "this year".
-        Automatic uses the time zone of the browser you last opened the app in.
-        The scans below still run at a set time in UTC.
-    </p>
+    </div>
 
-    <h2>Daily Cascade scan</h2>
-    <p>
-        Runs your default Cascade steps as a read-only scan and lets you know if
-        there's anything to review. It never applies changes.
-    </p>
-    {% if not has_cascade_default %}
-    <p class="warning">
-        There's no default Cascade yet, so the scan has nothing to run. Save one
-        from the <a href="{{ url_for('cascade_picker') }}">Cascade</a> page.
-    </p>
-    {% endif %}
-    <p>
-        <label>
-            <input type="checkbox" name="cascade_auto_enabled" {% if cascade.enabled %}checked{% endif %}>
-            Run the scan automatically
-        </label>
-    </p>
-    <p>
-        <label>
-            <input type="radio" name="cascade_schedule_mode" value="daily" {% if not cascade.schedule %}checked{% endif %}>
-            Every day at
-        </label>
-        {{ hour_select("cascade_auto_hour", cascade.hour) }}
-    </p>
-    <p>
-        <label>
-            <input type="radio" name="cascade_schedule_mode" value="days" {% if cascade.schedule %}checked{% endif %}>
-            Only on these days:
-        </label>
-    </p>
-    <ul id="day-list" style="list-style: none; padding-left: 1.5rem">
-        {% for d in cascade.days %}
-        <li>
-            <label>
-                <input type="checkbox" name="day_{{ d }}" {% if d in cascade.schedule %}checked{% endif %}>
-                {{ d | capitalize }}
+    <div class="setting list-row">
+        <div class="about">
+            <label for="cascade-auto">
+                <strong>Daily Cascade scan</strong>
+                <span class="hint">
+                    Runs your default Cascade steps as a read-only scan and lets
+                    you know if there's anything to review. It never applies changes.
+                </span>
             </label>
-            at {{ hour_select("day_hour_" ~ d, cascade.schedule.get(d, cascade.hour)) }}
-        </li>
-        {% endfor %}
-    </ul>
+            {% if not has_cascade_default %}
+            <span class="warning">
+                There's no default Cascade yet, so the scan has nothing to run. Save one
+                from the <a href="{{ url_for('cascade_picker') }}">Cascade</a> page.
+            </span>
+            {% endif %}
+        </div>
+        <input type="checkbox" id="cascade-auto" name="cascade_auto_enabled" {% if cascade.enabled %}checked{% endif %}>
+        <div class="when" role="group" aria-label="When the Cascade scan runs">
+            <div>
+                <label>
+                    <input type="radio" name="cascade_schedule_mode" value="daily" {% if not cascade.schedule %}checked{% endif %}>
+                    Every day
+                </label>
+                {{ hour_select("cascade_auto_hour", cascade.hour, "Time of the daily Cascade scan") }}
+            </div>
+            <div>
+                <label>
+                    <input type="radio" name="cascade_schedule_mode" value="days" {% if cascade.schedule %}checked{% endif %}>
+                    Only on some days
+                </label>
+            </div>
+            {% for d in cascade.days %}
+            <div class="day">
+                <label>
+                    <input type="checkbox" name="day_{{ d }}" {% if d in cascade.schedule %}checked{% endif %}>
+                    {{ d | capitalize }}
+                </label>
+                {{ hour_select("day_hour_" ~ d, cascade.schedule.get(d, cascade.hour), "Time on " ~ (d | capitalize)) }}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
 
-    <h2>Daily playlist snapshot</h2>
-    <p>Snapshots always run, whether or not the Cascade scan is on.</p>
-    <p>Run at {{ hour_select("snapshot_hour", snapshot_hour) }}</p>
+    <div class="setting list-row">
+        <div class="about">
+            <strong>Daily playlist snapshot</strong>
+            <span class="hint">Always runs, whether or not the Cascade scan is on.</span>
+        </div>
+        {{ hour_select("snapshot_hour", snapshot_hour, "Time of the daily playlist snapshot") }}
+    </div>
 
-    <h2>Now playing</h2>
-    <p>
-        <label>
-            <input type="checkbox" name="cover_background" {% if cover_background %}checked{% endif %}>
-            Colour the background to match the album art
+    <div class="setting list-row">
+        <label class="about" for="cover-background">
+            <strong>Album art colours</strong>
+            <span class="hint">Colours the homepage's background to match the song that's playing.</span>
         </label>
-    </p>
+        <input type="checkbox" id="cover-background" name="cover_background" {% if cover_background %}checked{% endif %}>
+    </div>
 
     <p><button class="button" type="submit">Save</button></p>
 </form>
 
-<h2>Logo</h2>
-<p>
-    The shine on the homepage's logo can move as you tilt your phone. This is
-    only for the phone you turn it on with, and there's nothing to save.
-</p>
-<p id="tilt-off-phone">Open this page on your phone to turn it on.</p>
-<p id="tilt-on-phone" hidden><button class="button secondary" type="button"></button></p>
-<p id="tilt-message" class="hint" role="status"></p>
+{# Kept in the browser as soon as it's tapped, so it's apart from what Save covers. #}
+<div class="setting list-row">
+    <div class="about">
+        <strong>Logo tilt</strong>
+        <span class="hint">
+            The shine on the logo can move as you tilt your phone. This is only
+            for the phone you turn it on with, and there's nothing to save.
+        </span>
+        <span id="tilt-message" class="hint" role="status"></span>
+    </div>
+    <span id="tilt-off-phone" class="hint">Open this page on your phone to turn it on.</span>
+    <span id="tilt-on-phone" hidden><button class="button secondary" type="button"></button></span>
+</div>
 
-<script src="{{ url_for('static', filename='tilt.js') }}"></script>
 <script>
     if (tilt.possible) {
         const button = document.querySelector("#tilt-on-phone button");
@@ -102,7 +131,7 @@
             button.textContent = tilt.isOn() ? "Turn off tilt" : "Turn on tilt";
             message.textContent = text;
         };
-        const reminder = "It's on. If the shine ever stops following your phone, tap the logo and your phone will ask again.";
+        const reminder = "It's on. If the shine ever stops following your phone, tap the logo on the homepage and your phone will ask again.";
         document.getElementById("tilt-off-phone").hidden = true;
         document.getElementById("tilt-on-phone").hidden = false;
         show(tilt.isOn() ? reminder : "");
@@ -144,7 +173,7 @@
                 minute: "2-digit",
                 timeZone: zoneSelect.value || undefined,
             });
-            opt.textContent = `${utcLabel} (${local} your time)`;
+            opt.textContent = `${utcLabel} (${local} local)`;
         }
     }
     zoneSelect.addEventListener("change", showLocalHours);

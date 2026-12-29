@@ -1,16 +1,15 @@
 {% extends "base.html" %} {% block title %}Duplicates - rotation{% endblock %}
-{% block extra_style %} .dup-group { border: 1px solid var(--border);
-border-radius: 8px; padding: 1rem; margin: 0.75rem 0; } .dup-title {
-font-weight: bold; margin-bottom: 0.5rem; } .dup-embed {
-border-radius: 12px; overflow: hidden; height: 80px; margin-bottom: 0.5rem;
-background: var(--bg); } .dup-embed iframe { display: block; border: none; } .occurrence { display: flex; align-items: center; gap:
-0.5rem; padding: 0.5rem 0; cursor: pointer; } .occurrence .playlist-name { flex:
-1; } .occurrence .added-date { color: var(--muted); font-size: 0.85rem; }
-.release + .release { margin-top: 0.5rem; padding-top: 0.75rem; border-top:
-1px solid var(--border); } .release-title { color:
-var(--muted); font-size: 0.9rem; margin-bottom: 0.4rem; } .not-duplicate {
-margin-top: 0.25rem; padding-top: 0.5rem; border-top: 1px solid var(--border);
-color: var(--muted); } {% endblock %} {% block content %}
+{% block extra_style %}
+.dup-title { font-weight: bold; margin-bottom: 0.5rem; }
+.dup-embed { border-radius: 12px; overflow: hidden; height: 80px; margin-bottom: 0.5rem; background: var(--bg); }
+.dup-embed iframe { display: block; border: none; }
+.occurrence { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; cursor: pointer; }
+.occurrence .playlist-name { flex: 1; }
+.occurrence .added-date { color: var(--muted); font-size: 0.85rem; }
+.release + .release { margin-top: 1rem; }
+.release-title { color: var(--muted); font-size: 0.9rem; margin-bottom: 0.4rem; }
+.not-duplicate { color: var(--muted); }
+{% endblock %} {% block content %}
 <h1>Duplicates</h1>
 
 {% if cascade_step %}
@@ -64,7 +63,7 @@ macro occurrence_rows(release) %} {% for occ in release.occurrences %}
 </p>
 <form method="post" action="{{ form_action or url_for('duplicates_remove') }}">
     {% for dup in exact %} {% set release = dup.releases[0] %}
-    <div class="dup-group">
+    <div class="dup-group list-row">
         <div class="dup-title">{{ dup.artists }} – {{ dup.name }}</div>
         <div class="dup-embed" data-spotify-embed data-uri="{{ release.uri }}"></div>
         {{ occurrence_rows(release) }} {{ not_duplicate_row(dup) }}
@@ -76,7 +75,7 @@ macro occurrence_rows(release) %} {% for occ in release.occurrences %}
         but from different albums or singles.
     </p>
     {% for dup in releases %}
-    <div class="dup-group">
+    <div class="dup-group list-row">
         <div class="dup-title">{{ dup.artists }} – {{ dup.name }}</div>
         {% for release in dup.releases %}
         <div class="release">

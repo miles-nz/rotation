@@ -1,10 +1,8 @@
 {% extends "base.html" %}
 {% from "_song_search.html" import song_search %}
-{% from "_listen_views.html" import nav, nav_styles %}
+{% from "_listen_views.html" import nav %}
 {% block title %}Listen Through - rotation{% endblock %}
 {% block extra_style %}
-{{ nav_styles() }}
-.notice { border: 1px solid var(--accent); border-radius: 8px; padding: 0.6rem 0.8rem; margin: 0.75rem 0; }
 .notice.error { border-color: var(--warning); }
 .lt-card { border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1rem; margin: 1rem 0; background: var(--panel-bg); }
 .lt-card h2 { margin: 0 0 0.5rem; font-size: 1.15rem; }
@@ -23,7 +21,7 @@
 .lt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
 .lt-actions .button { margin-right: 0; }
 details.end summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
-details.end input[type="text"] { padding: 0.45rem 0.6rem; border: 1px solid var(--border-light); border-radius: 6px; width: 6rem; }
+details.end input[type="text"] { width: 6rem; }
 {% endblock %}
 {% block content %}
 <h1>Listen Through</h1>

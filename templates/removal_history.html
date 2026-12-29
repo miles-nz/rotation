@@ -1,9 +1,9 @@
 {% extends "base.html" %} {% block title %}Removal History - rotation{%
 endblock %} {% block extra_style %}
-  .history-entry { border: 1px solid var(--border); border-radius: 8px; margin: 0.75rem 0; }
-  .history-entry > summary { cursor: pointer; padding: 0.75rem 1rem; list-style-position: inside; }
+  .history-entry { padding: 0; }
+  .history-entry > summary { cursor: pointer; padding: 0.9rem 0; list-style-position: inside; }
   .history-entry > summary .track-meta { display: block; margin-top: 0.2rem; }
-  .history-entry-body { padding: 0 1rem 1rem; }
+  .history-entry-body { padding: 0 0 1rem 1.1rem; }
   .history-entry h3 { font-size: 1rem; margin: 1rem 0 0.25rem; }
   .history-status { color: var(--muted); font-size: 0.85rem; margin-left: auto; }
 {% endblock %} {% block content %}
@@ -18,7 +18,7 @@ endblock %} {% block extra_style %}
 {% endif %} {% for entry in entries %} {% set tracks = entry.playlists |
 map(attribute='removed') | sum(start=[]) %} {% set still_removed = tracks |
 selectattr('status', 'equalto', 'removed') | rejectattr('is_local') | list %}
-<details class="history-entry">
+<details class="history-entry list-row">
     <summary>
         <strong
             ><time class="local-time" datetime="{{ entry.created_at }}"

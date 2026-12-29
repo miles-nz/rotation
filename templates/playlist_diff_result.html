@@ -1,10 +1,10 @@
 {% extends "base.html" %} {% block title %}Playlist Diff - rotation{% endblock
-%} {% block extra_style %} .diff-track { border: 1px solid var(--border);
-border-radius: 8px; padding: 1rem; margin: 0.75rem 0; } .diff-title {
-font-weight: bold; margin-bottom: 0.5rem; } .diff-embed {
-border-radius: 12px; overflow: hidden; height: 80px; margin-bottom: 0.5rem;
-background: var(--bg); } .diff-embed iframe { display: block; border: none; } .diff-target { display: flex; align-items: center; gap:
-0.5rem; padding: 0.35rem 0; cursor: pointer; } {% endblock %} {% block content
+%} {% block extra_style %}
+.diff-title { font-weight: bold; margin-bottom: 0.5rem; }
+.diff-embed { border-radius: 12px; overflow: hidden; height: 80px; margin-bottom: 0.5rem; background: var(--bg); }
+.diff-embed iframe { display: block; border: none; }
+.diff-target { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0; cursor: pointer; }
+{% endblock %} {% block content
 %}
 <h1>Playlist Diff</h1>
 
@@ -35,7 +35,7 @@ background: var(--bg); } .diff-embed iframe { display: block; border: none; } .d
 <form method="post" action="{{ form_action or url_for('playlist_diff_add') }}">
     {% for track in missing %}
     {% set track_n = loop.index0 %}
-    <div class="diff-track">
+    <div class="diff-track list-row">
         <div class="diff-title">{{ track.artists }} – {{ track.name }}</div>
         <div class="diff-embed" data-spotify-embed data-uri="{{ track.uri }}"></div>
         {# A cascade step adds each song to at most one playlist, so it gets

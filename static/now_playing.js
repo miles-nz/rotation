@@ -394,23 +394,93 @@
     // Kept in this browser for next time. Storage can be turned off, and then
     // it lasts as long as the page.
     const PERIOD_KEY = "now-playing-period";
-    const periodButtons = [...el("periods").children];
+    const segments = el("segments");
+    const periodButtons = [...segments.querySelectorAll("button")];
     let period = "all";
     function setPeriod(value) {
         period = value;
         periodButtons.forEach((b) => b.setAttribute("aria-pressed", b.dataset.period === value));
+        if (details && details.plays) renderPlays();
+    }
+    const periodIndex = () => periodButtons.findIndex((b) => b.dataset.period === period);
+    const moveThumb = (at) => segments.style.setProperty("--at", at);
+    function savePeriod() {
+        try {
+            localStorage.setItem(PERIOD_KEY, period);
+        } catch {}
     }
     try {
         const saved = localStorage.getItem(PERIOD_KEY);
         if (periodButtons.some((b) => b.dataset.period === saved)) setPeriod(saved);
     } catch {}
+    moveThumb(periodIndex());
+
+    // Dragging the thumb changes the period as it goes. It keeps its place under
+    // the finger, or glides to it if the drag starts on another period.
+    const DRAG_AFTER = 5; // pixels, so a tap that wobbles is still a tap
+    const GLIDE_MS = 180;
+    let drag = null;
+    let dragged = false;
+    segments.addEventListener("pointerdown", (e) => {
+        if (!e.isPrimary || e.button !== 0) return;
+        dragged = false;
+        const { left, width } = periodButtons[0].getBoundingClientRect();
+        const along = (x) => (x - left) / width - 0.5;
+        const offset = along(e.clientX) - periodIndex();
+        drag = { id: e.pointerId, x: e.clientX, along, width, offset, onThumb: Math.abs(offset) <= 0.5, apart: 1, from: period };
+    });
+    // apart: how much of the way the thumb still is from where it's going.
+    function placeThumb(apart) {
+        const at = Math.min(Math.max(drag.along(drag.x) - drag.offset * apart, 0), periodButtons.length - 1);
+        moveThumb(at);
+        const { period: nearest } = periodButtons[Math.round(at)].dataset;
+        if (nearest !== period) setPeriod(nearest);
+    }
+    function glide(started, now) {
+        if (!drag || drag.id !== started.id || drag.onThumb) return;
+        const left = Math.max(0, 1 - (now - started.at) / GLIDE_MS);
+        drag.apart = left ** 2;
+        placeThumb(drag.apart);
+        if (left) requestAnimationFrame((next) => glide(started, next));
+    }
+    // On the window, for a quick drag that leaves before it has moved in here.
+    window.addEventListener("pointermove", (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        if (!dragged) {
+            const moved = e.clientX - drag.x;
+            if (Math.abs(moved) < DRAG_AFTER) return;
+            dragged = true;
+            // Starts from where the thumb is, not that many pixels along.
+            drag.offset += (Math.sign(moved) * DRAG_AFTER) / drag.width;
+            segments.setPointerCapture(e.pointerId);
+            segments.classList.add("dragging");
+            const started = { id: drag.id, at: performance.now() };
+            if (!drag.onThumb) requestAnimationFrame((now) => glide(started, now));
+        }
+        drag.x = e.clientX;
+        placeThumb(drag.apart);
+    });
+    function endDrag(e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        // Cancelled when the browser takes over, such as to scroll the page.
+        if (dragged && e.type === "pointercancel") setPeriod(drag.from);
+        // Let go of before the thumb got there: it's the finger that counts.
+        else if (dragged && !drag.onThumb) placeThumb(0);
+        drag = null;
+        if (!dragged) return;
+        segments.classList.remove("dragging");
+        moveThumb(periodIndex());
+        savePeriod();
+    }
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
     periodButtons.forEach((button) =>
-        button.addEventListener("click", () => {
+        button.addEventListener("click", (e) => {
+            // The click at the end of a drag. From the keyboard, detail is 0.
+            if (dragged && e.detail) return;
             setPeriod(button.dataset.period);
-            try {
-                localStorage.setItem(PERIOD_KEY, period);
-            } catch {}
-            if (details && details.plays) renderPlays();
+            moveThumb(periodIndex());
+            savePeriod();
         }),
     );
 

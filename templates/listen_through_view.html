@@ -16,9 +16,9 @@
     <button class="button" type="submit">Search</button>
     {% if q %}<a href="{{ url_for('listen_through_songs', status=status) }}">Clear</a>{% endif %}
 </form>
-<p class="lt-views">
+<p class="choices">
     {% for key, label in statuses %}
-    <a href="{{ url_for('listen_through_songs', status=key, q=q or None) }}"{% if key == status %} class="on"{% endif %}>{{ label }}{% if key == "all" %} {{ "{:,}".format(counts.total) }}{% else %} {{ "{:,}".format(counts[key]) }}{% endif %}</a>
+    <a href="{{ url_for('listen_through_songs', status=key, q=q or None) }}"{% if key == status %} aria-current="true"{% endif %}>{{ label }}{% if key == "all" %} {{ "{:,}".format(counts.total) }}{% else %} {{ "{:,}".format(counts[key]) }}{% endif %}</a>
     {% endfor %}
 </p>
 <p><strong>{{ "{:,}".format(total) }}</strong> song{{ "s" if total != 1 }}{% if q %} matching "{{ q }}"{% endif %}</p>
@@ -43,9 +43,9 @@
     <strong>Went back</strong> is a song you'd skipped that you then played; <strong>Played again</strong>
     is a repeat of one you'd already heard.
 </p>
-<p class="lt-views">
+<p class="choices">
     {% for key, label in kinds %}
-    <a href="{{ url_for('listen_through_order', kind=key) }}"{% if key == kind %} class="on"{% endif %}>{{ label }} {{ "{:,}".format(totals[key]) }}</a>
+    <a href="{{ url_for('listen_through_order', kind=key) }}"{% if key == kind %} aria-current="true"{% endif %}>{{ label }} {{ "{:,}".format(totals[key]) }}</a>
     {% endfor %}
 </p>
 {% for t in rows %}
@@ -111,9 +111,9 @@
     is a song played {{ jump_min }} or more songs ahead, a skipped song you went back to, or a repeat.
     <strong>Outside the list</strong> isn't in the order at all.
 </p>
-<p class="lt-views">
+<p class="choices">
     {% for key, label in groups %}
-    <a href="{{ url_for('listen_through_recent', group=key) }}"{% if key == group %} class="on"{% endif %}>{{ label }} {{ "{:,}".format(totals[key]) }}</a>
+    <a href="{{ url_for('listen_through_recent', group=key) }}"{% if key == group %} aria-current="true"{% endif %}>{{ label }} {{ "{:,}".format(totals[key]) }}</a>
     {% endfor %}
 </p>
 {% for t in rows %}
@@ -196,9 +196,9 @@
     Albums you've started, by how much of the album's songs in the order you've heard (skipped songs count
     as not heard). Albums with nothing heard aren't shown.
 </p>
-<p class="lt-views">
-    <a href="{{ url_for('listen_through_albums', sort=sort, q=q or None) }}"{% if not finished %} class="on"{% endif %}>In progress {{ "{:,}".format(totals.progress) }}</a>
-    <a href="{{ url_for('listen_through_albums', show='finished', sort=sort, q=q or None) }}"{% if finished %} class="on"{% endif %}>Finished {{ "{:,}".format(totals.finished) }}</a>
+<p class="choices">
+    <a href="{{ url_for('listen_through_albums', sort=sort, q=q or None) }}"{% if not finished %} aria-current="true"{% endif %}>In progress {{ "{:,}".format(totals.progress) }}</a>
+    <a href="{{ url_for('listen_through_albums', show='finished', sort=sort, q=q or None) }}"{% if finished %} aria-current="true"{% endif %}>Finished {{ "{:,}".format(totals.finished) }}</a>
 </p>
 <form class="lt-filter" method="get" action="{{ url_for('listen_through_albums') }}">
     {% if finished %}<input type="hidden" name="show" value="finished" />{% endif %}

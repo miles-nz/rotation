@@ -15,7 +15,7 @@ is left out of the title when X is already among the artists shown. Long
 titles, artists and albums shrink to fit, then end in "…"; click or tap one to
 see all of it. Hover over the year for the release date. On a phone the song
 fills the screen, and the rest is a swipe down or a tap on the arrow away. In a
-window at least 1000px wide, the cover and the page are bigger. Under the song:
+window at least 1000px wide, the cover is bigger, and every page is wider. Under the song:
 
 - **Track plays**, **Track rank** and **First scrobbled** - how often you've scrobbled it,
   on any release, where that puts it among all the songs you've played, and
@@ -66,11 +66,14 @@ slightly tighter, to be about as wide as San Francisco. The fonts and their
 licence are the `inter-` files in `static/`. Letters they don't have, such as
 Japanese ones, use the device's own font.
 
+The logo is at the top left of every page. Away from the homepage, it's a link back
+to it. In dark mode it's green there, instead of the cover's colour.
+
 The shine on the logo goes round when you hover over it or tap it. It can also
-follow your phone as you tilt it: turn that on under **Settings > Logo**, on the
+follow your phone as you tilt it: turn that on under **Settings > Logo tilt**, on the
 phone itself. It's saved in that browser, and needs the app to be on https. An
 iPhone asks for permission, and may forget it once the app is closed; tapping
-the logo asks again.
+the logo on the homepage asks again.
 
 The **Menu** opens over the page you're on, from any page, so closing it
 leaves what you'd ticked or typed as it was. Cascade, Playlist Prepend and

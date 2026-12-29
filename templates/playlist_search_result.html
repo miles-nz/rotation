@@ -2,20 +2,6 @@
 {% block title %}Search Results - rotation{% endblock %}
 {% block extra_style %}
 body { max-width: 75rem; }
-.dest-option { display: block; margin: 0.5rem 0; }
-.dest-detail { margin: 0.5rem 0 0.5rem 1.5rem; }
-.results-table-wrap { overflow-x: auto; margin: 1rem 0; }
-table.results-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-.results-table th, .results-table td { padding: 0.5rem 0.6rem; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.results-table th { color: var(--muted); font-weight: 600; user-select: none; }
-.results-table th.sortable { cursor: pointer; }
-.results-table th.sortable:hover { color: var(--text); }
-.results-table .sort-arrow { display: inline-block; width: 0.9em; opacity: 0.7; }
-.col-resize-handle { position: absolute; top: 0; right: 0; width: 6px; height: 100%; cursor: col-resize; z-index: 2; }
-.col-resize-handle:hover { background: var(--border-light); }
-.results-table tbody tr:hover { background: var(--hover-bg); }
-.explicit-badge { display: inline-block; font-size: 0.65rem; line-height: 1; border: 1px solid var(--muted); border-radius: 3px; padding: 0.15rem 0.25rem; margin-left: 0.4rem; color: var(--muted); vertical-align: middle; }
-.checkbox-col { width: 1.6rem; }
 {% endblock %}
 {% block content %}
 <h1>Search Results</h1>
@@ -26,7 +12,7 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: 0.9rem;
 {% else %}
 <p>
     Found {{ results|length }} track{{ 's' if results|length != 1 else '' }}.
-    Click a column to sort. Uncheck any you don't want, then add the rest to
+    Sort by any column. Uncheck any you don't want, then add the rest to
     a playlist.
 </p>
 
@@ -35,7 +21,7 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: 0.9rem;
         <table class="results-table" id="results-table">
             <thead>
                 <tr>
-                    <th class="checkbox-col">
+                    <th class="checkbox-col" data-col="pick">
                         <input type="checkbox" id="select-all" checked />
                     </th>
                     <th class="sortable" data-sort="artists">Artist <span class="sort-arrow"></span></th>
@@ -96,6 +82,7 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: 0.9rem;
 
 <script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>
 <script src="{{ url_for('static', filename='resizable_columns.js') }}"></script>
+<script src="{{ url_for('static', filename='stacked_rows.js') }}"></script>
 <script>
     const RESULTS = {{ results | tojson }};
     let selectedUris = new Set(RESULTS.map((t) => t.uri));
@@ -198,6 +185,7 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: 0.9rem;
         storageKey: "resizable-cols:playlist-search",
     });
     renderRows();
+    stackOnPhones(document.getElementById("results-table"));
 
     let destCombo = null;
 

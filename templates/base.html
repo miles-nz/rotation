@@ -27,9 +27,10 @@
     {% block extra_style %}{% endblock %}
   </style>
 </head>
-<body{% if show_menu %} class="has-menu{% if request.endpoint == 'home' %} on-home{% endif %}" data-count-url="{{ url_for('notifications_count') }}"{% endif %}>
+<body{% if show_menu %} class="has-menu{% if request.endpoint == 'home' %} on-home{% endif %}" data-home-url="{{ url_for('home') }}" data-count-url="{{ url_for('notifications_count') }}"{% endif %}>
   <div id="page">
     <header class="page-head">
+      {% block logo %}<a class="logo-link" href="{{ url_for('home') }}" title="Home" aria-label="rotation home"><span class="logo" aria-hidden="true"></span></a>{% endblock %}
       {% block nav %}<p class="nav nav-home"><a href="{{ url_for('home') }}">← Home</a></p>{% endblock %}
       {% if show_menu %}
         <div class="page-actions">
@@ -43,6 +44,9 @@
         </div>
       {% endif %}
     </header>
+    <script src="{{ url_for('static', filename='tilt.js') }}"></script>
+    <script src="{{ url_for('static', filename='logo.js') }}"></script>
+    <script>setUpLogo(document.querySelector(".page-head > :is(.logo-link, .wordmark)"), { mayAsk: {{ (request.endpoint == 'home') | tojson }} });</script>
     {% block content %}{% endblock %}
   </div>
   {% if show_menu %}

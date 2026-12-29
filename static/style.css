@@ -12,6 +12,9 @@
   --secondary-bg: #eee;
   --secondary-text: #333;
   --accent: #1db954;
+  /* The accent for behind text: darker, so that white reads well on it. */
+  --accent-fill: #15803d;
+  --on-accent: #fff;
   --warning: #b45309;
   --error: #b91c1c;
   --banner-bg: #eafaf1;
@@ -71,19 +74,31 @@ input, select, textarea {
   font-size: 1rem; font-family: inherit; letter-spacing: inherit;
   background: var(--bg); color: var(--text);
 }
+/* Boxes for typing or choosing in. :where() lets any page's own rule win. */
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"]), select, textarea) {
+  box-sizing: border-box; max-width: 100%; min-height: 2.6rem; padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border-light); border-radius: 8px;
+}
+/* With its own arrow, as Safari ignores the height above on its usual ones. */
+select {
+  -webkit-appearance: none; appearance: none; padding-right: 2rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.6rem center / 1rem, var(--bg);
+}
 @media (max-width: 600px) {
   /* Once a page is scrolled, iOS 26 fades whatever is within about 40px of the
      clock, in front of the page. This starts pages below that. */
   :root { --page-top: 2.5rem; }
   body { margin: var(--page-top) auto 1.5rem; }
+  /* Keeps buttons apart when they wrap onto another line. */
+  p > .button { margin-bottom: 0.5rem; }
 }
 /* Browsers can outline whatever has focus after a click or tap, like a button
    that gets it back when its panel closes. Only show that while moving around
    by keyboard (see base.html), except in boxes for typing in. */
 html:not(.using-keys) :focus:not(textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="button"], [type="submit"])) { outline: none; }
 a.button, button.button {
-  font-size: 1rem; padding: 0.6rem 1.2rem; border-radius: 6px; border: none;
-  background: var(--accent); color: white; cursor: pointer; text-decoration: none;
+  font-size: 1rem; line-height: 1.4; padding: 0.6rem 1.2rem; border-radius: 8px; border: none;
+  background: var(--accent-fill); color: var(--on-accent); cursor: pointer; text-decoration: none;
   display: inline-block; margin-right: 0.5rem;
 }
 a.button.secondary, button.button.secondary { background: var(--secondary-bg); color: var(--secondary-text); }
@@ -106,15 +121,11 @@ button.button:disabled { cursor: default; opacity: 0.6; }
    Playlist Cleanup). */
 .combo-row { display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.5rem; }
 .combo { position: relative; flex: 1; }
-.combo-input {
-  font-size: 1rem; padding: 0.5rem 0.6rem; width: 100%; max-width: 100%;
-  box-sizing: border-box; border: 1px solid var(--border-light); border-radius: 6px;
-  background: var(--bg); color: var(--text);
-}
+.combo-input { width: 100%; }
 .combo-input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .combo-panel {
   display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 10;
-  background: var(--panel-bg); border: 1px solid var(--border-light); border-radius: 6px; margin-top: 0.25rem;
+  background: var(--panel-bg); border: 1px solid var(--border-light); border-radius: 8px; margin-top: 0.25rem;
   max-height: 16rem; overflow-y: auto; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 .combo-option { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.6rem; cursor: pointer; }
@@ -122,19 +133,18 @@ button.button:disabled { cursor: default; opacity: 0.6; }
 .combo-thumb { width: 2rem; height: 2rem; border-radius: 4px; object-fit: cover; background: var(--thumb-bg); flex-shrink: 0; }
 .combo-thumb.placeholder { display: flex; align-items: center; justify-content: center; font-size: 1rem; }
 .combo-empty { padding: 0.5rem 0.6rem; color: var(--muted); }
-.remove-slot-btn { padding: 0.5rem 0.75rem !important; margin-right: 0 !important; }
+.remove-slot-btn { min-height: 2.6rem; padding: 0.5rem 0.75rem !important; margin-right: 0 !important; }
 
 /* Field/operator/value condition builder, shared by Playlist Filter and
    Playlist Cleanup. */
 fieldset { border: 1px solid var(--border); border-radius: 8px; padding: 1rem; margin: 1rem 0; }
 legend { font-weight: bold; padding: 0 0.4rem; }
+/* The box's own padding is enough space at its top and bottom. */
+fieldset > legend + *, fieldset > legend + div > :first-child { margin-top: 0; }
+fieldset > :last-child, fieldset > div > :last-child { margin-bottom: 0; }
 .criteria-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .criteria-list-row { display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.5rem; }
 .criteria-list-row .criteria-row { flex: 1; }
-.criteria-row select, .criteria-row input[type="text"], .criteria-row input[type="number"] {
-  font-size: 1rem; padding: 0.5rem 0.6rem; border: 1px solid var(--border-light); border-radius: 6px;
-  background: var(--bg); color: var(--text);
-}
 
 /* Track list row (checkbox + label), shared by Playlist Filter and
    Playlist Cleanup result screens. */
@@ -158,7 +168,7 @@ legend { font-weight: bold; padding: 0 0.4rem; }
 .cascade-step-header .drag-handle { cursor: grab; color: var(--muted); font-size: 1.1rem; }
 .cascade-step-header .step-title { font-weight: bold; flex: 1; }
 .cascade-step-header .step-number {
-  background: var(--accent); color: white; border-radius: 50%; width: 1.6rem; height: 1.6rem;
+  background: var(--accent-fill); color: var(--on-accent); border-radius: 50%; width: 1.6rem; height: 1.6rem;
   display: flex; align-items: center; justify-content: center; font-size: 0.8rem; flex-shrink: 0;
 }
 .cascade-empty { color: var(--muted); font-style: italic; margin: 1rem 0; }
@@ -168,7 +178,7 @@ legend { font-weight: bold; padding: 0 0.4rem; }
    adds it, and pages end that far early so that they can be scrolled clear of it. */
 :root { --float-room: 0px; }
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
-.page-head .nav, .page-head h1 { margin: 0; }
+.page-head .nav, .page-head h1 { margin: 0 auto 0 0; }
 .page-actions { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; }
 /* The bell, the menu's button and the X that closes them: round, and all but the bell on frosted glass. */
 .menu-button, .round-button {
@@ -192,7 +202,7 @@ legend { font-weight: bold; padding: 0 0.4rem; }
 .with-badge { display: flex; }
 .badge {
   position: absolute; top: 3px; left: 28px; min-width: 16px; height: 16px; padding: 0 0.25rem; box-sizing: border-box;
-  border-radius: 8px; background: var(--accent); color: #04342c; font-size: 10.5px; font-weight: 700; line-height: 16px; text-align: center;
+  border-radius: 8px; background: var(--accent-fill); color: var(--on-accent); font-size: 10.5px; font-weight: 700; line-height: 16px; text-align: center;
 }
 .bell svg:has(+ .badge:not([hidden])) { --gap: radial-gradient(circle at 29px 4px, transparent 9.6px, #000 10.1px); -webkit-mask: var(--gap); mask: var(--gap); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -270,3 +280,129 @@ legend { font-weight: bold; padding: 0 0.4rem; }
 /* Rules and scoring behind a page, closed until asked for. */
 details.how { margin: 0.5rem 0 1rem; color: var(--muted); font-size: 0.9rem; }
 details.how summary { cursor: pointer; }
+
+/* A message about what just happened, or something to act on. */
+.notice { border: 1px solid var(--accent); border-radius: 8px; padding: 0.6rem 0.8rem; margin: 0.75rem 0; }
+
+/* A set of links or buttons to pick one from, such as views or filters. As on
+   the homepage, only what's selected has a shape. */
+.choices { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.75rem 0; }
+.choices > :is(a, button) { font: inherit; font-size: 0.9rem; line-height: 1.4; padding: 0.55rem 0.8rem; border: 0; border-radius: 8px; background: none; color: inherit; text-decoration: none; cursor: pointer; }
+.choices > :is(a, button):hover { background: var(--hover-bg); }
+.choices > :is([aria-current], [aria-pressed="true"]) { background: var(--accent-fill); color: var(--on-accent); }
+
+/* Items with controls of their own, one under the other with a line between. */
+.list-row { border-top: 1px solid var(--border); padding: 1.1rem 0; }
+.list-row:not(:has(+ .list-row)) { border-bottom: 1px solid var(--border); }
+
+/* Results tables, and the choice under them of which playlist to add songs to. */
+.results-table-wrap { overflow-x: auto; margin: 1rem 0; }
+table.results-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.results-table th, .results-table td { padding: 0.5rem 0.6rem; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.results-table th { color: var(--muted); font-weight: 600; user-select: none; }
+.results-table th.sortable { cursor: pointer; }
+.results-table th.sortable:hover { color: var(--text); }
+.results-table .sort-arrow { display: inline-block; width: 0.9em; opacity: 0.7; }
+.col-resize-handle { position: absolute; top: 0; right: 0; width: 6px; height: 100%; cursor: col-resize; z-index: 2; }
+.col-resize-handle:hover { background: var(--border-light); }
+.results-table tbody tr:hover { background: var(--hover-bg); }
+.results-table tr.preview-row:hover { background: none; }
+.results-table tr.preview-row td { white-space: normal; }
+.checkbox-col { width: 1.6rem; }
+.preview-col { width: 2rem; }
+.preview-btn { background: none; border: 1px solid var(--border); border-radius: 50%; width: 1.6rem; height: 1.6rem; padding: 0; cursor: pointer; color: var(--text); font-size: 0.7rem; line-height: 1; }
+.preview-btn:hover { border-color: var(--accent); color: var(--accent); }
+.preview-embed { border: none; border-radius: 12px; width: 100%; height: 80px; background: var(--bg); }
+.explicit-badge { display: inline-block; font-size: 0.65rem; line-height: 1; border: 1px solid var(--muted); border-radius: 3px; padding: 0.15rem 0.25rem; margin-left: 0.4rem; color: var(--muted); vertical-align: middle; font-weight: normal; }
+/* On a phone each row is stacked (see stacked_rows.js), between its tick box on
+   the left and preview button on the right. */
+.results-table .checkbox-col label span, .phone-sort { display: none; }
+@media (max-width: 600px) {
+  .results-table-wrap { position: relative; }
+  .phone-sort { display: flex; gap: 0.5rem; position: absolute; top: 0; right: 0; }
+  .phone-sort select { max-width: 11rem; }
+  .phone-sort .button { width: 2.6rem; padding: 0; }
+  .phone-sort + table thead { height: 3.1rem; }
+  table.stacks, .stacks thead, .stacks tbody, .stacks tr.preview-row, .stacks tr.preview-row td { display: block; }
+  .stacks colgroup, .stacks th:not(.checkbox-col), .stacks td.blank { display: none; }
+  .stacks th.checkbox-col { display: block; width: auto; padding: 0; border: none; }
+  .stacks .checkbox-col label { display: inline-flex; align-items: center; min-height: 2.6rem; }
+  .stacks .checkbox-col label span { display: inline; margin-left: 0.6rem; }
+  .stacks input[type="checkbox"] { width: 1.15rem; height: 1.15rem; margin: 0; vertical-align: middle; }
+  .stacks tbody tr:not(.preview-row) { display: flex; flex-wrap: wrap; gap: 0.15rem 0.8rem; position: relative; min-height: 4rem; align-content: center; padding: 0.7rem 3rem 0.7rem 0; border-top: 1px solid var(--border); }
+  .stacks tbody tr:has(.cell-pick) { padding-left: 1.8rem; }
+  .stacks tbody tr:has(.thumb) { padding-left: 5.3rem; }
+  .stacks tbody tr:not(:has(.preview-btn)) { padding-right: 0; }
+  .stacks tbody tr:not(.preview-row) td { order: 3; padding: 0; border: none; white-space: normal; overflow-wrap: anywhere; color: var(--muted); font-size: 0.8rem; }
+  .stacks td[data-label]:not(.cell-name, .cell-artists, .cell-album, .cell-release_year, .cell-genres, .cell-duration_ms, .cell-kind, .cell-why)::before { content: attr(data-label) " "; }
+  .stacks tbody tr:not(.preview-row) td.cell-name { order: 1; flex: 0 0 100%; color: var(--text); font-size: 1rem; font-weight: 600; }
+  .stacks tbody tr:not(.preview-row) td.cell-artists { order: 2; flex: 0 0 100%; color: var(--text); font-size: 0.9rem; }
+  .stacks tbody :is(.cell-why, .cell-actions) { flex: 0 0 100%; }
+  .stacks tbody tr:not(.preview-row) td.cell-actions { order: 4; }
+  .stacks .cell-actions br { display: none; }
+  .stacks .cell-actions .side-check { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2rem; margin-right: 1rem; }
+  /* Their whole side of the row, so they're easy to tap. */
+  .stacks tbody :is(.cell-pick, .cell-preview) { position: absolute; top: 0; }
+  .stacks .cell-pick { left: 0; }
+  .stacks tbody .cell-pick input { margin: 0.85rem 0.6rem 0.85rem 0; }
+  .stacks .cell-preview { right: 0; }
+  .stacks .cell-preview .preview-btn { width: 2.4rem; height: 2.4rem; margin-top: 0.7rem; font-size: 0.85rem; }
+  .stacks .cell-image { position: absolute; top: 0.8rem; left: 1.8rem; }
+  .stacks tr.preview-row td { padding: 0 0 0.7rem; border: none; }
+}
+.dest-option { display: block; margin: 0.5rem 0; }
+.dest-detail { margin: 0.5rem 0 0.5rem 1.5rem; }
+
+/* The dot in the logo. It's a registered colour so it can fade on the homepage,
+   which takes it from the cover. */
+@property --dot { syntax: "<color>"; inherits: true; initial-value: #1db954; }
+/* The logo: a playlist curling into a record. The mask is its lines, over
+   vinyl lit by one lamp, 60px from the middle and --shine degrees round from
+   the top, plus --tilt while a phone is being tilted (see tilt.js). A line shines where it's side-on to the lamp, as grooves do. */
+.logo { position: relative; flex-shrink: 0; width: 42px; height: 48px; --lines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='11.25 5 87.5 100'%3E%3Cpath fill='none' stroke='%23000' stroke-width='7.5' stroke-linecap='round' d='M15 15h40a40 40 0 1 1-40 40M15 28h40a27 27 0 1 1-27 27M15 41h40a14 14 0 1 1-14 14'/%3E%3C/svg%3E"); }
+.logo { --vinyl: #111; --sheen: #6d727b; --glint: #d5d9e0; }
+.logo::before {
+  content: ""; position: absolute; inset: 0; -webkit-mask: var(--lines) center / 100% 100%; mask: var(--lines) center / 100% 100%;
+  --lamp: calc((var(--shine) + var(--tilt, 0)) * 1deg);
+  --x: calc(21px + 60px * sin(var(--lamp)));
+  --y: calc(60px * max(cos(var(--lamp)), -1 * cos(var(--lamp))));
+  --far-sheen: color-mix(in srgb, var(--sheen) 63%, var(--vinyl));
+  --far-glint: color-mix(in srgb, var(--glint) 63%, var(--vinyl));
+  /* No width with the lamp above the straight lines. Below, they're on its far side, so dimmer. */
+  --dimmed: clamp(0px, -1000px * cos(var(--lamp)), 21px);
+  /* The first three are the straight lines, brightest level with the lamp (--x)
+     and more evenly lit the further it is from them (--y). The other two are
+     the curves, with a glint facing the lamp and a dimmer one opposite. The
+     first of each fades the shine towards the middle, and the second dims it. */
+  background:
+    linear-gradient(transparent 5.1px, var(--vinyl) 18.75px) 0 0 / 21px 20.6px no-repeat,
+    linear-gradient(color-mix(in srgb, var(--vinyl) 37%, transparent) 0 0) 0 0 / var(--dimmed) 20.6px no-repeat,
+    linear-gradient(90deg, var(--vinyl) calc(var(--x) - 0.776 * var(--y)), var(--sheen) calc(var(--x) - 0.325 * var(--y)), var(--glint) var(--x), var(--sheen) calc(var(--x) + 0.325 * var(--y)), var(--vinyl) calc(var(--x) + 0.776 * var(--y))) 0 0 / 21px 20.6px no-repeat,
+    radial-gradient(circle 21px, var(--vinyl) 25%, transparent 90%),
+    conic-gradient(from var(--lamp), var(--glint), var(--sheen) 5%, var(--vinyl) 10.5% 39.5%, var(--far-sheen) 45%, var(--far-glint) 50%, var(--far-sheen) 55%, var(--vinyl) 60.5% 89.5%, var(--sheen) 95%, var(--glint));
+}
+.logo::after { content: ""; position: absolute; inset: calc(50% - 3px); border-radius: 50%; background: var(--dot); }
+/* On hover, click or tap the lamp goes round once, clockwise: it's at top
+   speed almost at once, then coasts to a stop. The lines themselves stay still. */
+@property --shine { syntax: "<number>"; inherits: true; initial-value: 45; } /* in degrees */
+@keyframes shine { to { --shine: 405; } }
+.logo.turning { animation: shine 1.3s cubic-bezier(0.2, 0, 0.1, 1); }
+@media (prefers-reduced-motion: reduce) { .logo.turning { animation: none; } }
+@media (prefers-color-scheme: dark) {
+  /* Black would be lost on the dark page, so the vinyl is green, or the cover's
+     colour on the homepage (--pick). The dot is white. */
+  :root { --dot: #fff; }
+  .logo { --vinyl: color-mix(in srgb, var(--pick, var(--accent)) 78%, #000); --sheen: color-mix(in srgb, var(--pick, var(--accent)) 80%, #fff); --glint: #fff; }
+}
+/* On every page but the homepage, where it has the name beside it instead. */
+.logo-link { flex-shrink: 0; -webkit-tap-highlight-color: transparent; }
+.logo-link .logo { display: block; }
+.dropdown .logo-link { display: none; }
+/* 27px from the side, with its middle in line with the floating menu button's. */
+@media (max-width: 600px) { .page-head .logo-link, .page-head .wordmark { margin-left: 11px; } }
+
+/* With room for it, every page and the menu are wider. Results pages with big
+   tables set their own width. */
+@media (min-width: 1000px) {
+  body, .menu-body { max-width: 56rem; }
+}

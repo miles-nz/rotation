@@ -2,26 +2,6 @@
 {% block title %}Old Songs on Repeat - rotation{% endblock %}
 {% block extra_style %}
 body { max-width: 75rem; }
-.results-table-wrap { overflow-x: auto; margin: 1rem 0; }
-table.results-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-.results-table th, .results-table td { padding: 0.5rem 0.6rem; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.results-table th { color: var(--muted); font-weight: 600; user-select: none; }
-.results-table th.sortable { cursor: pointer; }
-.results-table th.sortable:hover { color: var(--text); }
-.results-table .sort-arrow { display: inline-block; width: 0.9em; opacity: 0.7; }
-.col-resize-handle { position: absolute; top: 0; right: 0; width: 6px; height: 100%; cursor: col-resize; z-index: 2; }
-.col-resize-handle:hover { background: var(--border-light); }
-.results-table tbody tr:hover { background: var(--hover-bg); }
-.results-table tr.preview-row:hover { background: none; }
-.results-table tr.preview-row td { white-space: normal; }
-.explicit-badge { display: inline-block; font-size: 0.65rem; line-height: 1; border: 1px solid var(--muted); border-radius: 3px; padding: 0.15rem 0.25rem; margin-left: 0.4rem; color: var(--muted); vertical-align: middle; }
-.checkbox-col { width: 1.6rem; }
-.preview-col { width: 2rem; }
-.preview-btn { background: none; border: 1px solid var(--border); border-radius: 50%; width: 1.6rem; height: 1.6rem; padding: 0; cursor: pointer; color: var(--text); font-size: 0.7rem; line-height: 1; }
-.preview-btn:hover { border-color: var(--accent); color: var(--accent); }
-.preview-embed { border: none; border-radius: 12px; width: 100%; height: 80px; background: var(--bg); }
-.dest-option { display: block; margin: 0.5rem 0; }
-.dest-detail { margin: 0.5rem 0 0.5rem 1.5rem; }
 {% endblock %}
 {% block content %}
 <h1>Old Songs on Repeat</h1>
@@ -48,7 +28,7 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: 0.9rem;
 {% if results %}
 <p>
     Found {{ results|length }} track{{ 's' if results|length != 1 else '' }}, most played
-    first. Click a column to sort, or ▶ to preview. Tracks already in your library start
+    first. Sort by any column, or press ▶ to preview. Tracks already in your library start
     unchecked - check any you want anyway, then add the selection to a playlist.
 </p>
 
@@ -111,9 +91,9 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: 0.9rem;
     checked and they can't be previewed or added to a playlist.
 </p>
 <div class="results-table-wrap">
-    <table class="results-table">
+    <table class="results-table unmatched-table">
         <thead>
-            <tr><th>Artist</th><th>Track</th><th>Plays in {{ year }}</th></tr>
+            <tr><th data-col="artists">Artist</th><th data-col="name">Track</th><th>Plays in {{ year }}</th></tr>
         </thead>
         <tbody>
             {% for t in unmatched %}
@@ -134,7 +114,10 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: 0.9rem;
 
 <script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>
 <script src="{{ url_for('static', filename='resizable_columns.js') }}"></script>
+<script src="{{ url_for('static', filename='stacked_rows.js') }}"></script>
 <script>
+    document.querySelectorAll(".unmatched-table").forEach(stackOnPhones);
+
     const RESULTS = {{ results | tojson }};
     const COLUMNS = [
         { key: "artists", label: "Artist", sortable: true },
@@ -192,11 +175,11 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: 0.9rem;
         const cols = COLUMNS.map((c) =>
             c.sortable
                 ? `<th class="sortable" data-sort="${c.key}">${c.label} <span class="sort-arrow"></span></th>`
-                : `<th>${c.label}</th>`,
+                : `<th data-col="${c.key}">${c.label}</th>`,
         ).join("");
         thead.innerHTML =
-            '<tr><th class="checkbox-col"><input type="checkbox" id="select-all" /></th>' +
-            `<th class="preview-col"></th>${cols}</tr>`;
+            '<tr><th class="checkbox-col" data-col="pick"><input type="checkbox" id="select-all" /></th>' +
+            `<th class="preview-col" data-col="preview"></th>${cols}</tr>`;
 
         thead.querySelectorAll("th.sortable").forEach((th) => {
             th.addEventListener("click", () => {
@@ -271,6 +254,7 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: 0.9rem;
         });
         renderRows();
         updateSortArrows();
+        stackOnPhones(document.getElementById("results-table"));
 
         document.getElementById("select-all").addEventListener("change", (e) => {
             selectedUris = e.target.checked ? new Set(RESULTS.map((t) => t.uri)) : new Set();

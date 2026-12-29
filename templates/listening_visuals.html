@@ -1,22 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Listening Visuals - rotation{% endblock %}
 {% block extra_style %}
-.visual-tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--border); margin: 1rem 0; }
-.visual-tabs a {
-  padding: 0.5rem 0.9rem; text-decoration: none; color: var(--muted);
-  border-bottom: 2px solid transparent; margin-bottom: -1px;
-}
-.visual-tabs a.active { color: var(--text); border-bottom-color: var(--accent); }
 .visual-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1rem 0; }
 .visual-controls .custom-range { display: none; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .visual-controls.custom .custom-range { display: flex; }
-.pill-picker { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 1rem 0 0.25rem; }
-.pill-picker button {
-  font: inherit; font-size: 0.9rem; padding: 0.35rem 0.75rem; border-radius: 999px; cursor: pointer;
-  border: 1px solid var(--border); background: var(--bg); color: var(--text);
-}
-.pill-picker button:hover { background: var(--hover-bg); }
-.pill-picker button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: white; }
 .month-nav { display: flex; align-items: center; gap: 0.5rem; margin: 1rem 0; }
 .month-nav .month-label { min-width: 9rem; text-align: center; font-weight: 600; }
 .month-nav button:disabled { opacity: 0.4; cursor: default; }
@@ -50,9 +37,9 @@
 </script>
 {% else %}
 {% if visuals | length > 1 %}
-<nav class="visual-tabs">
+<nav class="choices">
     {% for v in visuals %}
-    <a href="#" data-view="{{ v.key }}" class="{{ 'active' if v.key == view }}">{{ v.label }}</a>
+    <a href="#" data-view="{{ v.key }}"{% if v.key == view %} aria-current="page"{% endif %}>{{ v.label }}</a>
     {% endfor %}
 </nav>
 {% endif %}
@@ -62,7 +49,7 @@
     Each stroke is a play, placed by time and coloured from its album art.
 </p>
 
-<div class="pill-picker" id="shape-picker" role="group" aria-label="Shape"></div>
+<div class="choices" id="shape-picker" role="group" aria-label="Shape"></div>
 <p class="hint" id="shape-description"></p>
 
 <form class="visual-controls" id="shape-controls">
@@ -161,8 +148,8 @@
     Each tile is coloured by the album art of what you played.
 </p>
 
-<div class="pill-picker" id="month-layout" role="group" aria-label="Layout"></div>
-<div class="pill-picker" id="month-style" role="group" aria-label="Colour style"></div>
+<div class="choices" id="month-layout" role="group" aria-label="Layout"></div>
+<div class="choices" id="month-style" role="group" aria-label="Colour style"></div>
 <p class="hint" id="month-description"></p>
 
 <div class="month-nav">
