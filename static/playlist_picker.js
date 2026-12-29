@@ -17,8 +17,9 @@ async function fetchPlaylists(apiUrl, loginUrl) {
 }
 
 // A small searchable combobox: text input + filtered dropdown panel showing
-// each playlist's cover art.
-function setupCombo(input, panel, initial) {
+// each playlist's cover art. onPick(playlist), if given, is called when one is
+// picked.
+function setupCombo(input, panel, initial, onPick) {
     const state = {
         id: initial ? initial.id : null,
         name: initial ? initial.name : null,
@@ -85,6 +86,7 @@ function setupCombo(input, panel, initial) {
         state.name = p.name;
         input.value = p.name;
         close();
+        if (onPick) onPick(p);
     }
 
     input.addEventListener("focus", () => {

@@ -125,10 +125,13 @@ const fullScreen = (() => {
     const most = (rank, what) => (rank === 1 ? `your most played ${what}` : `your ${nth(rank)} most played ${what}`);
     const stat = (big, rest) => ({ big, rest, text: `${big} ${rest}` });
 
-    function statsFor({ plays, artist }) {
-        if (!plays) return [];
+    function statsFor({ plays, artist, year_ranks: yearRanks }) {
+        const inYears = yearRanks.map(({ year, position, total }) =>
+            stat(`#${position.toLocaleString()}`, `in your ${year} list, out of ${total.toLocaleString()} ${total === 1 ? "song" : "songs"}`),
+        );
+        if (!plays) return inYears;
         const all = plays.periods.all;
-        const stats = [];
+        const stats = [...inYears];
         if (all.count) stats.push(stat(all.count.toLocaleString(), `${all.count === 1 ? "play" : "plays"}, ${most(all.rank, "song")}`));
         if (plays.first) {
             const date = new Date(plays.first * 1000);

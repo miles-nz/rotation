@@ -7,6 +7,18 @@
     {% endfor %}
 </select>
 {%- endmacro %}
+{% macro year_list_row(row) -%}
+<div class="combo-row">
+    <input type="text" class="year" name="year_list_year" value="{{ row.year }}" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Year" autocomplete="off">
+    <div class="combo">
+        <input type="text" class="combo-input" value="{{ row.name }}" placeholder="Search your playlists…" aria-label="Playlist" autocomplete="off" disabled>
+        <div class="combo-panel"></div>
+    </div>
+    <input type="hidden" name="year_list_id" value="{{ row.id }}">
+    <input type="hidden" name="year_list_name" value="{{ row.name }}">
+    <button class="button secondary remove-slot-btn" type="button" aria-label="Remove">×</button>
+</div>
+{%- endmacro %}
 {% block extra_style %}
 .setting { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.5rem; }
 /* The control goes underneath when there isn't room for both. */
@@ -22,6 +34,11 @@
 .when .day { padding-left: 1.8rem; }
 /* Each day's time only matters when days are being picked. */
 .when:not(:has([value="days"]:checked)) .day { display: none; }
+.year-lists { flex: 0 0 100%; min-width: 0; }
+.year-lists summary { cursor: pointer; }
+.year-lists .combo-row:first-child { margin-top: 0.8rem; }
+.year-lists .year { width: 4.5rem; flex-shrink: 0; }
+.year-lists .combo { min-width: 0; }
 #tilt-message:empty, .setting [hidden] { display: none; }
 .settings > p { margin-top: 1.5rem; }
 {% endblock %}
@@ -122,15 +139,85 @@
         <div class="about">
             <label for="full-screen-facts">
                 <strong>Full-screen stats and facts</strong>
-                <span class="hint">Shows your plays of the song in the full-screen view, along with any facts you've added.</span>
+                <span class="hint">Shows your plays of the song and its yearly rank in the full-screen view, along with any facts you've added.</span>
             </label>
             <a class="hint" href="{{ url_for('song_facts_page') }}">Song Facts</a>
         </div>
         <input type="checkbox" id="full-screen-facts" name="full_screen_facts" {% if full_screen.facts %}checked{% endif %}>
     </div>
 
+    <div class="setting list-row">
+        <div class="about">
+            <strong>Yearly playlists</strong>
+            <span class="hint">
+                Link your ranked playlist for each year, best song first, and the
+                homepage shows where the song that's playing came in it. Only
+                the ones you link here count.
+            </span>
+        </div>
+        <details class="year-lists" id="year-lists" {% if error and year_lists %}open{% endif %}>
+            <summary>{% if error and year_lists %}Not saved yet{% else %}{{ year_lists | length or "None" }} linked{% endif %}</summary>
+            <div id="year-list-rows">
+                {% for row in year_lists %}{{ year_list_row(row) }}{% endfor %}
+            </div>
+            <button class="button secondary" id="year-list-add" type="button">+ Add a year</button>
+            <span id="year-list-message" class="hint" role="status"></span>
+        </details>
+        <template id="year-list-row">{{ year_list_row({}) }}</template>
+    </div>
+
     <p><button class="button" type="submit">Save</button></p>
 </form>
+
+<script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>
+<script>
+    {
+        const section = document.getElementById("year-lists");
+        const rows = document.getElementById("year-list-rows");
+        const message = document.getElementById("year-list-message");
+        let loaded = false;
+
+        // What's saved is in the row's hidden fields.
+        function setUp(row) {
+            const [year, id, name] = ["year", "id", "name"].map((field) => row.querySelector(`[name="year_list_${field}"]`));
+            const input = row.querySelector(".combo-input");
+            input.disabled = !loaded;
+            setupCombo(input, row.querySelector(".combo-panel"), id.value ? { id: id.value, name: name.value } : null, (playlist) => {
+                id.value = playlist.id;
+                name.value = playlist.name;
+                const years = new Set((playlist.name.match(/\d+/g) || []).filter((n) => /^(19|20)\d\d$/.test(n)));
+                if (!year.value.trim() && years.size === 1) year.value = [...years][0];
+            });
+            row.querySelector(".remove-slot-btn").addEventListener("click", () => {
+                row.remove();
+                document.getElementById("year-list-add").focus();
+            });
+        }
+
+        async function load() {
+            if (!section.open || loaded) return;
+            message.textContent = "Loading your playlists…";
+            try {
+                await fetchPlaylists("{{ url_for('api_playlists') }}", "{{ url_for('login') }}");
+                loaded = true;
+                rows.querySelectorAll(".combo-input").forEach((input) => (input.disabled = false));
+                message.textContent = "";
+            } catch {
+                message.textContent = "Couldn't load your playlists. Close this section and open it to try again.";
+            }
+        }
+
+        [...rows.children].forEach(setUp);
+        document.getElementById("year-list-add").addEventListener("click", () => {
+            const row = document.getElementById("year-list-row").content.firstElementChild.cloneNode(true);
+            rows.append(row);
+            setUp(row);
+            row.querySelector(loaded ? ".combo-input" : ".year").focus();
+        });
+        section.addEventListener("toggle", load);
+        load();
+    }
+</script>
 
 {# Kept in the browser as soon as it's tapped, so it's apart from what Save covers. #}
 <div class="setting list-row">

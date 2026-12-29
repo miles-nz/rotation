@@ -21,7 +21,8 @@ I made this for my own library, so some of it assumes playlists organised the wa
 I like them:
 
 - **A playlist for each year**, named after it (e.g. "2026") and ranked best to
-  worst.
+  worst. The homepage shows a song's place in the ones you link in Settings,
+  whatever they're called.
 - **Ranking playlists**: a few playlists that sort songs by how much I like them,
   with each song in only one.
 - **Liked Songs as a copy of two playlists**, rather than a list of its own.

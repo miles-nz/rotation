@@ -47,6 +47,7 @@ import playlists.removal_history as removal_history_module
 import playlists.snapshots as snapshots_module
 import playlists.song_details as song_details_module
 import playlists.song_facts as song_facts_module
+import playlists.year_lists as year_lists_module
 import lastfm.album_switches as album_switches_module
 import lastfm.find_more_hidden as find_more_hidden_module
 import lastfm.find_more_like_this as find_more_module
@@ -916,13 +917,14 @@ def now_playing_song():
     if error:
         return error
     tiers = _ranking_tiers()
+    year_lists = year_lists_module.linked()
     # Started before reading, so "updating" covers anything it changes after.
     updating = song_details_module.refresh_in_background(
-        lambda: get_authenticated_client(long_running=True), tiers, _lastfm_configured()
+        lambda: get_authenticated_client(long_running=True), tiers, year_lists, _lastfm_configured()
     )
     return jsonify(
         {
-            **song_details_module.details(track, tiers),
+            **song_details_module.details(track, tiers, year_lists),
             "artist": (track["artist_names"] or [""])[0],
             "facts": song_facts_module.for_song(track),
             "updating": updating,
@@ -1191,6 +1193,12 @@ def _full_screen_settings() -> dict:
     }
 
 
+def _typed_year_lists(form) -> list[dict]:
+    return year_lists_module.typed(
+        form.getlist("year_list_year"), form.getlist("year_list_id"), form.getlist("year_list_name")
+    )
+
+
 def _parse_settings_form(form) -> dict:
     layout = form.get("full_screen_layout")
     if layout not in FULL_SCREEN_LAYOUTS:
@@ -1211,6 +1219,7 @@ def _parse_settings_form(form) -> dict:
         "full_screen_layout": layout,
         "full_screen_facts": form.get("full_screen_facts") == "on",
         local_year.ZONE_KEY: local_year.parse_zone(form.get("time_zone")),
+        year_lists_module.KEY: year_lists_module.parse(_typed_year_lists(form)),
     }
 
 
@@ -1233,6 +1242,8 @@ def settings_page():
         cover_background=_cover_background(),
         full_screen=_full_screen_settings(),
         full_screen_layouts=FULL_SCREEN_LAYOUTS,
+        # What was filled in, if it couldn't be saved.
+        year_lists=_typed_year_lists(request.form) if error else year_lists_module.linked(),
         has_cascade_default=bool(_stored_default("cascade")),
         error=error,
         saved=request.args.get("saved") == "1" and error is None,

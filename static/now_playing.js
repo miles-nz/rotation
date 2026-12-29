@@ -362,8 +362,8 @@
     function renderDetails() {
         el("facts").hidden = false;
 
-        const { plays, listen_through: listen } = details;
-        el("stats").hidden = !plays && !listen;
+        const { plays, listen_through: listen, year_ranks: yearRanks } = details;
+        el("stats").hidden = !plays && !listen && !yearRanks.length;
         el("stats").querySelectorAll("[data-plays]").forEach((stat) => (stat.hidden = !plays));
         el("periods").hidden = !plays;
         if (plays) {
@@ -380,9 +380,23 @@
                 outside: () => "Not included",
             }[listen.status]();
         }
+        el("stats").querySelectorAll("[data-year]").forEach((stat) => stat.remove());
+        el("stats").append(...yearRanks.map(yearRankStat));
 
         renderPlaylists();
         renderRanking();
+    }
+
+    // Where the song is in one of your yearly playlists.
+    function yearRankStat({ year, position, total }) {
+        const stat = document.createElement("div");
+        stat.dataset.year = year;
+        const label = document.createElement("dt");
+        label.textContent = `${year} rank`;
+        const value = document.createElement("dd");
+        value.textContent = `#${position.toLocaleString()} of ${total.toLocaleString()}`;
+        stat.append(label, value);
+        return stat;
     }
 
     // Every period comes with the song, so changing it needs no request.

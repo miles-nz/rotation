@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 from spotipy import Spotify
 
+import core.local_year as local_year
 import lastfm.scrobble_history as scrobble_history
 import listen_through.run as listen_run_module
 import playlists.duplicates as duplicates_module
@@ -19,10 +20,10 @@ import playlists.snapshots as snapshots_module
 logger = logging.getLogger(__name__)
 
 # Everything the homepage says about the song that's playing: its ranking,
-# the other playlists it's in, its plays and its artist's, and where it is in a
-# listen-through. (Its tags come from lastfm/song_tags.py.) All of it is read
-# from what the app already has on disk, so a new song costs no Spotify calls;
-# refresh_in_background brings the ranking playlists and scrobbles up to date
+# its place in your yearly playlists, the other playlists it's in, its plays and
+# its artist's, and where it is in a listen-through. (Its tags come from
+# lastfm/song_tags.py.) All of it is read from what the app already has on disk,
+# so a new song costs no Spotify calls; refresh_in_background brings the ranking playlists and scrobbles up to date
 # now and then. The other playlists are as fresh as the daily snapshot (or the
 # last time a tool read or changed them).
 REFRESH_EVERY_SECONDS = 600
@@ -127,6 +128,18 @@ def _ranking(track: dict, title: str, tiers: list[dict]) -> dict | None:
     }
 
 
+def _year_ranks(track: dict, title: str, year_lists: list[dict]) -> list[dict]:
+    """The song's place in each yearly playlist it's in, 1 being the top. One
+    that hasn't been read yet is left out."""
+    ranks = []
+    for year_list in year_lists:
+        songs = _saved_songs(year_list["id"]) or []
+        position = next((i for i, song in enumerate(songs, start=1) if _same_song(track, title, *song)), None)
+        if position is not None:
+            ranks.append({"year": year_list["year"], "position": position, "total": len(songs)})
+    return ranks
+
+
 def _in_playlists(track: dict, title: str, leave_out: set[str]) -> list[dict] | None:
     """Your playlists the song is in, by name. None before the first daily
     snapshot, which is what lists them."""
@@ -227,9 +240,10 @@ def _listen_through(track: dict, run: dict | None) -> dict | None:
     return {"status": "due"}
 
 
-def details(track: dict, tiers: list[dict]) -> dict:
+def details(track: dict, tiers: list[dict], year_lists: list[dict]) -> dict:
     """Everything the page says about track (see playlist_cache.track_dict).
-    tiers: your ranking playlists, best first ([{"id", "name"}, ...])."""
+    tiers: your ranking playlists, best first ([{"id", "name"}, ...]).
+    year_lists: your yearly playlists (see playlists/year_lists.py)."""
     title = duplicates_module._release_title(track["name"])
     run = listen_run_module.load()
     leave_out = {t["id"] for t in tiers}
@@ -239,16 +253,20 @@ def details(track: dict, tiers: list[dict]) -> dict:
         "uri": track["uri"],
         "is_local": track["is_local"],
         "ranking": _ranking(track, title, tiers),
+        "year_ranks": _year_ranks(track, title, year_lists),
         "playlists": _in_playlists(track, title, leave_out),
         "plays": _plays(track),
         "listen_through": _listen_through(track, run),
     }
 
 
-def refresh_in_background(get_client, tiers: list[dict], with_scrobbles: bool) -> bool:
+def refresh_in_background(get_client, tiers: list[dict], year_lists: list[dict], with_scrobbles: bool) -> bool:
     """Brings the ranking playlists' saved copies and the scrobbles up to date
     in a thread, at most every REFRESH_EVERY_SECONDS. Returns whether a
     refresh is running, so the page knows to ask again shortly.
+
+    Of the yearly playlists, only this year's and any never read before are
+    included. The rest rarely change, and the daily snapshot reads them.
 
     Never starts the first download of the listening history - that takes
     about 20 minutes, and belongs to a tool with a progress page."""
@@ -261,12 +279,21 @@ def refresh_in_background(get_client, tiers: list[dict], with_scrobbles: bool) -
     _last_refresh = time.monotonic()
 
     def target() -> None:
+        sp = None
         try:
             sp = get_client()
             if sp is not None and tiers:
                 playlist_cache_module.get_playlists(sp, [t["id"] for t in tiers])
         except Exception:
             logger.warning("now playing: couldn't refresh the ranking playlists", exc_info=True)
+        this_year = local_year.current_year()
+        for year_list in year_lists if sp is not None else []:
+            if year_list["year"] != this_year and playlist_cache_module.saved_stamp(year_list["id"]) is not None:
+                continue
+            try:
+                playlist_cache_module.get_playlist(sp, year_list["id"])
+            except Exception:
+                logger.warning("now playing: couldn't read the playlist for %d", year_list["year"], exc_info=True)
         try:
             if with_scrobbles and scrobble_history.history_complete():
                 scrobble_history.sync()

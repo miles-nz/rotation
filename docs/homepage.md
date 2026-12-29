@@ -38,6 +38,11 @@ how much an app can ask.
   choice is remembered in each browser. Requires Last.fm, and the
   [listening history](listening-history.md) to have been downloaded by another
   tool.
+- **Year rank**, such as "2023 rank" - where it is in your playlist for that year,
+  on any release, with 1 at the top. The year is the playlist's, not when the song
+  came out. Link your playlists under **Settings > Yearly playlists**, one per
+  year; only those count, this year's included. A change to an earlier year's
+  playlist can take up to a day to show.
 - **Listen Through** - the date it was heard, or whether it's due, skipped,
   unavailable in your country or not included, during a
   [listen-through](listen-through.md).
@@ -135,9 +140,10 @@ On the **Settings** page:
 - **Full-screen layout** - Side by side, or Edge to edge, where the cover is as
   tall as the screen.
 - **Full-screen stats and facts** - whether to show, a few seconds each, your
-  plays of the song and its rank, when you first played it, and your plays of its
-  artist (all time), with any [Song Facts](#song-facts) in between. Without them,
-  or for a song that has none, the rest is bigger or moves to the middle.
+  plays of the song and its rank, when you first played it, your plays of its
+  artist (all time), and its place in your yearly playlists, with any
+  [Song Facts](#song-facts) in between. Without them, or for a song that has
+  none, the rest is bigger or moves to the middle.
 
 ## Song Facts
 
