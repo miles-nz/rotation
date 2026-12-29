@@ -1,0 +1,149 @@
+# Homepage
+
+- [What's playing](#whats-playing)
+- [About the song](#about-the-song)
+- [Colours and logo](#colours-and-logo)
+- [Menu](#menu)
+- [Notifications](#notifications)
+- [Time zone](#time-zone)
+- [Full screen](#full-screen)
+- [Song Facts](#song-facts)
+
+## What's playing
+
+The homepage shows what's playing on any of your Spotify devices, with previous,
+pause and next buttons (these need Spotify Premium), or the last song you played
+when nothing is.
+
+It checks for a new song every 10 seconds while the page is on screen, every 30
+when nothing is playing, and not at all in the background, since Spotify limits
+how much an app can ask.
+
+- A "(feat. X)" is left out of the title when X is already among the artists
+  shown.
+- Long titles, artists and albums shrink to fit, then end in "…"; click or tap
+  one to see all of it.
+- Hover over the year for the release date.
+- On a phone the song fills the screen, and the rest is a swipe down or a tap on
+  the arrow away.
+- In a window at least 1000px wide, the cover is bigger, and every page is wider.
+
+## About the song
+
+- **Track plays**, **Track rank** and **First scrobbled** - how often you've
+  scrobbled it, on any release, where that puts it among all the songs you've
+  played, and when you first did. **Artist plays** and **Artist rank** are the
+  same for its first artist. Equal counts share a rank. A row of buttons sets the
+  plays and ranks to the last 30, 90, 180 or 365 days, or all time, and your
+  choice is remembered in each browser. Requires Last.fm, and the
+  [listening history](listening-history.md) to have been downloaded by another
+  tool.
+- **Listen Through** - the date it was heard, or whether it's due, skipped,
+  unavailable in your country or not included, during a
+  [listen-through](listen-through.md).
+- **Tags** - its top three tags on Last.fm, or its artist's when it has none of
+  its own, which is most songs. Kept for 30 days. Requires Last.fm.
+- **Playlists** - the other playlists you own that it's in, on any release (the
+  same match as [Duplicate Finder](tools.md#duplicate-finder)). **Add** puts it
+  at the end of one, after a confirm step. This list comes from the daily
+  snapshot and the last time the app read each playlist, so a change made in
+  Spotify can take up to a day to show. The ranking playlists are refreshed at
+  most every 10 minutes while you use the page.
+- **Ranking** - which of your ranking playlists it's in (the ones saved on the
+  [Ranking Check](tools.md#ranking-check) page). Pick another and confirm to move
+  it: it's added to the bottom of that playlist, taken out of the others and
+  logged in [Removal History](tools.md#removal-history). The confirm step stays
+  for the song you picked it for, even once the next one starts. If the song's
+  ranking has changed in the meantime, nothing is moved.
+
+## Colours and logo
+
+The app's own colours are neutral, apart from the near-coral dot in the logo. The
+homepage takes its colours from the cover instead:
+
+- **Background** - faint for a muted cover, and none for a black and white one.
+  The browser works the colours out from the image itself, and keeps them pale
+  (or dark, in dark mode) enough to read the text on. Yellow doesn't survive
+  being darkened, so in dark mode it's a bright glow in the top corner instead,
+  away from the text.
+- **Selected buttons and outlines** - the cover's main colour, deep in light mode
+  and pale in dark mode, or the usual neutral when it has none.
+- **Logo** - its dot takes one of the most saturated colours on the cover,
+  whichever is least like the colours around it, or stays coral if none would
+  stand out. In dark mode its lines take the main colour too, as black wouldn't
+  show up. The number on the bell matches the dot.
+
+The menu and notifications take the same colours when opened over the homepage.
+The tools' own pages stay neutral. To make the homepage neutral too, turn off
+**Settings > Album art colours**.
+
+The logo is at the top left of every page. Away from the homepage it's a link
+back to it, with pale grey lines in dark mode.
+
+The shine on the logo goes round when you hover over it or tap it. It can also
+follow your phone as you tilt it: turn that on under **Settings > Logo tilt**, on
+the phone itself. It's saved in that browser, and needs the app to be on https.
+An iPhone asks for permission, and may forget it once the app is closed; tapping
+the logo on the homepage asks again.
+
+## Menu
+
+The **Menu** opens over the page you're on, from any page, so closing it leaves
+what you'd ticked or typed as it was. Cascade, Playlist Prepend and Album Swap
+have a button that runs your saved default straight away, and **Options** to
+choose something else first.
+
+The menu's round button is at the top right of every page, with an X in the same
+place to close it. On a phone it floats at the bottom left instead, and turns
+into the X. **Settings** and **Log out** are at the top of the menu, or at the
+bottom right on a phone.
+
+## Notifications
+
+**Notifications** (the bell next to the menu button) lists what needs doing, with
+a count on every page. On a phone, the bell is at the top right of the homepage
+and isn't on other pages. It can show:
+
+- a daily snapshot or scheduled Cascade scan that failed, with **Try again**
+- songs a scheduled Cascade scan found for you to review
+- songs waiting on [Scrobble Fixes](tools.md#scrobble-fixes)
+
+Each one goes away once it's dealt with.
+
+## Time zone
+
+**Settings > Time zone** decides when a new year starts, for everything that uses
+the current year: Playlist Filter and the other tools with a "Release year is
+this year" condition, Old Songs on Repeat, Ranking Check, Playlist Overlap and
+Album Swap.
+
+On Automatic, it's the time zone of the browser you last opened the app in.
+Scheduled scans and snapshots still run at a set hour in UTC.
+
+## Full screen
+
+The button next to the bell fills the screen with the song that's playing, for a
+TV or other large screen: the cover, over a blurred copy of itself, with the logo
+and progress bar. It isn't on phones.
+
+The close button and the pointer hide after 3 seconds and come back when the
+mouse moves, and Esc closes it too. The screen stays on while it's open, where
+the browser allows that. It asks Spotify for nothing extra.
+
+On the **Settings** page:
+
+- **Full-screen layout** - Side by side, or Edge to edge, where the cover is as
+  tall as the screen.
+- **Full-screen stats and facts** - whether to show, a few seconds each, your
+  plays of the song and its rank, when you first played it, and your plays of its
+  artist (all time), with any [Song Facts](#song-facts) in between. Without them,
+  or for a song that has none, the rest is bigger or moves to the middle.
+
+## Song Facts
+
+The facts shown in full screen only come from the **Song Facts** page, in the
+menu, where you add them yourself, one song at a time or pasted in for several.
+The app never looks any up. They show for every release of the song.
+
+They're kept in `song_facts.json` in `DATA_DIR`, which is gitignored, so local
+runs and Railway each have their own.
