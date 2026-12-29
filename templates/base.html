@@ -49,6 +49,7 @@
       </a>
     {% endif %}
     <script src="{{ url_for('static', filename='menu.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='time_zone.js') }}" data-url="{{ url_for('save_new_year_utc_offset') }}" data-saved="{{ new_year_utc_offset }}" data-zone="{{ time_zone or '' }}"></script>
   {% endif %}
 </body>
 </html>

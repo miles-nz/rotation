@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from spotipy import Spotify
 
 from core.cancellation import CancelCheck, check_cancelled
+from core.local_year import current_year, year_start
 import lastfm.most_played as most_played
 import lastfm.resolve_cache as resolve_cache
 import lastfm.scrobble_history as scrobble_history
@@ -35,13 +36,13 @@ MIN_ALBUM_PLAYS = 2
 
 
 def window_start(window: str, now: datetime | None = None) -> int:
-    """Unix timestamp the window starts at (0 for "all"). "ytd" is local
-    midnight on 1 January of the current year."""
+    """Unix timestamp the window starts at (0 for "all"). "ytd" is midnight
+    on 1 January of the current year, in your time zone."""
     now = now or datetime.now().astimezone()
     if window == "all":
         return 0
     if window == "ytd":
-        return int(now.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0).timestamp())
+        return year_start(current_year(now))
     return int((now - timedelta(days=int(window))).timestamp())
 
 

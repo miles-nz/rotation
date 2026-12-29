@@ -9,6 +9,7 @@ from statistics import median, quantiles
 from spotipy import Spotify
 
 from core.cancellation import CancelCheck, check_cancelled
+from core.local_year import current_year, year_start
 import lastfm.forgotten_favourites as forgotten_favourites
 import lastfm.scrobble_history as scrobble_history
 import playlists.duplicates as duplicates
@@ -110,7 +111,7 @@ def period_start(key: str, now: datetime) -> int:
     if period["key"] == "all":
         return 0
     if period["key"] == "year":
-        return int(now.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0).timestamp())
+        return year_start(current_year(now))
     if period["key"] == "12m":
         return int(forgotten_favourites.months_ago(now, 12).timestamp())
     return int(now.timestamp()) - period["days"] * 86400

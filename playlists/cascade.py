@@ -284,6 +284,11 @@ class CascadeRun:
         return ids
 
     def prefetch(self, sp: Spotify, cancel_check: CancelCheck | None = None) -> None:
+        self.steps = [
+            playlist_filter_module.resolve_destination(sp, step) if step["type"] == "playlist_filter" else step
+            for step in self.steps
+        ]
+
         # Playlists and Liked Songs are independent reads, so run them
         # concurrently rather than paying for Liked Songs' fetch time on
         # top of the playlists' (which are themselves already fanned out

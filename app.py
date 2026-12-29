@@ -18,6 +18,7 @@ from spotipy.cache_handler import MemoryCacheHandler
 from core.background_job import BackgroundJob
 import core.cascade_scheduler as cascade_scheduler
 import core.listen_through_scheduler as listen_through_scheduler
+import core.local_year as local_year
 import core.notifications as notifications_module
 import core.snapshot_scheduler as snapshot_scheduler
 from core.paths import DATA_DIR
@@ -393,18 +394,19 @@ def _run_playlist_filter_scan(
 ):
     def target(cancel_check):
         sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
+        resolved = playlist_filter_module.resolve_destination(sp, destination)
         matches = playlist_filter_module.find_matches(
             sp, playlist_ids, criteria, cancel_check=cancel_check
         )
 
         already_in_destination = 0
         similar_versions: dict = {}
-        if destination["destination_mode"] == "existing":
+        if resolved["destination_mode"] == "existing":
             logger.info(
-                "fetching destination playlist '%s'", destination["destination_playlist_name"]
+                "fetching destination playlist '%s'", resolved["destination_playlist_name"]
             )
             destination_tracks = playlist_filter_module.get_playlist_track_details(
-                sp, destination["destination_playlist_id"], cancel_check=cancel_check
+                sp, resolved["destination_playlist_id"], cancel_check=cancel_check
             )
             existing_uris = {t["uri"] for t in destination_tracks}
             before_count = len(matches)
@@ -419,7 +421,7 @@ def _run_playlist_filter_scan(
                 "matches": matches,
                 "already_in_destination": already_in_destination,
                 "similar_versions": similar_versions,
-                **destination,
+                **resolved,
             }
         )
 
@@ -793,7 +795,12 @@ def _navigation():
     """Whether base.html shows the Notifications and Menu buttons: only to the
     owner's browser, since every link in them needs it."""
     show_menu = bool(SPOTIFY_OWNER_ID) and session.get("user_id") == SPOTIFY_OWNER_ID
-    return {"show_menu": show_menu, "notification_count": len(_notifications()) if show_menu else 0}
+    return {
+        "show_menu": show_menu,
+        "notification_count": len(_notifications()) if show_menu else 0,
+        "new_year_utc_offset": local_year.saved_offset() if show_menu else None,
+        "time_zone": local_year.chosen_zone() if show_menu else None,
+    }
 
 
 def _notifications() -> list[dict]:
@@ -1168,6 +1175,7 @@ def _parse_settings_form(form) -> dict:
         "cascade_auto_schedule": schedule,
         "snapshot_hour": _parse_hour(form.get("snapshot_hour")),
         "cover_background": form.get("cover_background") == "on",
+        local_year.ZONE_KEY: local_year.parse_zone(form.get("time_zone")),
     }
 
 
@@ -1192,6 +1200,19 @@ def settings_page():
         error=error,
         saved=request.args.get("saved") == "1" and error is None,
     )
+
+
+@app.route("/settings/new-year-utc-offset", methods=["POST"])
+def save_new_year_utc_offset():
+    """Sent by static/time_zone.js. JSON only, for the same reason as
+    save_default."""
+    if not request.is_json:
+        return jsonify({"error": "expected_json"}), 415
+    try:
+        local_year.save_offset(request.get_json())
+    except ValueError as e:
+        return jsonify({"error": "invalid", "detail": str(e)}), 400
+    return jsonify({"ok": True})
 
 
 # --- Liked Songs Sync -------------------------------------------------
@@ -1445,6 +1466,7 @@ def playlist_filter_picker():
         logged_in=sp is not None,
         default_prefs=_default_preferences("playlist_filter", sp),
         field_operators=playlist_filter_module.FIELD_OPERATORS,
+        current_year=local_year.current_year(),
         filter_ignores=filter_ignores_module.list_active() if sp is not None else [],
     )
 
@@ -4327,7 +4349,7 @@ def old_songs_picker():
         needs_credentials=False,
         needs_lastfm=not _lastfm_configured(),
         logged_in=sp is not None,
-        current_year=datetime.now(timezone.utc).year,
+        current_year=local_year.current_year(),
         max_results=old_songs_module.MAX_RESULTS,
     )
 
@@ -4345,7 +4367,7 @@ def old_songs_scan():
     count = request.args.get("count", type=int)
     min_plays = request.args.get("min_plays", type=int)
     discovered_only = request.args.get("discovered_only") == "1"
-    current_year = datetime.now(timezone.utc).year
+    current_year = local_year.current_year()
     if (
         not year
         or not count
@@ -4475,6 +4497,7 @@ def ranking_check_picker():
         default_period=ranking_check_module.DEFAULT_PERIOD,
         dismissals=ranking_dismissals_module.list_active() if sp is not None else [],
         dismiss_months=ranking_dismissals_module.DISMISS_MONTHS,
+        current_year=local_year.current_year(),
     )
 
 
@@ -4665,6 +4688,7 @@ def playlist_overlap_picker():
         logged_in=sp is not None,
         default_prefs=_default_preferences("ranking_check", sp),
         max_colours=playlist_overlap_module.MAX_COLOUR_PLAYLISTS,
+        current_year=local_year.current_year(),
     )
 
 
@@ -5289,6 +5313,7 @@ def cascade_picker():
         default_cascade=_default_cascade_steps(sp),
         default_cascade_types=_default_preferences("cascade", sp),
         field_operators=playlist_filter_module.FIELD_OPERATORS,
+        current_year=local_year.current_year(),
     )
 
 

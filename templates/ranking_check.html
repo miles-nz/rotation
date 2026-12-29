@@ -217,7 +217,7 @@
         tierRows.reset(currentTiers || [null, null, null, null]);
 
         // The yearly playlist is named after the year, so January just works.
-        const thisYear = String(new Date().getFullYear());
+        const thisYear = "{{ current_year }}";
         const yearPlaylist = playlists.find((p) => p.name.trim() === thisYear);
         yearCombo = setupCombo(
             document.getElementById("year-combo-input"),

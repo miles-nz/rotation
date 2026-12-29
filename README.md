@@ -77,6 +77,12 @@ and isn't on other pages. It can show:
 
 Each one goes away once it's dealt with.
 
+**Settings > Time zone** decides when a new year starts, for everything that uses
+the current year: Playlist Filter and the other tools with a "Release year is
+this year" condition, Old Songs on Repeat, Ranking Check, Playlist Overlap and
+Album Swap. On Automatic, it's the time zone of the browser you last opened the
+app in. Scheduled scans and snapshots still run at a set hour in UTC.
+
 ## Tools
 
 - **Liked Songs Sync** - keeps your Liked Songs in sync with the union of
@@ -100,7 +106,11 @@ Each one goes away once it's dealt with.
 - **Playlist Filter** - pick one or more playlists and one or more
   conditions (added date, release year, popularity, duration, explicit,
   artist name, track name, or genre), and add every matching track to
-  another playlist - an existing one or a brand new one.
+  another playlist - an existing one, a brand new one, or this year's: the
+  one you own named after the current year (e.g. "2026"), made when you first
+  add songs to it if you don't have it yet. With the condition "Release year is
+  this year", a saved default moves on to the new year by itself each January,
+  at midnight in your time zone (see **Settings > Time zone**).
   Flags tracks already in the destination, and unchecks any that look like
   a different version (remaster, live, single edit, etc.) of a track already
   there.

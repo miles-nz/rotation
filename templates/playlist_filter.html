@@ -78,6 +78,15 @@
             </div>
         </div>
         <label class="dest-option">
+            <input type="radio" name="dest-mode" value="this_year" /> This
+            year's playlist
+        </label>
+        <div class="dest-detail hint" id="dest-this-year" style="display: none">
+            The one named after the current year, now "{{ current_year }}". It
+            moves on by itself each January, and is made for you if you don't
+            have one yet.
+        </div>
+        <label class="dest-option">
             <input type="radio" name="dest-mode" value="new" /> A new playlist
         </label>
         <div class="dest-detail" id="dest-new" style="display: none">
@@ -152,6 +161,9 @@
     }
 
     function describeDestination(saved) {
+        if (saved.destMode === "this_year") {
+            return 'Add to this year\'s playlist, "{{ current_year }}"';
+        }
         if (saved.destMode === "new") {
             return 'Add to new playlist "' + saved.destNewName + '"';
         }
@@ -186,7 +198,7 @@
         params.set("destination_mode", saved.destMode);
         if (saved.destMode === "new") {
             params.set("destination_name", saved.destNewName);
-        } else {
+        } else if (saved.destMode === "existing") {
             params.set("destination_playlist_id", saved.destPlaylistId);
             params.set("destination_playlist_name", saved.destPlaylistName);
         }
@@ -215,16 +227,17 @@
         .getElementById("add-criteria-btn")
         .addEventListener("click", () => criteriaRowManager.addRow(null));
 
+    function showDestDetail(mode) {
+        document.getElementById("dest-existing").style.display =
+            mode === "existing" ? "block" : "none";
+        document.getElementById("dest-this-year").style.display =
+            mode === "this_year" ? "block" : "none";
+        document.getElementById("dest-new").style.display =
+            mode === "new" ? "block" : "none";
+    }
+
     document.querySelectorAll('input[name="dest-mode"]').forEach((radio) => {
-        radio.addEventListener("change", () => {
-            const mode = document.querySelector(
-                'input[name="dest-mode"]:checked',
-            ).value;
-            document.getElementById("dest-existing").style.display =
-                mode === "existing" ? "block" : "none";
-            document.getElementById("dest-new").style.display =
-                mode === "new" ? "block" : "none";
-        });
+        radio.addEventListener("change", () => showDestDetail(radio.value));
     });
 
     async function showPicker(saved) {
@@ -263,10 +276,7 @@
         document.querySelector(
             'input[name="dest-mode"][value="' + destMode + '"]',
         ).checked = true;
-        document.getElementById("dest-existing").style.display =
-            destMode === "existing" ? "block" : "none";
-        document.getElementById("dest-new").style.display =
-            destMode === "new" ? "block" : "none";
+        showDestDetail(destMode);
 
         const destInitial =
             saved && saved.destPlaylistId
@@ -326,7 +336,7 @@
             }
             destPlaylistId = destValue.id;
             destPlaylistName = destValue.name;
-        } else {
+        } else if (destMode === "new") {
             destNewName = document.getElementById("dest-new-name").value.trim();
             if (!destNewName) {
                 errorEl.textContent = "Enter a name for the new playlist.";

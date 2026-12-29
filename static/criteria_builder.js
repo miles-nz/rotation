@@ -26,6 +26,7 @@ const OPERATOR_LABELS = {
     within_last: "was added within the last",
     older_than: "was added more than … ago",
     is: "is",
+    is_this_year: "is this year",
     before: "is before",
     after: "is after",
     between: "is between",
@@ -69,6 +70,9 @@ function describeCriterion(criterion) {
             (UNIT_LABELS[criterion.value2] || criterion.value2) +
             suffix
         );
+    }
+    if (criterion.operator === "is_this_year") {
+        return FIELD_LABELS[criterion.field] + " is this year";
     }
     let desc =
         FIELD_LABELS[criterion.field] +
@@ -128,6 +132,8 @@ function buildCriteriaBuilder(container, fieldOperators, fieldOrder, initial) {
         const field = fieldSelect.value;
         const operator = operatorSelect.value;
         valueInputs.innerHTML = "";
+
+        if (operator === "is_this_year") return; // nothing to fill in
 
         if (field === "added_date" && (operator === "within_last" || operator === "older_than")) {
             const input1 = document.createElement("input");
@@ -249,6 +255,9 @@ function buildCriteriaBuilder(container, fieldOperators, fieldOrder, initial) {
         getValues() {
             const field = fieldSelect.value;
             const operator = operatorSelect.value;
+            // Every condition is saved and sent with a value, so one that
+            // has nothing to fill in repeats its operator.
+            if (operator === "is_this_year") return { field, operator, value: operator, value2: null };
             const valueEl = valueInputs.querySelector(".value-input");
             const value2El = valueInputs.querySelector(".value-input-2");
             const value = valueEl ? String(valueEl.value).trim() : "";

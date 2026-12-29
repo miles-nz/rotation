@@ -70,6 +70,7 @@ block content %}
     // Shared by the Playlist Filter and Playlist Cleanup steps.
     const FIELD_OPERATORS = fieldOperatorsFromSpec({{ field_operators | tojson }});
     const FIELD_ORDER = Object.keys(FIELD_OPERATORS);
+    const CURRENT_YEAR = {{ current_year | tojson }};
 
     function fieldset(parent, legendText) {
         const fs = document.createElement("fieldset");
@@ -157,7 +158,8 @@ block content %}
 
         const destFs = fieldset(card, "Add matches to");
         const groupName = "dest-mode-" + Math.random().toString(36).slice(2);
-        const isNewDest = !!(initial && initial.destMode === "new");
+        const initialMode = (initial && initial.destMode) || "existing";
+        const isNewDest = initialMode === "new";
 
         const existingLabel = document.createElement("label");
         existingLabel.className = "dest-option";
@@ -165,12 +167,12 @@ block content %}
         existingRadio.type = "radio";
         existingRadio.name = groupName;
         existingRadio.value = "existing";
-        existingRadio.checked = !isNewDest;
+        existingRadio.checked = initialMode === "existing";
         existingLabel.append(existingRadio, " An existing playlist");
         destFs.appendChild(existingLabel);
         const destDetailExisting = document.createElement("div");
         destDetailExisting.className = "dest-detail";
-        if (isNewDest) destDetailExisting.style.display = "none";
+        if (initialMode !== "existing") destDetailExisting.style.display = "none";
         destFs.appendChild(destDetailExisting);
         const destCombo = playlistCombo(
             destDetailExisting,
@@ -179,6 +181,16 @@ block content %}
                 ? { id: initial.destPlaylistId, name: initial.destPlaylistName }
                 : null,
         );
+
+        const yearLabel = document.createElement("label");
+        yearLabel.className = "dest-option";
+        const yearRadio = document.createElement("input");
+        yearRadio.type = "radio";
+        yearRadio.name = groupName;
+        yearRadio.value = "this_year";
+        yearRadio.checked = initialMode === "this_year";
+        yearLabel.append(yearRadio, ` This year's playlist, now "${CURRENT_YEAR}"`);
+        destFs.appendChild(yearLabel);
 
         const newLabel = document.createElement("label");
         newLabel.className = "dest-option";
@@ -200,7 +212,7 @@ block content %}
         destDetailNew.appendChild(newNameInput);
         destFs.appendChild(destDetailNew);
 
-        [existingRadio, newRadio].forEach((radio) => {
+        [existingRadio, yearRadio, newRadio].forEach((radio) => {
             radio.addEventListener("change", () => {
                 destDetailExisting.style.display =
                     existingRadio.checked ? "block" : "none";
@@ -214,7 +226,7 @@ block content %}
                 throw new Error("Playlist Filter: pick a playlist for every source slot.");
             const criteria = criteriaList.getValues();
 
-            let destinationMode = existingRadio.checked ? "existing" : "new";
+            const destinationMode = [existingRadio, yearRadio, newRadio].find((r) => r.checked).value;
             let destinationPlaylistId = null,
                 destinationPlaylistName = null,
                 destinationName = null;
@@ -224,7 +236,7 @@ block content %}
                     throw new Error("Playlist Filter: pick a destination playlist.");
                 destinationPlaylistId = dest.id;
                 destinationPlaylistName = dest.name;
-            } else {
+            } else if (destinationMode === "new") {
                 destinationName = newNameInput.value.trim();
                 if (!destinationName)
                     throw new Error("Playlist Filter: enter a name for the new playlist.");
@@ -507,7 +519,9 @@ block content %}
                 const dest =
                     step.destMode === "new"
                         ? 'a new playlist "' + step.destNewName + '"'
-                        : step.destPlaylistName;
+                        : step.destMode === "this_year"
+                          ? `this year's playlist, "${CURRENT_YEAR}"`
+                          : step.destPlaylistName;
                 return "From " + names(step.sources) + ", where " + describeCriteria(step.criteria) + ", into " + dest;
             }
             case "playlist_cleanup":

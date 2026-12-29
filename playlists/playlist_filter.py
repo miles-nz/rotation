@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 from spotipy import Spotify
 
 from core.cancellation import CancelCheck, check_cancelled
+from core.local_year import current_year
 from lastfm import resolve_cache
 import playlists.playlist_cache as playlist_cache_module
 
@@ -22,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 FIELD_OPERATORS = {
     "added_date": ["within_last", "older_than", "is", "before", "after", "between"],
-    "release_year": ["is", "before", "after", "between"],
+    "release_year": ["is", "is_this_year", "before", "after", "between"],
     "popularity": ["at_least", "at_most"],
     "duration": ["at_least", "at_most"],
     "explicit": ["is"],
@@ -96,6 +97,8 @@ def matches_criterion(
         year = track["release_year"]
         if year is None:
             return False
+        if operator == "is_this_year":
+            return year == current_year()
         target = int(value)
         if operator == "is":
             return year == target
@@ -294,6 +297,37 @@ def find_similar_versions(
         if candidates:
             result[match["uri"]] = candidates
     return result
+
+
+def resolve_destination(sp: Spotify, destination: dict) -> dict:
+    """destination (any dict with a "destination_mode", such as a cascade
+    step) with "this_year" turned into the playlist it means today: the one
+    you own named after the current year or, if there isn't one yet, a new
+    playlist with that name - only created once tracks are added to it. Any
+    other mode is returned unchanged. Call it when a scan runs rather than
+    when its settings are saved, so a saved default follows the year."""
+    if destination["destination_mode"] != "this_year":
+        return destination
+
+    name = str(current_year())
+    user_id = sp.current_user()["id"]
+    results = sp.current_user_playlists(limit=50)
+    while results:
+        for playlist in results["items"]:
+            if (
+                playlist
+                and playlist["name"].strip() == name
+                and (playlist.get("owner") or {}).get("id") == user_id
+            ):
+                return {
+                    **destination,
+                    "destination_mode": "existing",
+                    "destination_playlist_id": playlist["id"],
+                    "destination_playlist_name": playlist["name"],
+                }
+        results = sp.next(results) if results.get("next") else None
+    logger.info("no playlist named '%s' yet, so matches would go to a new one", name)
+    return {**destination, "destination_mode": "new", "destination_name": name}
 
 
 def create_playlist(sp: Spotify, name: str) -> str:

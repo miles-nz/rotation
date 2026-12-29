@@ -229,7 +229,9 @@ def _canonicalize_step(ui_step: dict) -> dict | None:
         sources = ui_step.get("sources") or []
         if not sources:
             return None
-        dest_mode = "new" if ui_step.get("destMode") == "new" else "existing"
+        dest_mode = ui_step.get("destMode")
+        if dest_mode not in {"new", "this_year"}:
+            dest_mode = "existing"
         if dest_mode == "existing" and not ui_step.get("destPlaylistId"):
             return None
         if dest_mode == "new" and not ui_step.get("destNewName"):
@@ -418,8 +420,8 @@ def scan(
 
     run = cascade_module.CascadeRun(steps)
     run.prefetch(sp, cancel_check)
-    results = [cascade_module.scan_step(run.cache, step) for step in steps]
-    summaries = [_summarize_step(step, result) for step, result in zip(steps, results)]
+    results = [cascade_module.scan_step(run.cache, step) for step in run.steps]
+    summaries = [_summarize_step(step, result) for step, result in zip(run.steps, results)]
     job_failures.clear(job_failures.CASCADE_SCAN)
 
     if not any(s["count"] > 0 for s in summaries):
@@ -431,6 +433,8 @@ def scan(
     # but only send a notification if the actual reviewable items differ
     # from what was last notified - otherwise you'd get pinged again every
     # scheduled run for the same unreviewed stuff.
+    # Saved as configured, not run.steps: the review works out "this year's
+    # playlist" again when it's opened.
     _write_pending_review(steps, summaries)
     signature = _run_signature(steps, results)
     if signature == _read_last_notified_signature():

@@ -14,6 +14,19 @@
 {% if error %}<p class="warning">{{ error }}</p>{% endif %}
 
 <form method="post" action="{{ url_for('settings_page') }}">
+    <h2>Time zone</h2>
+    <p>
+        <select name="time_zone" id="time-zone" aria-label="Time zone" style="max-width: 100%">
+            <option value="">Automatic</option>
+            {% if time_zone %}<option value="{{ time_zone }}" selected>{{ time_zone }}</option>{% endif %}
+        </select>
+    </p>
+    <p class="hint">
+        Decides when a new year starts, wherever a tool uses "this year".
+        Automatic uses the time zone of the browser you last opened the app in.
+        The scans below still run at a set time in UTC.
+    </p>
+
     <h2>Daily Cascade scan</h2>
     <p>
         Runs your default Cascade steps as a read-only scan and lets you know if
@@ -72,12 +85,34 @@
 </form>
 
 <script>
-    // Hours are stored in UTC; add each one's local time to its label.
-    for (const opt of document.querySelectorAll(".hour-select option")) {
-        const d = new Date();
-        d.setUTCHours(Number(opt.value), 0, 0, 0);
-        const local = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-        opt.textContent += " (" + local + " your time)";
+    // Browsers know every time zone, so the list comes from there.
+    const zoneSelect = document.getElementById("time-zone");
+    const zoneLabel = (zone) => zone.replaceAll("_", " ");
+    zoneSelect.options[0].textContent = `Automatic (${zoneLabel(Intl.DateTimeFormat().resolvedOptions().timeZone)})`;
+    const chosenZone = zoneSelect.value;
+    const zones = new Set(Intl.supportedValuesOf ? Intl.supportedValuesOf("timeZone") : []);
+    zones.add("UTC");
+    if (chosenZone) zones.add(chosenZone);
+    zoneSelect.length = 1;
+    for (const zone of [...zones].sort()) {
+        zoneSelect.add(new Option(zoneLabel(zone), zone, false, zone === chosenZone));
     }
+
+    // Hours are stored in UTC; add each one's time in your time zone.
+    const hourOptions = [...document.querySelectorAll(".hour-select option")].map((opt) => [opt, opt.textContent]);
+    function showLocalHours() {
+        for (const [opt, utcLabel] of hourOptions) {
+            const d = new Date();
+            d.setUTCHours(Number(opt.value), 0, 0, 0);
+            const local = d.toLocaleTimeString(undefined, {
+                hour: "2-digit",
+                minute: "2-digit",
+                timeZone: zoneSelect.value || undefined,
+            });
+            opt.textContent = `${utcLabel} (${local} your time)`;
+        }
+    }
+    zoneSelect.addEventListener("change", showLocalHours);
+    showLocalHours();
 </script>
 {% endblock %}

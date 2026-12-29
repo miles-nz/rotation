@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
 
 from spotipy import Spotify
 
 from core.cancellation import CancelCheck, check_cancelled
+from core.local_year import year_start
 import lastfm.forgotten_favourites as forgotten_favourites
 import lastfm.most_played as most_played
 import lastfm.resolve_cache as resolve_cache
@@ -23,11 +23,8 @@ _RESOLVE_CHUNK = 50
 
 
 def year_bounds(year: int) -> tuple[int, int]:
-    """[start, end) unix timestamps of the calendar year, in UTC - the same
-    convention as the first/last scrobbled date filters."""
-    start = datetime(year, 1, 1, tzinfo=timezone.utc)
-    end = datetime(year + 1, 1, 1, tzinfo=timezone.utc)
-    return int(start.timestamp()), int(end.timestamp())
+    """[start, end) unix timestamps of the calendar year, in your time zone."""
+    return year_start(year), year_start(year + 1)
 
 
 def find_old_songs(

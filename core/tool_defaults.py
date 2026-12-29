@@ -96,8 +96,8 @@ def _playlist_cleanup(v: Any) -> dict:
 def _playlist_filter(v: Any) -> dict:
     v = _object(v)
     dest_mode = _str(v.get("destMode"), "destMode")
-    if dest_mode not in {"existing", "new"}:
-        raise ValueError("destMode must be 'existing' or 'new'")
+    if dest_mode not in {"existing", "new", "this_year"}:
+        raise ValueError("destMode must be 'existing', 'new' or 'this_year'")
     return {
         "sources": _playlists(v.get("sources"), "sources"),
         "criteria": _criteria(v.get("criteria")),
