@@ -3,28 +3,21 @@
 // closed. Their links work as ordinary ones if this doesn't run.
 (() => {
     const page = document.getElementById("page");
-    const tabs = document.querySelectorAll(".tab-bar a");
-    const currentTab = document.querySelector('.tab-bar [aria-current="page"]');
     const phone = matchMedia("(max-width: 600px)");
-    if (!document.querySelector(".tab-bar")) return;
 
     let shown = null; // the panel that's open
-
-    function markTab(tab) {
-        tabs.forEach((t) => (t === tab ? t.setAttribute("aria-current", "page") : t.removeAttribute("aria-current")));
-    }
 
     // `name` is the panel's id and its links' data-panel. A dropdown hangs
     // from its button on a wide screen; anything else covers the page.
     function setUp(name, title, { dropdown = false, keep = false, onLoad = () => {} } = {}) {
         const element = document.getElementById(name + "-panel");
         const links = document.querySelectorAll(`a[data-panel="${name}"]`);
+        if (!links.length) return; // already its own page
         const url = links[0].href;
-        if (location.pathname === links[0].pathname) return; // already its own page
 
         const body = document.createElement("div");
         body.className = "menu-body";
-        body.innerHTML = `<header class="page-head"><h1>${title}</h1><button type="button" class="menu-button">Close</button></header><div><p class="hint">Loading…</p></div>`;
+        body.innerHTML = `<header class="page-head"><h1>${title}</h1><button type="button" class="menu-button close-panel"><span>Close</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12" /><path d="M18 6 6 18" /></svg></button></header><div><p class="hint">Loading…</p></div>`;
         body.querySelector("button").addEventListener("click", close);
         element.replaceChildren(body);
 
@@ -65,10 +58,10 @@
                 if (panel.hangs) {
                     place();
                 } else {
-                    element.setAttribute("aria-modal", "true");
+                    // Not aria-modal, which would hide the floating button that
+                    // closes the menu from screen readers. This covers the rest.
                     page.inert = true;
                     document.documentElement.classList.add("menu-open");
-                    markTab(document.querySelector(`.tab-bar [data-panel="${name}"]`));
                 }
                 links.forEach((l) => l.setAttribute("aria-expanded", "true"));
                 if (!loaded || !keep) load();
@@ -76,10 +69,8 @@
             },
             close() {
                 element.hidden = true;
-                element.removeAttribute("aria-modal");
                 page.inert = false;
                 document.documentElement.classList.remove("menu-open");
-                markTab(currentTab);
                 links.forEach((l) => l.setAttribute("aria-expanded", "false"));
                 returnTo.focus({ preventScroll: true });
             },
@@ -111,7 +102,7 @@
 
     async function refreshCount() {
         try {
-            const resp = await fetch(document.querySelector("[data-count-url]").dataset.countUrl);
+            const resp = await fetch(document.body.dataset.countUrl);
             if (resp.ok) showCount((await resp.json()).count);
         } catch {
             // Offline: the next look will do.
@@ -124,15 +115,7 @@
         onLoad: (body) => showCount(Number(body.querySelector("[data-count]").dataset.count)),
     });
 
-    // On the homepage, Now playing just uncovers the page that's already there.
-    document.querySelector('[data-tab="home"]').addEventListener("click", (e) => {
-        if (currentTab !== e.currentTarget || e.metaKey || e.ctrlKey || e.shiftKey) return;
-        e.preventDefault();
-        close();
-        currentTab.focus({ preventScroll: true }); // not the tab that was left
-        window.scrollTo(0, 0);
-    });
-    // Closing a panel gives focus back to its tab, which iOS can outline even
+    // Closing a panel gives focus back to its button, which iOS can outline even
     // after a tap. The styles only allow that while a keyboard is being used.
     const usingKeys = (yes) => document.documentElement.classList.toggle("using-keys", yes);
     document.addEventListener("keydown", () => usingKeys(true), true);

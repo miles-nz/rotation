@@ -503,7 +503,7 @@
     }
 
     // The confirm step sits under the last row, which can be at the very
-    // bottom of the screen, or under a phone's tab bar. Not scrollIntoView, as
+    // bottom of the screen, or under a phone's menu button. Not scrollIntoView, as
     // iOS leaves out scroll-margin. The wait is for the page to stop snapping,
     // which it does on a phone while there is one.
     function showPending() {
@@ -511,8 +511,10 @@
             requestAnimationFrame(() => {
                 const card = el("pending").lastElementChild;
                 if (!card) return;
-                const bar = document.querySelector(".tab-bar");
-                const under = card.getBoundingClientRect().bottom + (bar ? bar.offsetHeight : 0) + 12 - window.innerHeight;
+                const button = document.querySelector(".menu-float");
+                // It's hidden on a wide screen.
+                const floor = button && button.offsetHeight ? button.getBoundingClientRect().top : window.innerHeight;
+                const under = card.getBoundingClientRect().bottom + 12 - floor;
                 if (under > 0) window.scrollBy(0, under);
             }),
         );

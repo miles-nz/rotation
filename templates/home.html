@@ -99,7 +99,7 @@
   /* The dot in the logo, which follows the same setting. */
   @property --dot { syntax: "<color>"; inherits: true; initial-value: #1db954; }
   body { --pick: var(--accent); --on-pick: #04342c; --dot: var(--accent); }
-  body:has(.np-glow) { --pick: var(--pick-light, var(--text)); --on-pick: var(--bg); --accent: var(--pick); --dot: var(--dot-light, var(--text)); transition: --pick 1.2s ease, --dot 1.2s ease; }
+  body:has(.np-glow) { --pick: var(--pick-light, var(--text)); --on-pick: var(--bg); --accent: var(--pick); --float-icon: var(--pick); --dot: var(--dot-light, var(--text)); transition: --pick 1.2s ease, --dot 1.2s ease; }
   body:has(.np-glow) :is(.button:not(.secondary), .badge) { color: var(--on-pick); }
   body:has(.np-glow) :focus-visible { outline-color: var(--pick); }
   .np-page:has(> .np-glow) .np-bar div { background: var(--text); }
@@ -146,8 +146,6 @@
   }
   .tinted .np-bar { background: var(--border); }
   .tinted .np-art { box-shadow: 0 8px 30px rgb(0 0 0 / 0.18); }
-  .tinted .tab-bar { background: color-mix(in srgb, var(--bg) 70%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5); }
-  .tinted .tab-bar a[aria-current] { background: color-mix(in srgb, var(--text) 8%, transparent); }
   /* The menu and notifications are on the same colours: the page under them is
      hidden, all but its background. As a dropdown they're frosted instead. */
   .menu-open .tinted #page { visibility: hidden; }
@@ -192,14 +190,17 @@
   @media (max-width: 600px) {
     .np-glow::after { --wide: 60%; }
     /* iOS paints the status bar in the page's plain colour, so the cover's
-       colours fade into that at the top instead of stopping at a line. It
-       starts above the screen because Safari shows the page behind the clock. */
+       colours fade into that at the top instead of stopping at a line, and the
+       same at the bottom. It starts and ends off the screen because Safari
+       shows the page behind the clock and its own toolbar. */
     .np-page::after {
-      content: ""; position: fixed; inset: -9rem 0 auto; height: 18rem; z-index: -1; pointer-events: none;
-      background: linear-gradient(var(--bg) 50%, color-mix(in srgb, var(--bg) 74%, transparent) 62%, color-mix(in srgb, var(--bg) 35%, transparent) 77%, color-mix(in srgb, var(--bg) 9%, transparent) 91%, transparent);
+      content: ""; position: fixed; inset: -9rem 0; z-index: -1; pointer-events: none;
+      --fade: var(--bg) 50%, color-mix(in srgb, var(--bg) 74%, transparent) 62%, color-mix(in srgb, var(--bg) 35%, transparent) 77%, color-mix(in srgb, var(--bg) 9%, transparent) 91%, transparent;
+      background: linear-gradient(var(--fade)) top / 100% 18rem no-repeat, linear-gradient(to top, var(--fade)) bottom / 100% 18rem no-repeat;
     }
 
-    /* The song fills the first screen, and the rest is a scroll away. Scrolling
+    /* The song fills the first screen, with the arrow under it level with the
+       floating menu button, and the rest is a scroll away. Scrolling
        settles on one or the other, or on the end of the second when that's
        taller than the screen. It's free with every playlist shown, which can be
        any length, and while picking a playlist or confirming a change, which
@@ -210,7 +211,7 @@
     .page-head { scroll-snap-align: start; scroll-margin-top: 1.5rem; }
     #page .page-head { margin-bottom: 0; }
     .np-page { --head: calc(1.5rem + 48px + 1rem + 1px); }
-    .np-screen:has(> .np:not([hidden])) { display: flex; flex-direction: column; min-height: calc(100svh - var(--tab-bar) - var(--head)); }
+    .np-screen:has(> .np:not([hidden])) { display: flex; flex-direction: column; box-sizing: border-box; min-height: calc(100svh - var(--head)); padding-bottom: 22px; }
     .np { flex: 1; display: flex; flex-direction: column; gap: 0; text-align: center; margin: 1rem 0 0; }
     /* The cover takes the room the text leaves, up to 80% of the width. */
     .np-cover { flex: 1 0 5.5rem; container-type: size; display: grid; place-items: center; }
@@ -221,13 +222,13 @@
     .np-more[hidden] { display: grid !important; visibility: hidden; }
     .np-more svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     /* Kept while the next song's facts load, so the page doesn't jump. */
-    .np-screen:has(> .np-more:not([hidden])) + .np-about { display: flex; flex-direction: column; scroll-snap-align: start; box-sizing: border-box; min-height: calc(100lvh - var(--tab-bar) - 1.5rem); padding-top: 1rem; }
+    .np-screen:has(> .np-more:not([hidden])) + .np-about { display: flex; flex-direction: column; scroll-snap-align: start; box-sizing: border-box; min-height: calc(100lvh - var(--float-room) - 1.5rem); padding-top: 1rem; }
     /* Safari's toolbar makes the screen shorter while it's showing. Without
        this the end would be further down than the start by that much. */
     .np-about { padding-bottom: calc(100lvh - 100dvh); }
     /* As big as the heading of the menu, and in the same place on the screen. */
     .np-screen:has(> .np-more:not([hidden])) + .np-about .np-heading { display: block; margin: 0 0 1rem; font-size: 2em; line-height: 1.2; }
-    .np-about::after { content: ""; margin-top: auto; scroll-snap-align: end; scroll-margin-bottom: calc(var(--tab-bar) + 1.5rem); }
+    .np-about::after { content: ""; margin-top: auto; scroll-snap-align: end; scroll-margin-bottom: calc(var(--float-room) + 1.5rem); }
     .np-periods { border-top: 0; padding-top: 0; }
     .np-name { font-size: 1.7rem; }
     .np-text { margin-top: 0.9rem; }
@@ -308,8 +309,8 @@
         </div>
         {# In pairs: each is a row on a phone and a column on a wide screen. #}
         <dl class="np-stats" data-np="stats">
-          <div data-plays><dt>Plays</dt><dd data-np="plays"></dd></div>
-          <div data-plays><dt>Play rank</dt><dd data-np="play-rank"></dd></div>
+          <div data-plays><dt>Track plays</dt><dd data-np="plays"></dd></div>
+          <div data-plays><dt>Track rank</dt><dd data-np="play-rank"></dd></div>
           <div data-plays><dt>Artist plays</dt><dd data-np="artist-plays"></dd></div>
           <div data-plays><dt>Artist rank</dt><dd data-np="artist-rank"></dd></div>
           <div data-plays><dt>First scrobbled</dt><dd data-np="first-scrobbled"></dd></div>

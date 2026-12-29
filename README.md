@@ -17,7 +17,7 @@ see all of it. Hover over the year for the release date. On a phone the song
 fills the screen, and the rest is a swipe down or a tap on the arrow away. Under
 the song:
 
-- **Plays**, **Play rank** and **First scrobbled** - how often you've scrobbled it,
+- **Track plays**, **Track rank** and **First scrobbled** - how often you've scrobbled it,
   on any release, where that puts it among all the songs you've played, and
   when you first did. **Artist plays** and **Artist rank** are the same for
   its first artist. Equal counts share a rank. A row of buttons sets the
@@ -59,11 +59,13 @@ Turn this off on the **Settings** page for a plain background and green buttons.
 The **Menu** opens over the page you're on, from any page, so closing it
 leaves what you'd ticked or typed as it was. Cascade, Playlist Prepend and
 Album Swap have a button that runs your saved default straight away, and
-**Options** to choose something else first. On a phone, a bar at the bottom of the
-screen switches between Now playing, Notifications and Menu.
+**Options** to choose something else first. On a phone, the menu is a round
+button that floats at the bottom left of every page, and turns into an X to
+close it.
 
-**Notifications** (the bell next to Menu, or its tab on a phone) lists what
-needs doing, with a count of them on every page:
+**Notifications** (the bell next to Menu) lists what needs doing, with a count
+of them on every page. On a phone, the bell is at the top right of the homepage
+and isn't on other pages. It can show:
 
 - a daily snapshot or scheduled Cascade scan that failed, with **Try again**
 - songs a scheduled Cascade scan found for you to review

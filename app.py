@@ -790,8 +790,8 @@ def health():
 
 @app.context_processor
 def _navigation():
-    """Whether base.html shows the Notifications and Menu buttons and the phone
-    tab bar: only to the owner's browser, since every link in them needs it."""
+    """Whether base.html shows the Notifications and Menu buttons: only to the
+    owner's browser, since every link in them needs it."""
     show_menu = bool(SPOTIFY_OWNER_ID) and session.get("user_id") == SPOTIFY_OWNER_ID
     return {"show_menu": show_menu, "notification_count": len(_notifications()) if show_menu else 0}
 

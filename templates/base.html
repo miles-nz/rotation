@@ -19,7 +19,7 @@
     {% block extra_style %}{% endblock %}
   </style>
 </head>
-<body{% if show_menu %} class="has-tabs"{% endif %}>
+<body{% if show_menu %} class="has-menu{% if request.endpoint == 'home' %} on-home{% endif %}" data-count-url="{{ url_for('notifications_count') }}"{% endif %}>
   <div id="page">
     <header class="page-head">
       {% block nav %}<p class="nav nav-home"><a href="{{ url_for('home') }}">← Home</a></p>{% endblock %}
@@ -40,20 +40,14 @@
   {% if show_menu %}
     <div id="menu-panel" class="panel" role="dialog" aria-label="Menu" tabindex="-1" hidden></div>
     <div id="notifications-panel" class="panel" role="dialog" aria-label="Notifications" tabindex="-1" hidden></div>
-    <nav class="tab-bar" aria-label="Main" data-count-url="{{ url_for('notifications_count') }}">
-      <a href="{{ url_for('home') }}" data-tab="home"{% if request.endpoint == 'home' %} aria-current="page"{% endif %}>
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
-        Now playing
+    {% if request.endpoint != 'menu' %}
+      {# On a phone, in place of the Menu button at the top. #}
+      <a class="round-button menu-float" href="{{ url_for('menu') }}" data-panel="menu">
+        <span class="visually-hidden">Menu</span>
+        <svg class="icon-open" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16" /><path d="M4 12h16" /><path d="M4 18h16" /></svg>
+        <svg class="icon-close" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12" /><path d="M18 6 6 18" /></svg>
       </a>
-      <a href="{{ url_for('notifications') }}" data-panel="notifications"{% if request.endpoint == 'notifications' %} aria-current="page"{% endif %}>
-        <span class="with-badge"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg><span class="badge" data-notification-count{% if not notification_count %} hidden{% endif %}>{{ notification_count }}</span></span>
-        Notifications
-      </a>
-      <a href="{{ url_for('menu') }}" data-panel="menu"{% if request.endpoint == 'menu' %} aria-current="page"{% endif %}>
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16" /><path d="M4 12h16" /><path d="M4 18h16" /></svg>
-        Menu
-      </a>
-    </nav>
+    {% endif %}
     <script src="{{ url_for('static', filename='menu.js') }}" defer></script>
   {% endif %}
 </body>

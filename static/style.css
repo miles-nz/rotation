@@ -16,6 +16,8 @@
   --error: #b91c1c;
   --banner-bg: #eafaf1;
   --banner-text: #146c3a;
+  --float-bg: rgb(255 255 255 / 0.64);
+  --float-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(0 0 0 / 0.06), 0 10px 30px rgb(0 0 0 / 0.18);
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -33,6 +35,8 @@
     --error: #f87171;
     --banner-bg: #163826;
     --banner-text: #6fe0a0;
+    --float-bg: rgb(44 42 48 / 0.58);
+    --float-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 10px 34px rgb(0 0 0 / 0.45);
   }
 }
 
@@ -131,9 +135,10 @@ legend { font-weight: bold; padding: 0 0.4rem; }
 }
 .cascade-empty { color: var(--muted); font-style: italic; margin: 1rem 0; }
 
-/* The menu and notifications, and the bar at the bottom of the screen on phones. --tab-bar is
-   the room the bar takes up: anything else fixed to the bottom adds it. */
-:root { --tab-bar: 0px; }
+/* The menu and notifications, and the menu button that floats over the page on phones.
+   --float-room is how far up the screen that button reaches: anything else fixed to the bottom
+   adds it, and pages end that far early so that they can be scrolled clear of it. */
+:root { --float-room: 0px; }
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
 .page-head .nav, .page-head h1 { margin: 0; }
 .page-actions { display: flex; gap: 0.5rem; margin-left: auto; }
@@ -150,7 +155,7 @@ legend { font-weight: bold; padding: 0 0.4rem; }
   border-radius: 0.55rem; background: var(--accent); color: #04342c; font-size: 0.7rem; font-weight: 600; line-height: 1.1rem; text-align: center;
 }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.panel { position: fixed; inset: 0 0 var(--tab-bar); z-index: 50; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); outline: none; }
+.panel { position: fixed; inset: 0; z-index: 50; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); outline: none; }
 .panel.dropdown {
   position: absolute; inset: auto; width: 24rem; max-width: calc(100vw - 2rem); box-sizing: border-box; background: var(--panel-bg);
   border: 1px solid var(--border-light); border-radius: 12px; box-shadow: 0 8px 30px rgb(0 0 0 / 0.25);
@@ -176,23 +181,33 @@ legend { font-weight: bold; padding: 0 0.4rem; }
 .menu-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1rem; }
 .menu-links a { padding: 0.6rem 0; color: inherit; text-decoration: none; }
 .menu-links a:hover { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.25em; }
-.tab-bar { display: none; }
+.menu-float, .close-panel svg { display: none; }
 
 @media (max-width: 600px) {
   body { padding: 0 max(1rem, env(safe-area-inset-right)) 0 max(1rem, env(safe-area-inset-left)); }
-  .has-tabs { --tab-bar: calc(3.5rem + env(safe-area-inset-bottom)); margin-bottom: calc(1.5rem + var(--tab-bar)); }
-  .has-tabs .nav-home, .has-tabs .page-actions { display: none; }
-  .has-tabs .page-head:not(:has(h1, .nav:not(.nav-home))) { display: none; }
-  .menu-body { margin: 1.5rem auto; }
+  .has-menu { --float-gap: 21px; --float-size: 54px; --float-room: calc(var(--float-gap) + var(--float-size)); margin-bottom: calc(1.5rem + var(--float-room)); }
+  /* The menu has its own button and the bell is only on the homepage. */
+  .has-menu .page-actions a:not(.bell), .has-menu:not(.on-home) .page-actions { display: none; }
+  .nav a { display: inline-block; margin: -0.8rem 0; padding: 0.8rem 0; }
+  .menu-body { margin: 1.5rem auto 0; padding-bottom: calc(1.5rem + var(--float-room)); }
   .quick-actions { flex-direction: column-reverse; }
   .menu-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .menu-links a { padding: 0.75rem 0; }
-  .tab-bar {
-    display: grid; grid-template-columns: repeat(3, 1fr); position: fixed; inset: auto 0 0; z-index: 60; box-sizing: border-box;
-    height: var(--tab-bar); padding-bottom: env(safe-area-inset-bottom); background: var(--bg); border-top: 1px solid var(--border-light);
+  .round-button, .has-menu .bell, .panel .close-panel {
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; box-sizing: border-box; width: 44px; height: 44px; padding: 0;
+    border: 0; border-radius: 50%; color: var(--text); background: var(--float-bg); box-shadow: var(--float-shadow);
+    -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); -webkit-tap-highlight-color: transparent;
   }
-  .tab-bar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; font-size: 0.8rem; color: var(--muted); text-decoration: none; }
-  html:not(.using-keys) .tab-bar a { outline: none; }
-  .tab-bar a[aria-current] { color: var(--text); font-weight: 600; background: var(--hover-bg); }
-  .tab-bar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .round-button svg, .close-panel svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .has-menu .menu-float { position: fixed; left: max(var(--float-gap), env(safe-area-inset-left)); bottom: var(--float-gap); z-index: 60; width: var(--float-size); height: var(--float-size); }
+  .has-menu .menu-float, .panel .close-panel { color: var(--float-icon, var(--banner-text)); }
+  .menu-float svg { width: 24px; height: 24px; }
+  .menu-float[aria-expanded="true"] .icon-open, .menu-float:not([aria-expanded="true"]) .icon-close { display: none; }
+  .has-menu .bell svg { width: 22px; height: 22px; }
+  .bell .with-badge { position: static; }
+  .bell .badge { top: -3px; left: auto; right: -3px; }
+  /* The menu's X is the button that opened it. */
+  #menu-panel .close-panel { display: none; }
+  .close-panel span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  html:not(.using-keys) :is(.menu-float, .bell) { outline: none; }
 }
