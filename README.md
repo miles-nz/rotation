@@ -61,6 +61,11 @@ The name next to the logo is in Comfortaa Bold, made slightly thicker. The font
 is in `templates/home.html`, with only the letters in "rotation", so nothing
 loads from Google. Its licence is in `static/comfortaa-licence.txt`.
 
+Everything else is in Inter, so it looks the same on every device. It's spaced
+slightly tighter, to be about as wide as San Francisco. The fonts and their
+licence are the `inter-` files in `static/`. Letters they don't have, such as
+Japanese ones, use the device's own font.
+
 The shine on the logo goes round when you hover over it or tap it. It can also
 follow your phone as you tilt it: turn that on under **Settings > Logo**, on the
 phone itself. It's saved in that browser, and needs the app to be on https. An

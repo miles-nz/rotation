@@ -118,12 +118,6 @@
         onLoad: (body) => showCount(Number(body.querySelector("[data-count]").dataset.count)),
     });
 
-    // Closing a panel gives focus back to its button, which iOS can outline even
-    // after a tap. The styles only allow that while a keyboard is being used.
-    const usingKeys = (yes) => document.documentElement.classList.toggle("using-keys", yes);
-    document.addEventListener("keydown", () => usingKeys(true), true);
-    document.addEventListener("pointerdown", () => usingKeys(false), true);
-
     document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") close();
     });
