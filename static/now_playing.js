@@ -14,8 +14,9 @@
     const POLL_FAILED = 30000;
     const MAX_CHIPS = 6;
     const MAX_DETAIL_RETRIES = 10;
-    const PLAY_ICON = "m7 4 13 8-13 8z";
-    const PAUSE_ICON = "M8 5v14M16 5v14";
+    // Filled in and outlined 3 thick, which rounds the corners.
+    const PLAY_ICON = "M8.3 5.75 18.04 12 8.3 18.25z";
+    const PAUSE_ICON = "M6.7 6.6a1.1 1.1 0 0 1 2.2 0v10.8a1.1 1.1 0 0 1-2.2 0zM15.1 6.6a1.1 1.1 0 0 1 2.2 0v10.8a1.1 1.1 0 0 1-2.2 0z";
 
     let state = null; // the last answer from the state url
     let stateAt = 0; // when it arrived, to work out progress since
@@ -224,11 +225,14 @@
         shown.classList.remove("on");
         const { button = {} } = colours || {};
         const dot = (found && found.dot) || {};
+        const onDot = (found && found.onDot) || {};
         const onBody = {
             "--pick-light": button.light,
             "--pick-dark": button.dark,
             "--dot-light": dot.light,
             "--dot-dark": dot.dark,
+            "--on-dot-light": onDot.light,
+            "--on-dot-dark": onDot.dark,
         };
         for (const [name, colour] of Object.entries(onBody)) {
             if (colour) document.body.style.setProperty(name, colour);

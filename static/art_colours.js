@@ -2,7 +2,8 @@
 // (and the menu and notifications over it) and the selected buttons on it.
 //
 // artColours(url) resolves to {light: [css, css, css], dark: [...], glow: null
-// or [css, css], button: {light: css, dark: css}, dot: {light: css, dark: css}},
+// or [css, css], button: {light: css, dark: css}, dot: {light: css, dark: css},
+// onDot: {light: css, dark: css}}, the last being black or white to write on the dot's colour,
 // or null for a cover that can't be read. One with too little colour for a
 // background has only the dot, and one with no colour at all has that as null.
 // dot.dark is null if it would be lost among the logo's lines. Covers can be any
@@ -110,6 +111,9 @@ const artColours = (() => {
         const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
         return t * t * (3 - 2 * t);
     }
+
+    // Black or white, whichever is easier to read on a colour.
+    const writtenOn = (rgb) => (luminance(rgb) > 0.18 ? "#000" : "#fff");
 
     const blend = (from, to, t) => from.map((v, i) => v + (to[i] - v) * t);
 
@@ -341,6 +345,7 @@ const artColours = (() => {
                     const lines = colours ? [forButton(colours.button.dark, "dark")] : [];
                     const dotOnDark = saturated.length && forDot(saturated, [...dark, ...glowing, ...lines], "dark");
                     const standsOut = lines.every((rgb) => dotOnDark && distance(toLab(rgb), toLab(dotOnDark)) >= BLENDS_IN);
+                    const dotOnLight = saturated.length && forDot(saturated, light, "light");
                     resolve({
                         ...(colours && {
                             light: light.map(css),
@@ -348,7 +353,8 @@ const artColours = (() => {
                             glow: colours.yellow ? glow(colours.yellow) : null,
                             button: { light: button("light"), dark: button("dark") },
                         }),
-                        dot: saturated.length ? { light: css(forDot(saturated, light, "light")), dark: standsOut ? css(dotOnDark) : null } : null,
+                        dot: saturated.length ? { light: css(dotOnLight), dark: standsOut ? css(dotOnDark) : null } : null,
+                        onDot: saturated.length ? { light: writtenOn(dotOnLight), dark: standsOut ? writtenOn(dotOnDark) : null } : null,
                     });
                 } catch {
                     resolve(null);

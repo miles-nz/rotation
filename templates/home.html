@@ -83,8 +83,10 @@
   .np-times { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.8rem; margin: 0.3rem 0 0.6rem; font-variant-numeric: tabular-nums; }
   .np-controls { display: grid; grid-template-columns: 1fr 1.3fr 1fr; align-items: center; gap: 0.6rem; width: 14rem; max-width: 100%; margin: 0 auto; }
   .np button { font: inherit; font-size: 0.9rem; min-height: 44px; border: 1px solid var(--border-light); border-radius: 8px; background: var(--glass, none); color: inherit; cursor: pointer; padding: 0 0.8rem; }
-  .np-controls button { aspect-ratio: 1; border-radius: 50%; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
-  .np-controls svg { width: 44%; }
+  .np-controls button { aspect-ratio: 1; border: 0; border-radius: 50%; background: none; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+  .np-controls svg { width: 58%; fill: currentColor; stroke-width: 3; }
+  .np-controls [data-action="toggle"] svg { width: 67%; }
+  @media (hover: hover) { .np-controls button:hover:not(:disabled) { color: var(--pick); } }
 
   .np-more, .np-heading { display: none; }
   .np-facts { display: flex; flex-direction: column; }
@@ -105,27 +107,31 @@
      of everything here, the menu and notifications included. Registered as a
      colour so it can fade with the page. */
   @property --pick { syntax: "<color>"; inherits: true; initial-value: #1db954; }
-  /* The dot in the logo, which follows the same setting. */
+  /* The dot in the logo and the badge on the bell, which follow the same setting. */
   @property --dot { syntax: "<color>"; inherits: true; initial-value: #1db954; }
-  body { --pick: var(--accent); --on-pick: #04342c; --dot: var(--accent); }
-  body:has(.np-glow) { --pick: var(--pick-light, var(--text)); --on-pick: var(--bg); --accent: var(--pick); --float-icon: var(--pick); --dot: var(--dot-light, var(--text)); transition: --pick 1.2s ease, --dot 1.2s ease; }
-  body:has(.np-glow) :is(.button:not(.secondary), .badge) { color: var(--on-pick); }
+  body { --pick: var(--accent); --on-pick: #04342c; --dot: var(--accent); --on-dot: #04342c; }
+  body:has(.np-glow) { --pick: var(--pick-light, var(--text)); --on-pick: var(--bg); --accent: var(--pick); --float-icon: var(--pick); --dot: var(--dot-light, var(--text)); --on-dot: var(--on-dot-light, var(--bg)); transition: --pick 1.2s ease, --dot 1.2s ease; }
+  body:has(.np-glow) .button:not(.secondary) { color: var(--on-pick); }
+  .bell .badge { background: var(--dot); color: var(--on-dot); }
   body:has(.np-glow) :focus-visible { outline-color: var(--pick); }
   .np-page:has(> .np-glow) .np-bar div { background: var(--text); }
   .np-page button:hover:not(:disabled) { border-color: var(--pick); }
   .np-page button:focus-visible { outline: 2px solid var(--pick); outline-offset: 2px; }
   .np-page button:disabled { opacity: 0.6; cursor: default; }
   .np-ranks, .np-periods { display: flex; gap: 0.4rem; }
-  .np-ranks button, .np-periods button { min-width: 44px; border-width: 2px; }
+  /* Only what's selected has a shape. */
+  .np-ranks button, .np-periods button { min-width: 44px; border: 2px solid transparent; background: none; }
   .np-periods button { flex: 1; padding: 0; }
   .np-page .np-ranks button.current, .np-page .np-periods button[aria-pressed="true"], .np-pending button.confirm { background: var(--pick); border-color: var(--pick); color: var(--on-pick); font-weight: 600; }
   .np-page .np-ranks button.picked { border-style: dashed; border-color: var(--pick); font-weight: 600; }
-  .np-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.4rem; }
+  .np-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.2rem 0.35rem; font-size: 0.95rem; }
   .np-lists { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
   .np-lists .np-label { flex-shrink: 0; }
   /* The same size as the buttons in the menu. */
   .np-fact .np-add { margin-right: 0; width: 5.5rem; box-sizing: border-box; padding: 0.6rem 0.8rem; font-size: 0.9rem; text-align: center; }
-  .np-chip { background: var(--glass, none); border: 1px solid var(--border-light); border-radius: 8px; padding: 0.25rem 0.6rem; font-size: 0.85rem; }
+  /* Names with dots between them. In boxes they'd look like buttons. */
+  .np-chip { line-height: 1.5; overflow-wrap: anywhere; }
+  .np-chip:has(+ .np-chip)::after { content: " ·"; color: var(--muted); }
   .np-picker { flex-basis: 100%; display: flex; gap: 0.5rem; }
   .np-pending { background: var(--glass, none); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding: 0.8rem 1rem; margin-bottom: 0.7rem; border: 1px solid var(--pick); border-radius: 10px; }
   .np-pending p { margin: 0; flex: 1; min-width: 12rem; }
@@ -162,8 +168,8 @@
   .menu-open .tinted .panel { background: none; }
   .tinted .panel.dropdown { background: color-mix(in srgb, var(--panel-bg) 88%, transparent); -webkit-backdrop-filter: blur(30px) saturate(1.5); backdrop-filter: blur(30px) saturate(1.5); }
   @media (prefers-color-scheme: dark) {
-    body { --dot: #fff; }
-    body:has(.np-glow) { --pick: var(--pick-dark, var(--text)); --dot: var(--dot-dark, #fff); }
+    body { --dot: #fff; --on-dot: #000; }
+    body:has(.np-glow) { --pick: var(--pick-dark, var(--text)); --dot: var(--dot-dark, #fff); --on-dot: var(--on-dot-dark, #000); }
     /* Black would be lost on the dark page, so the vinyl is the cover's colour,
        or green. The dot is white if nothing on the cover stands out from it. */
     .logo { --vinyl: color-mix(in srgb, var(--pick) 78%, #000); --sheen: color-mix(in srgb, var(--pick) 80%, #fff); --glint: #fff; }
@@ -219,10 +225,10 @@
     html:has(.np-picker:not([hidden]), .np-pending, .np-chips.all) { scroll-snap-type: none; }
     .page-head { scroll-snap-align: start; scroll-margin-top: 1.5rem; }
     #page .page-head { margin-bottom: 0; }
-    /* The middles of the logo and the bell are 48px from the top and sides, in
-       line with the menu button's. */
+    /* The logo and the bell are 27px from the sides, and their middles 48px from
+       the top. The logo's middle is in line with the menu button's. */
     .on-home .wordmark { margin-left: 11px; }
-    .on-home .page-actions { margin-right: 9px; }
+    .on-home .page-actions { margin-right: 2px; }
     .np-page { --head: calc(1.5rem + 48px + 1rem + 1px); }
     .np-screen:has(> .np:not([hidden])) { display: flex; flex-direction: column; box-sizing: border-box; min-height: calc(100svh - var(--head)); padding-bottom: 22px; }
     .np { flex: 1; display: flex; flex-direction: column; gap: 0; text-align: center; margin: 1rem 0 0; }
@@ -233,7 +239,7 @@
     .np-more { display: grid; place-items: center; align-self: center; width: 4rem; height: 2.75rem; margin: 0.25rem 0; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
     @media (max-height: 599px) { .np-controls { width: 11rem; } .np-more { height: 2rem; } }
     .np-more[hidden] { display: grid !important; visibility: hidden; }
-    .np-more svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .np-more svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.7; stroke-linecap: round; stroke-linejoin: round; }
     /* Kept while the next song's facts load, so the page doesn't jump. */
     .np-screen:has(> .np-more:not([hidden])) + .np-about { display: flex; flex-direction: column; scroll-snap-align: start; box-sizing: border-box; min-height: calc(100lvh - var(--float-room) - 1.5rem); padding-top: 1rem; }
     /* Safari's toolbar makes the screen shorter while it's showing. Without
@@ -302,9 +308,9 @@
             <div class="np-bar"><div data-np="bar"></div></div>
             <div class="np-times"><span data-np="elapsed"></span><span data-np="length"></span></div>
             <div class="np-controls">
-              <button type="button" data-action="previous" aria-label="Previous"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 20 9 12l10-8z" /><path d="M5 19V5" /></svg></button>
-              <button type="button" data-action="toggle" aria-label="Pause"><svg aria-hidden="true" viewBox="0 0 24 24"><path data-np="toggle-icon" d="M8 5v14M16 5v14" /></svg></button>
-              <button type="button" data-action="next" aria-label="Next"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 4 10 8-10 8z" /><path d="M19 5v14" /></svg></button>
+              <button type="button" data-action="previous" aria-label="Previous"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19.2 19.38 9.98 12l9.22-7.38z" /><path stroke-width="3.4" d="M5 4.5v15" /></svg></button>
+              <button type="button" data-action="toggle" aria-label="Pause"><svg aria-hidden="true" viewBox="0 0 24 24"><path data-np="toggle-icon" d="M6.7 6.6a1.1 1.1 0 0 1 2.2 0v10.8a1.1 1.1 0 0 1-2.2 0zM15.1 6.6a1.1 1.1 0 0 1 2.2 0v10.8a1.1 1.1 0 0 1-2.2 0z" /></svg></button>
+              <button type="button" data-action="next" aria-label="Next"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4.8 4.62 14.02 12 4.8 19.38z" /><path stroke-width="3.4" d="M19 4.5v15" /></svg></button>
             </div>
           </div>
         </div>

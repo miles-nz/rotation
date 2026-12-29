@@ -54,6 +54,7 @@ tools' own pages stay plain and green.
 In dark mode the logo's lines take the main colour too, as black wouldn't show
 up. Its dot takes one of the most saturated colours on the cover, whichever is
 least like the colours around it, or white if none would stand out.
+The number on the bell is on the same colour as the dot.
 Turn this off on the **Settings** page for a plain background and green buttons.
 
 The name next to the logo is in Comfortaa Bold, made slightly thicker. The font
