@@ -17,6 +17,8 @@
   --banner-bg: #eafaf1;
   --banner-text: #146c3a;
   --float-bg: rgb(255 255 255 / 0.64);
+  --dropdown-bg: rgb(255 255 255 / 0.8);
+  --dropdown-dim: 1.1;
   --float-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(0 0 0 / 0.06), 0 10px 30px rgb(0 0 0 / 0.18);
 }
 @media (prefers-color-scheme: dark) {
@@ -36,16 +38,19 @@
     --banner-bg: #163826;
     --banner-text: #6fe0a0;
     --float-bg: rgb(44 42 48 / 0.58);
+    --dropdown-bg: rgb(44 42 48 / 0.7);
+    --dropdown-dim: 0.5;
     --float-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 10px 34px rgb(0 0 0 / 0.45);
   }
 }
 
 /* Base page chrome, shared by every template. */
 body {
-  font-family: sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1rem;
+  font-family: system-ui, sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1rem;
   overflow-wrap: break-word;
   background: var(--bg); color: var(--text);
 }
+button { font-family: inherit; }
 input, select, textarea {
   font-size: 1rem; font-family: inherit;
   background: var(--bg); color: var(--text);
@@ -56,6 +61,10 @@ input, select, textarea {
   :root { --page-top: 2.5rem; }
   body { margin: var(--page-top) auto 1.5rem; }
 }
+/* Browsers can outline whatever has focus after a click or tap, like a button
+   that gets it back when its panel closes. Only show that while moving around
+   by keyboard (see base.html), except in boxes for typing in. */
+html:not(.using-keys) :focus:not(textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="button"], [type="submit"])) { outline: none; }
 a.button, button.button {
   font-size: 1rem; padding: 0.6rem 1.2rem; border-radius: 6px; border: none;
   background: var(--accent); color: white; cursor: pointer; text-decoration: none;
@@ -144,24 +153,38 @@ legend { font-weight: bold; padding: 0 0.4rem; }
 :root { --float-room: 0px; }
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
 .page-head .nav, .page-head h1 { margin: 0; }
-.page-actions { display: flex; gap: 0.5rem; margin-left: auto; }
-.menu-button {
-  font: inherit; font-size: 0.9rem; padding: 0.45rem 0.9rem; border: 1px solid var(--border-light);
-  border-radius: 8px; background: var(--glass, none); color: inherit; text-decoration: none; cursor: pointer;
+.page-actions { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; }
+/* The bell, the menu's button and the X that closes them: round, and all but the bell on frosted glass. */
+.menu-button, .round-button {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; box-sizing: border-box; width: 46px; height: 46px; padding: 0;
+  border: 0; border-radius: 50%; color: var(--text); background: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-.menu-button:hover { border-color: var(--accent); }
-.bell { display: flex; align-items: center; }
-.bell svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.with-badge { position: relative; display: flex; }
+.menu-button:not(.bell), .round-button, .page-head .menu-account {
+  background: var(--float-bg); box-shadow: var(--float-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8);
+}
+.menu-button:not(.bell), .round-button { color: var(--float-icon, var(--banner-text)); }
+.menu-button svg, .round-button svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) {
+  .menu-button.bell:hover { color: var(--accent); }
+  .menu-button:not(.bell):hover { color: var(--text); }
+}
+/* The bell's lines are slightly thinner than the logo's, which makes them look
+   the same. The badge sits on its shoulder, with a gap cut out of the bell
+   around it. */
+.menu-button.bell svg { width: 32px; height: 32px; stroke-width: 2.4; overflow: visible; }
+.with-badge { display: flex; }
 .badge {
-  position: absolute; top: -0.45rem; left: 0.75rem; min-width: 1.1rem; height: 1.1rem; padding: 0 0.25rem; box-sizing: border-box;
-  border-radius: 0.55rem; background: var(--accent); color: #04342c; font-size: 0.7rem; font-weight: 600; line-height: 1.1rem; text-align: center;
+  position: absolute; top: 3px; left: 28px; min-width: 16px; height: 16px; padding: 0 0.25rem; box-sizing: border-box;
+  border-radius: 8px; background: var(--accent); color: #04342c; font-size: 10.5px; font-weight: 700; line-height: 16px; text-align: center;
 }
+.bell svg:has(+ .badge:not([hidden])) { --gap: radial-gradient(circle at 29px 4px, transparent 9.6px, #000 10.1px); -webkit-mask: var(--gap); mask: var(--gap); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .panel { position: fixed; inset: 0; z-index: 50; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); outline: none; }
 .panel.dropdown {
-  position: absolute; inset: auto; width: 24rem; max-width: calc(100vw - 2rem); box-sizing: border-box; background: var(--panel-bg);
-  border: 1px solid var(--border-light); border-radius: 12px; box-shadow: 0 8px 30px rgb(0 0 0 / 0.25);
+  position: absolute; inset: auto; width: 24rem; max-width: calc(100vw - 2rem); box-sizing: border-box; border-radius: 20px;
+  background: var(--dropdown-bg); box-shadow: var(--float-shadow);
+  -webkit-backdrop-filter: blur(40px) saturate(1.8) brightness(var(--dropdown-dim)); backdrop-filter: blur(40px) saturate(1.8) brightness(var(--dropdown-dim));
 }
 .dropdown .menu-body { margin: 1rem 0 0.25rem; }
 .dropdown .page-head { margin-bottom: 0.25rem; }
@@ -185,12 +208,19 @@ legend { font-weight: bold; padding: 0 0.4rem; }
 .menu-links a { padding: 0.6rem 0; color: inherit; text-decoration: none; }
 .menu-links a:hover { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.25em; }
 .menu-account { display: flex; gap: 1.25rem; margin-top: 1.5rem; font-size: 0.9rem; }
-.page-head .menu-account { margin: 0 0 0 auto; }
+.page-head .menu-account { gap: 0; margin: 0 0 0 auto; padding: 0 0.5rem; border-radius: 23px; font-size: 1rem; }
+.page-head .menu-account a { display: flex; align-items: center; height: 46px; padding: 0 0.75rem; }
 .menu-account a { color: inherit; text-decoration: none; }
 .menu-account a:last-child { color: var(--muted); }
 .menu-account a:hover { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.25em; }
-.menu-float, .close-panel svg { display: none; }
+.menu-float { display: none; }
+.close-panel span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
+@media (min-width: 601px) {
+  /* As tall as the homepage's logo everywhere, so the menu's X is right where its button was. */
+  .has-menu .page-head { min-height: 48px; }
+  .dropdown .page-head { min-height: 0; }
+}
 @media (max-width: 600px) {
   body { padding: 0 max(1rem, env(safe-area-inset-right)) 0 max(1rem, env(safe-area-inset-left)); }
   .has-menu { --float-gap: 21px; --float-size: 54px; --float-room: calc(var(--float-gap) + var(--float-size)); margin-bottom: calc(1.5rem + var(--float-room)); }
@@ -201,37 +231,22 @@ legend { font-weight: bold; padding: 0 0.4rem; }
   .quick-actions { flex-direction: column-reverse; }
   .menu-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .menu-links a { padding: 0.75rem 0; }
-  .round-button, .has-menu .bell, .panel .close-panel {
-    display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; box-sizing: border-box; width: 46px; height: 46px; padding: 0;
-    border: 0; border-radius: 50%; color: var(--text); background: none; -webkit-tap-highlight-color: transparent;
-  }
-  .round-button, .panel .close-panel, .menu-account {
+  .menu-account {
     background: var(--float-bg); box-shadow: var(--float-shadow);
     -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8);
   }
-  .round-button svg, .close-panel svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .has-menu .menu-float { position: fixed; left: max(var(--float-gap), env(safe-area-inset-left)); bottom: var(--float-gap); z-index: 60; width: var(--float-size); height: var(--float-size); }
-  .has-menu .menu-float, .panel .close-panel { color: var(--float-icon, var(--banner-text)); }
+  .has-menu .menu-float { display: flex; position: fixed; left: max(var(--float-gap), env(safe-area-inset-left)); bottom: var(--float-gap); z-index: 60; width: var(--float-size); height: var(--float-size); }
   /* Level with the menu button, on the other side. */
   .menu-body .menu-account, .has-menu .menu-account {
     position: fixed; right: max(var(--float-gap), env(safe-area-inset-right)); bottom: var(--float-gap); z-index: 1;
     gap: 0; margin: 0; padding: 0 0.5rem; border-radius: calc(var(--float-size) / 2); font-size: 1rem;
   }
-  .menu-account a { display: flex; align-items: center; height: var(--float-size); padding: 0 0.75rem; }
+  .has-menu .menu-account a { display: flex; align-items: center; height: var(--float-size); padding: 0 0.75rem; }
   .menu-float svg { width: 24px; height: 24px; }
   .menu-float[aria-expanded="true"] .icon-open, .menu-float:not([aria-expanded="true"]) .icon-close { display: none; }
-  /* The bell's lines are slightly thinner than the logo's, which makes them look
-     the same. The badge sits on its shoulder, with a gap cut out of the bell
-     around it. */
-  .has-menu .bell svg { width: 32px; height: 32px; stroke-width: 2.4; overflow: visible; }
-  .bell .with-badge { position: static; }
-  .bell .badge { top: 3px; left: 28px; min-width: 16px; height: 16px; border-radius: 8px; font-size: 10.5px; font-weight: 700; line-height: 16px; }
-  .bell svg:has(+ .badge:not([hidden])) { --gap: radial-gradient(circle at 29px 4px, transparent 9.6px, #000 10.1px); -webkit-mask: var(--gap); mask: var(--gap); }
   /* These put the X right where the bell was in the homepage's header. */
   .panel .page-head { min-height: 48px; }
   .panel .close-panel { margin-right: 2px; }
   /* The menu's X is the button that opened it. */
   #menu-panel .close-panel { display: none; }
-  .close-panel span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  html:not(.using-keys) :is(.menu-float, .bell) { outline: none; }
 }

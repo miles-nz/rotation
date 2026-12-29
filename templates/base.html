@@ -15,6 +15,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="rotation">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script>
+    // Whether the keyboard is being used to move around, for the outlines in style.css.
+    (() => {
+      const usingKeys = (yes) => document.documentElement.classList.toggle("using-keys", yes);
+      document.addEventListener("keydown", (e) => { if (e.key === "Tab" || e.key.startsWith("Arrow")) usingKeys(true); }, true);
+      document.addEventListener("pointerdown", () => usingKeys(false), true);
+    })();
+  </script>
   <style>
     {% block extra_style %}{% endblock %}
   </style>
@@ -31,7 +39,7 @@
               <span class="with-badge"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg><span class="badge" data-notification-count{% if not notification_count %} hidden{% endif %}>{{ notification_count }}</span></span>
             </a>
           {% endif %}
-          {% if request.endpoint != 'menu' %}<a class="menu-button" href="{{ url_for('menu') }}" data-panel="menu">Menu</a>{% endif %}
+          {% if request.endpoint != 'menu' %}<a class="menu-button" href="{{ url_for('menu') }}" data-panel="menu" title="Menu"><span class="visually-hidden">Menu</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16" /><path d="M4 12h16" /><path d="M4 18h16" /></svg></a>{% endif %}
         </div>
       {% endif %}
     </header>
@@ -41,7 +49,7 @@
     <div id="menu-panel" class="panel" role="dialog" aria-label="Menu" tabindex="-1" hidden></div>
     <div id="notifications-panel" class="panel" role="dialog" aria-label="Notifications" tabindex="-1" hidden></div>
     {% if request.endpoint != 'menu' %}
-      {# On a phone, in place of the Menu button at the top. #}
+      {# On a phone, in place of the menu button at the top. #}
       <a class="round-button menu-float" href="{{ url_for('menu') }}" data-panel="menu">
         <span class="visually-hidden">Menu</span>
         <svg class="icon-open" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16" /><path d="M4 12h16" /><path d="M4 18h16" /></svg>

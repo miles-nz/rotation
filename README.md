@@ -14,8 +14,8 @@ in the background, since Spotify limits how much an app can ask. A "(feat. X)"
 is left out of the title when X is already among the artists shown. Long
 titles, artists and albums shrink to fit, then end in "…"; click or tap one to
 see all of it. Hover over the year for the release date. On a phone the song
-fills the screen, and the rest is a swipe down or a tap on the arrow away. Under
-the song:
+fills the screen, and the rest is a swipe down or a tap on the arrow away. In a
+window at least 1000px wide, the cover and the page are bigger. Under the song:
 
 - **Track plays**, **Track rank** and **First scrobbled** - how often you've scrobbled it,
   on any release, where that puts it among all the songs you've played, and
@@ -70,14 +70,14 @@ the logo asks again.
 The **Menu** opens over the page you're on, from any page, so closing it
 leaves what you'd ticked or typed as it was. Cascade, Playlist Prepend and
 Album Swap have a button that runs your saved default straight away, and
-**Options** to choose something else first. On a phone, the menu is a round
-button that floats at the bottom left of every page, and turns into an X to
-close it. **Settings** and **Log out** are at the top of the menu, or at the
-bottom right on a phone.
+**Options** to choose something else first. The menu's round button is at the
+top right of every page, with an X in the same place to close it. On a phone it
+floats at the bottom left instead, and turns into the X. **Settings** and
+**Log out** are at the top of the menu, or at the bottom right on a phone.
 
-**Notifications** (the bell next to Menu) lists what needs doing, with a count
-of them on every page. On a phone, the bell is at the top right of the homepage
-and isn't on other pages. It can show:
+**Notifications** (the bell next to the menu button) lists what needs
+doing, with a count of them on every page. On a phone, the bell is at the top
+right of the homepage and isn't on other pages. It can show:
 
 - a daily snapshot or scheduled Cascade scan that failed, with **Try again**
 - songs a scheduled Cascade scan found for you to review
