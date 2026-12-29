@@ -84,6 +84,41 @@
     <p><button class="button" type="submit">Save</button></p>
 </form>
 
+<h2>Logo</h2>
+<p>
+    The shine on the homepage's logo can move as you tilt your phone. This is
+    only for the phone you turn it on with, and there's nothing to save.
+</p>
+<p id="tilt-off-phone">Open this page on your phone to turn it on.</p>
+<p id="tilt-on-phone" hidden><button class="button secondary" type="button"></button></p>
+<p id="tilt-message" class="hint" role="status"></p>
+
+<script src="{{ url_for('static', filename='tilt.js') }}"></script>
+<script>
+    if (tilt.possible) {
+        const button = document.querySelector("#tilt-on-phone button");
+        const message = document.getElementById("tilt-message");
+        const show = (text) => {
+            button.textContent = tilt.isOn() ? "Turn off tilt" : "Turn on tilt";
+            message.textContent = text;
+        };
+        const reminder = "It's on. If the shine ever stops following your phone, tap the logo and your phone will ask again.";
+        document.getElementById("tilt-off-phone").hidden = true;
+        document.getElementById("tilt-on-phone").hidden = false;
+        show(tilt.isOn() ? reminder : "");
+        button.addEventListener("click", async () => {
+            if (tilt.isOn()) {
+                tilt.save(false);
+                show("");
+            } else if (!(await tilt.ask())) {
+                show("Your phone didn't allow it. Close the app completely, then open it and try again.");
+            } else {
+                show(tilt.save(true) ? reminder : "Your browser is blocking saved data, so this can't stay on.");
+            }
+        });
+    }
+</script>
+
 <script>
     // Browsers know every time zone, so the list comes from there.
     const zoneSelect = document.getElementById("time-zone");

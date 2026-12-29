@@ -60,6 +60,12 @@ The name next to the logo is in Comfortaa Bold, made slightly thicker. The font
 is in `templates/home.html`, with only the letters in "rotation", so nothing
 loads from Google. Its licence is in `static/comfortaa-licence.txt`.
 
+The shine on the logo goes round when you hover over it or tap it. It can also
+follow your phone as you tilt it: turn that on under **Settings > Logo**, on the
+phone itself. It's saved in that browser, and needs the app to be on https. An
+iPhone asks for permission, and may forget it once the app is closed; tapping
+the logo asks again.
+
 The **Menu** opens over the page you're on, from any page, so closing it
 leaves what you'd ticked or typed as it was. Cascade, Playlist Prepend and
 Album Swap have a button that runs your saved default straight away, and

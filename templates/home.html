@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}rotation{% endblock %}
 {% block nav %}<h1 class="wordmark"><span class="logo" aria-hidden="true"></span>rotation</h1>
+<script src="{{ url_for('static', filename='tilt.js') }}"></script>
 <script>
   // Not just :hover in the CSS, so that the shine always finishes its turn, even if the mouse leaves first.
   (() => {
@@ -11,6 +12,7 @@
     wordmark.addEventListener("pointerenter", (event) => { if (event.pointerType !== "touch") turn(); });
     wordmark.addEventListener("click", turn);
     logo.addEventListener("animationend", () => logo.classList.remove("turning"));
+    tilt.follow(logo, wordmark);
   })();
 </script>{% endblock %}
 {% block extra_style %}
@@ -25,12 +27,12 @@
   }
   /* The logo: a playlist curling into a record. The mask is its lines, over
      vinyl lit by one lamp, 60px from the middle and --shine degrees round from
-     the top. A line shines where it's side-on to the lamp, as grooves do. */
+     the top, plus --tilt while a phone is being tilted (see tilt.js). A line shines where it's side-on to the lamp, as grooves do. */
   .logo { position: relative; flex-shrink: 0; width: 42px; height: 48px; --lines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='11.25 5 87.5 100'%3E%3Cpath fill='none' stroke='%23000' stroke-width='7.5' stroke-linecap='round' d='M15 15h40a40 40 0 1 1-40 40M15 28h40a27 27 0 1 1-27 27M15 41h40a14 14 0 1 1-14 14'/%3E%3C/svg%3E"); }
   .logo { --vinyl: #111; --sheen: #6d727b; --glint: #d5d9e0; }
   .logo::before {
     content: ""; position: absolute; inset: 0; -webkit-mask: var(--lines) center / 100% 100%; mask: var(--lines) center / 100% 100%;
-    --lamp: calc(var(--shine) * 1deg);
+    --lamp: calc((var(--shine) + var(--tilt, 0)) * 1deg);
     --x: calc(21px + 60px * sin(var(--lamp)));
     --y: calc(60px * max(cos(var(--lamp)), -1 * cos(var(--lamp))));
     --far-sheen: color-mix(in srgb, var(--sheen) 63%, var(--vinyl));
