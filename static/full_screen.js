@@ -60,28 +60,35 @@ const fullScreen = (() => {
 
     // --- Background ---
 
+    const colourOf = (r, g, b) => Math.max(r, g, b) - Math.min(r, g, b);
+
+    function pixels(image, size) {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = size;
+        const context = canvas.getContext("2d");
+        context.imageSmoothingQuality = "high";
+        context.drawImage(image, 0, 0, size, size);
+        const { data } = context.getImageData(0, 0, size, size);
+        return Array.from({ length: size * size }, (_, i) => data.subarray(i * 4, i * 4 + 3));
+    }
+
     // How much to dim a blurred cover, so white text can be read on its
-    // brightest part. A pale cover's colour is strengthened too, or it would
-    // just be grey.
+    // brightest part. Vivid colours are lost in the blur when there's only a
+    // little of them, so those are strengthened. A dull cover is left about as
+    // it is: its faint tints would turn into colours that aren't on it.
     function blurFor(image) {
+        const LEAST = 1.25;
         let dim = 0.3;
-        let richer = 1.25;
+        let richer = LEAST;
         try {
-            const canvas = document.createElement("canvas");
-            canvas.width = canvas.height = 8;
-            const context = canvas.getContext("2d");
-            context.imageSmoothingQuality = "high";
-            context.drawImage(image, 0, 0, 8, 8);
-            const { data } = context.getImageData(0, 0, 8, 8);
-            let brightest = 1;
-            let colour = 1;
-            for (let i = 0; i < data.length; i += 4) {
-                const [r, g, b] = data.subarray(i, i + 3);
-                brightest = Math.max(brightest, 0.2126 * r + 0.7152 * g + 0.0722 * b);
-                colour += (Math.max(r, g, b) - Math.min(r, g, b)) / 64;
-            }
+            const blurred = pixels(image, 8);
+            const brightest = Math.max(1, ...blurred.map(([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b));
+            const left = blurred.reduce((sum, pixel) => sum + colourOf(...pixel), 0) / blurred.length;
+            // The most colourful twentieth of the cover, from 0 (dull) to 1.
+            const colours = pixels(image, 32).map((pixel) => colourOf(...pixel)).sort((a, b) => b - a);
+            const vivid = Math.min(1, Math.max(0, (colours[Math.floor(colours.length / 20)] - 50) / 40));
             dim = Math.min(0.9, (0.33 * 255) / brightest);
-            richer = Math.min(6, Math.max(1.25, 50 / colour));
+            richer = LEAST + vivid * (Math.min(3.2, Math.max(LEAST, 50 / Math.max(1, left))) - LEAST);
         } catch {} // a browser that won't let covers be read
         return `blur(calc(120 * var(--u))) saturate(${richer.toFixed(2)}) brightness(${dim.toFixed(3)})`;
     }
