@@ -56,6 +56,10 @@ up. Its dot takes one of the most saturated colours on the cover, whichever is
 least like the colours around it, or white if none would stand out.
 Turn this off on the **Settings** page for a plain background and green buttons.
 
+The name next to the logo is in Comfortaa Bold, made slightly thicker. The font
+is in `templates/home.html`, with only the letters in "rotation", so nothing
+loads from Google. Its licence is in `static/comfortaa-licence.txt`.
+
 The **Menu** opens over the page you're on, from any page, so closing it
 leaves what you'd ticked or typed as it was. Cascade, Playlist Prepend and
 Album Swap have a button that runs your saved default straight away, and

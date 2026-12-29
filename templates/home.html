@@ -15,7 +15,14 @@
 </script>{% endblock %}
 {% block extra_style %}
   #page .page-head { border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
-  .wordmark { display: flex; align-items: center; gap: 0.5rem; -webkit-tap-highlight-color: transparent; }
+  /* Comfortaa Bold with just the letters in "rotation", kept in the page so
+     the name never shows in another font first. Its licence is in
+     static/comfortaa-licence.txt. Bold is its thickest, so an outline adds 1px. */
+  @font-face { font-family: "Wordmark"; font-weight: 700; src: url("data:font/woff2;base64,d09GMgABAAAAAAV8AA8AAAAACjgAAAUiAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhwbgTQcgUoGYD9TVEFUKgBcEQgKhwCFbgsYAAE2AiQDLAQgBYRQByAbiwjIxKfHzXo/IZUAbcNAoKV3m5oBdWO5NSysOBVTuHM4ca5nuuLCnqnl/sdcn4akTTSGtbDdbnr/T9RwbZTEIySI6k01NTKRUBNPcVbWcjFnxgkTHQ4CQIGBh3JEIClDGMDz81kkIgdUnXmRiIgu91CPDkH2obPFKHY2D/Q4hqsyZKBw7TBQqPlqy21wgAGDhYXSm0gShAw9DLRDEYZwMhBtkgYs0iTZF7BNU6AB6Mq6sEm8/O0AU72yXkBNrUMUULKweqWAHLFaFJAuOhYKiGfDZUZMiyk/YetkbtVDma7exi4UbYU5wkxhMgnkidIoC/LhtER5BoolvgNeFMLJDiXKRx2RTEX5qOVs4X4dshY5xCKX+nFQUpVv0ty4doWjHo9DwBDdL/EAw5BFAshj2ZtMoJU2L4AWMg2oJ+5YXR5tbRtKI6OIVglDHSkVIDZ8xemvQzIkTxF5fHQIBLjRjl4MYEgUvBb1nCh9JT0uzUkB6T7pXgHm2aEERJIQaUl+1+QBcAPS8kwDuqRAp2Sg5Q9LUimF5WMBEqWQpXJRbER0RFRUVIQ2QiH3bSKMd7Nc6d+or+XZwC71bSLezXL/Rng2iEpGseL6st0Zz23eTrzHWN8ReDaww4PfeEPuf+01eHYcSb33Yai7fa+/7vZhPa++utT/xhvEq81Y36uvwnOI27eJkGUueDbEx+joS5RnQ/cz/CZ3Aix6NTwbFKOFUS8V0KrnP72iu/fpp/lzr76I5UiB0nUZPinnljnArvxTdN/DrvMdI97jcv9ReI7YVDdzB7mbVa+rxriD3JjqG6/6XY36PfXqUVfeL7h/7P6LJzkXd9U7N0QEaf28m4W0w2mcyEWpf74xtd6SbMqoSUiuSk8a9l138BMVV49y+ppBS82U1WqZnrIsWTJpsUxbU6w1U4OWvBW5VlOWmF+QJVpNuTk2k0EsyDeINhO3lA/yc6p2R8IHfBABPsgf1V7mtYe1R/kjSAEf5H8vTptvjjek18aNJVVWljW0F9fUd5VU9Dt/54M7+SB/THuZ1x7WHuOPwE7bJ83mKbvDPDVpttsmzeYph71+atJsW5FnNWY6CwszRasxL89qzBILC7OcViN8rrKStY2FZWXPdmRFOE/926zZbMh26R6IPq6b00XfHH1cdwvicqw5WcsK3+MP8/xh/r3UvUK8ys/z8pgfDmgCKnVA84UmoFYFNHhsUt+i17fo9S16fQtCkkEDCAH7B0KSQQMIAfsHUuE9rmH8LXoffuPxGnAZHfPR3TcX37ousuy3MJr+snCXXk/dHm1OfG/efKuU8P8ehmaY9gAWWQLU5o1fLSX8ex9D16TL5VQ/kqinUEEMcBEDmvZlahNW3rs/10PIXVCTJEtrkZuTYyUYjCA0Gmcr6p2p7UFZOGR/xftnA4EKQWjp+RltoJGDuw0yxGLEwCAGqw0hiEWVPgJ5UDDSA6EmJrqjlqEZ7WhFG4bWA4fQhxIY/UGDaMQA2tGHIesxTK063QVD23N1K4ywwoxFqEUvutHyZOIQ3HAjCzV+YBeasBTNGjC/1YseCMiFAdkwId9LhXlfeEqhvQIO1B+XmYRzssR7MOk+jHNAfn9ZQA5MyEY2BIhoQzMEIh6bHdqLDjSjEZGuxrA48L5vEAJSheKDkG5F+9vkMBom1BjdVCPc6EIzxgTujsAN49MFCY1MQyYEjGKHCnCgGYOyNUfQjCZDZvGAQnsJ3OgmvFI8pONhqB224ZrSw8jp7wEA") format("woff2"); }
+  .wordmark {
+    display: flex; align-items: center; gap: 0.5rem; -webkit-tap-highlight-color: transparent;
+    font: 700 31px/1 "Wordmark", sans-serif; letter-spacing: -0.4px; -webkit-text-stroke: 1px currentColor;
+  }
   /* The logo: a playlist curling into a record. The mask is its lines, over
      vinyl lit by one lamp, 60px from the middle and --shine degrees round from
      the top. A line shines where it's side-on to the lamp, as grooves do. */
@@ -210,6 +217,10 @@
     html:has(.np-picker:not([hidden]), .np-pending, .np-chips.all) { scroll-snap-type: none; }
     .page-head { scroll-snap-align: start; scroll-margin-top: 1.5rem; }
     #page .page-head { margin-bottom: 0; }
+    /* The middles of the logo and the bell are 48px from the top and sides, in
+       line with the menu button's. */
+    .on-home .wordmark { margin-left: 11px; }
+    .on-home .page-actions { margin-right: 9px; }
     .np-page { --head: calc(1.5rem + 48px + 1rem + 1px); }
     .np-screen:has(> .np:not([hidden])) { display: flex; flex-direction: column; box-sizing: border-box; min-height: calc(100svh - var(--head)); padding-bottom: 22px; }
     .np { flex: 1; display: flex; flex-direction: column; gap: 0; text-align: center; margin: 1rem 0 0; }

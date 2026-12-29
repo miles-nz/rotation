@@ -194,7 +194,7 @@ legend { font-weight: bold; padding: 0 0.4rem; }
   .menu-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .menu-links a { padding: 0.75rem 0; }
   .round-button, .has-menu .bell, .panel .close-panel {
-    display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; box-sizing: border-box; width: 44px; height: 44px; padding: 0;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; box-sizing: border-box; width: 46px; height: 46px; padding: 0;
     border: 0; border-radius: 50%; color: var(--text); background: var(--float-bg); box-shadow: var(--float-shadow);
     -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); -webkit-tap-highlight-color: transparent;
   }
@@ -206,6 +206,9 @@ legend { font-weight: bold; padding: 0 0.4rem; }
   .has-menu .bell svg { width: 22px; height: 22px; }
   .bell .with-badge { position: static; }
   .bell .badge { top: -3px; left: auto; right: -3px; }
+  /* These put the X right where the bell was in the homepage's header. */
+  .panel .page-head { min-height: 48px; }
+  .panel .close-panel { margin-right: 9px; }
   /* The menu's X is the button that opened it. */
   #menu-panel .close-panel { display: none; }
   .close-panel span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
