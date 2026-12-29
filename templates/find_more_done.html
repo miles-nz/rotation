@@ -9,8 +9,8 @@
 {% endif %}
 {% if local_skipped %}
 <p class="hint">
-    {{ local_skipped }} local file{{ 's' if local_skipped != 1 else '' }} couldn't be
-    added - Spotify's API doesn't support adding local files to a playlist.
+    {{ local_skipped }} local file{{ 's' if local_skipped != 1 else '' }} skipped
+    (Spotify can't add them).
 </p>
 {% endif %}
 {% if snoozed %}

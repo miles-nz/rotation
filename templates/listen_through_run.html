@@ -37,7 +37,7 @@ details.end input[type="text"] { padding: 0.45rem 0.6rem; border: 1px solid var(
         <div class="name">{{ up_next[0].name }}</div>
         <div class="meta">{{ up_next[0].artists }} · {{ up_next[0].album }}</div>
     </div>
-    <p class="hint">It's first in your up next playlist. Play the playlist in order, with shuffle off.</p>
+    <p class="hint">First in your up next playlist. Play it in order, with shuffle off.</p>
     <div class="lt-actions">
         <a class="button" href="https://open.spotify.com/playlist/{{ run.playlist_id }}" target="_blank" rel="noopener">Open {{ run.playlist_name }}</a>
     </div>
@@ -48,7 +48,7 @@ details.end input[type="text"] { padding: 0.45rem 0.6rem; border: 1px solid var(
     </ol>
     {% endif %}
     {% else %}
-    <p>You've been through the whole list.</p>
+    <p>No songs left.</p>
     {% endif %}
 </section>
 
@@ -75,43 +75,40 @@ details.end input[type="text"] { padding: 0.45rem 0.6rem; border: 1px solid var(
     <div class="bar" aria-hidden="true"><span style="width: {{ '%.1f' % (done_share * 100) }}%"></span></div>
     <p class="hint">
         {{ "%.1f" % (done_share * 100) }}% of {{ "{:,}".format(counts.total) }} songs, started {{ started_ago }}.
-        A song counts as heard when it's scrobbled, from anywhere; it counts as skipped once 5 of
-        the 10 songs after it have been heard. Skipped songs can be put back.
-        {% if counts.unavailable %}Songs Spotify can't play where you are are set aside as unavailable, not skipped.{% endif %}
     </p>
+    <details class="how">
+        <summary>How songs are counted</summary>
+        <ul>
+            <li>Heard: scrobbled, from anywhere.</li>
+            <li>Skipped: not heard, but 5 of the 10 songs after it have been. You can put these back.</li>
+            {% if counts.unavailable %}<li>Unavailable: Spotify can't play it where you are.</li>{% endif %}
+        </ul>
+    </details>
     <p class="hint" id="updated">
-        {% if updating %}Updating up next now…{% else %}Up next ({{ up_next_total }} songs) was updated {{ updated_ago or "not yet" }}; it updates every hour and when you open this page.{% endif %}
+        {% if updating %}Updating up next now…{% else %}Up next ({{ up_next_total }} songs) updated {{ updated_ago or "not yet" }}. Updates every hour and when you open this page.{% endif %}
     </p>
 </section>
 
 <section class="lt-card">
-    <h2>Look closer</h2>
+    <h2>Browse</h2>
     {{ nav("") }}
-    <p class="hint" style="margin: 0;">
-        Browse every song and where it stands, what you played out of order or from outside the
-        list, and how each artist is going.
-    </p>
 </section>
 
 <section class="lt-card" id="add-song">
     <h2>Add a song</h2>
     <p class="hint" style="margin: 0;">
-        It goes in at a random place among the songs still to come, so nothing you've heard or the
-        order of the rest changes.
+        Added at a random place among the songs still to come.
     </p>
     {{ song_search(url_for('listen_through_run_add'), 'run') }}
 </section>
 
 <p class="hint">
-    Want to change which songs are in it, or the transitions?
-    <a href="{{ url_for('listen_through_page', setup=1) }}">Change the song list</a> - what you've
-    heard and skipped stays as it is.
+    <a href="{{ url_for('listen_through_page', setup=1) }}">Change the song list</a>.
+    Heard and skipped songs are kept.
 </p>
 <p class="hint">
-    <a href="{{ url_for('listen_through_export') }}">Download a backup</a> of the listen-through (its
-    order, with your setup) every so often. If this copy of the app ever loses it, import the file
-    under "Move this setup" at the bottom of the Listen Through page; your progress comes back from
-    your scrobbles.
+    <a href="{{ url_for('listen_through_export') }}">Download a backup</a>. To restore it, import
+    the file under "Move this setup" at the bottom of the Listen Through page.
 </p>
 
 <details class="end" id="end">

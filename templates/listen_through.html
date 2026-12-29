@@ -44,18 +44,9 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
 <h1>Listen Through</h1>
 
 {% if needs_credentials %}
-<p class="warning">
-    No Spotify credentials found. Copy <code>.env.example</code> to
-    <code>.env</code> and fill in <code>SPOTIFY_CLIENT_ID</code> and
-    <code>SPOTIFY_CLIENT_SECRET</code>, then restart the app. See the README for
-    how to register a Spotify app.
-</p>
+{% include "_needs_spotify.html" %}
 {% elif needs_lastfm %}
-<p class="warning">
-    Listen Through needs Last.fm, to tell which songs you've heard. Set
-    <code>LASTFM_API_KEY</code> and <code>LASTFM_USERNAME</code> (see the
-    README), then restart the app.
-</p>
+{% include "_needs_lastfm.html" %}
 {% else %}
 
 {% for message in get_flashed_messages() %}
@@ -64,17 +55,15 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
 
 {% if run_counts %}
 <p class="notice">
-    You're changing the song list of your listen-through. Nothing changes in it until you
-    <a href="#start">apply the changes</a> at the bottom.
+    Changes to the song list take effect when you
+    <a href="#start">apply them</a> below.
     <a href="{{ url_for('listen_through_page', setup=0) }}">← Back to the listen-through</a>
 </p>
 {% endif %}
 
 <p>
-    Hear a large part of your library once, in one shuffled order. First the
-    song list: choose the playlists it comes from, tick which of some artists'
-    songs to keep, and the same song on different releases is collapsed to one.
-    Nothing here changes a playlist.
+    Play your library once, in one shuffled order. Setting this up doesn't change
+    your playlists.
 </p>
 
 <section class="lt-card" id="sources">
@@ -98,7 +87,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
             </label>
             {% endfor %}
         </div>
-        <p class="hint"><span id="source-count"></span> Playlists you own or collaborate on; Spotify doesn't let the app read others.</p>
+        <p class="hint"><span id="source-count"></span> Only playlists you own or collaborate on.</p>
         <div class="lt-actions">
             <button class="button" type="submit" name="then" value="build">Save and build song list</button>
             <button class="button secondary" type="submit">Save</button>
@@ -107,8 +96,8 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
     {% if pool %}
     <p class="hint">
         Built {{ pool.built_at[:10] }} at {{ pool.built_at[11:16] }} UTC from {{ pool.sources | length }} source{{ "s" if pool.sources | length != 1 }}.
-        {% if sources_changed %}<strong class="warning">The sources have changed since - build the song list again to use them.</strong>{% endif %}
-        Rebuild after adding songs to a playlist to pick them up.
+        {% if sources_changed %}<strong class="warning">Sources changed. Build the song list again.</strong>{% endif %}
+        Rebuild to include songs added to playlists since.
     </p>
     {% endif %}
 </section>
@@ -117,9 +106,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
 <section class="lt-card" id="artists">
     <h2>2. Artists to filter</h2>
     <p>
-        For an artist you add, only the songs you tick are kept - including songs
-        they're a feature on. Everything else by them is left out. Artists you don't
-        add keep all their songs. Most played songs are first.
+        Add an artist to keep only the songs you tick, including features.
     </p>
     <form class="artist-add" method="post" action="{{ url_for('listen_through_artist_add') }}">
         <input type="text" name="name" id="artist-name" list="artist-suggestions" placeholder="Artist name" autocomplete="off" aria-label="Artist name" />
@@ -187,9 +174,8 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
     <h2>3. Local files</h2>
     {% if swaps.files %}
     <p>
-        Spotify's API can't add a local file to a playlist, so each one is swapped for the Spotify
-        version of the song - found by search, and used only once you approve it. A local file
-        without an approved swap is left out.
+        Swap each local file for its Spotify version. Files without an approved swap
+        are left out.
     </p>
     <p>
         <strong>{{ swaps.files }}</strong> local file{{ "s" if swaps.files != 1 }} in your sources:
@@ -210,11 +196,14 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
 
 <section class="lt-card" id="transitions">
     <h2>4. Transitions</h2>
-    <p>
-        Songs that run into each other on an album can stay together, in order, in the shuffle.
-        Confirm or reject each pair of songs that sit next to each other on an album, and play the
-        join to hear it. Where only one song of a pair is in the list, joining the pair adds the other.
-    </p>
+    <p>Keep songs that run into each other on an album together in the shuffle.</p>
+    <details class="how">
+        <summary>How this works</summary>
+        <p>
+            Join or reject each pair of neighbouring album songs. You can play the join
+            first. If only one of the pair is in the list, joining adds the other.
+        </p>
+    </details>
     {% if pairs_built %}
     <p>
         <strong>{{ "{:,}".format(transitions.pairs) }}</strong> neighbouring pairs
@@ -227,7 +216,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
         <a class="button {{ 'secondary' if pairs_built else '' }}" href="{{ url_for('listen_through_transitions_find') }}">{{ "Find transitions again" if pairs_built else "Find transitions" }}</a>
         {% if pairs_built %}<a class="button" href="{{ url_for('listen_through_transitions') }}">Review transitions</a>{% endif %}
     </div>
-    {% if pairs_built %}<p class="hint">Find them again after changing the sources, swaps or artist ticks, to include the new songs. Your answers are kept.</p>{% endif %}
+    {% if pairs_built %}<p class="hint">Find again after changing the steps above. Your answers are kept.</p>{% endif %}
 </section>
 
 <section class="lt-card" id="song-list">
@@ -243,25 +232,26 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
         {% if c.extras %}<span class="minus">Added by hand or to complete joined transitions</span><span class="num minus">+{{ "{:,}".format(c.extras) }}</span>{% endif %}
         <span class="total"><a href="{{ url_for('listen_through_list', kind='songs') }}">In the song list</a></span><span class="num total">{{ "{:,}".format(c.songs) }}</span>
     </div>
-    <p class="hint">
-        Duplicates are the same artists and title (ignoring remaster and similar labels) at
-        nearly the same length. The album version is kept over a single's, and the earliest
-        release over a later edition.
-    </p>
+    <details class="how">
+        <summary>How duplicates are chosen</summary>
+        <p>
+            Same artists, title (ignoring labels like "remaster") and nearly the same length.
+            Albums are kept over singles, and the earliest release over later ones.
+        </p>
+    </details>
 </section>
 
 {% if run_counts %}
 <section class="lt-card" id="start">
     <h2>6. Apply the changes</h2>
     <p>
-        Applying keeps the {{ "{:,}".format(run_counts.heard) }} songs you've heard and the
-        {{ "{:,}".format(run_counts.skipped) }} you've skipped as they are. Everything still to come is
-        replaced by the songs in the list above that you haven't heard, shuffled again with the
-        transitions joined as they are now{% if transitions and transitions.chains %} ({{ transitions.chains }}
-        run{{ "s" if transitions.chains != 1 }}){% endif %}, and up next is updated to match.
+        Keeps your {{ "{:,}".format(run_counts.heard) }} heard and
+        {{ "{:,}".format(run_counts.skipped) }} skipped songs. Replaces and reshuffles everything
+        still to come{% if transitions and transitions.chains %}, with {{ transitions.chains }}
+        joined run{{ "s" if transitions.chains != 1 }}{% endif %}, and updates up next.
     </p>
-    {% if swaps and swaps.undecided %}<p class="hint">{{ swaps.undecided }} local file{{ "s" if swaps.undecided != 1 }} still to review - undecided ones are left out.</p>{% endif %}
-    {% if transitions and transitions.undecided %}<p class="hint">{{ "{:,}".format(transitions.undecided) }} transition{{ "s" if transitions.undecided != 1 }} still to review - undecided ones aren't joined.</p>{% endif %}
+    {% if swaps and swaps.undecided %}<p class="hint">{{ swaps.undecided }} local file{{ "s" if swaps.undecided != 1 }} to review. Undecided ones are left out.</p>{% endif %}
+    {% if transitions and transitions.undecided %}<p class="hint">{{ "{:,}".format(transitions.undecided) }} transition{{ "s" if transitions.undecided != 1 }} to review. Undecided ones aren't joined.</p>{% endif %}
     <form method="post" action="{{ url_for('listen_through_apply') }}">
         <label class="source-row" style="border-bottom: none;">
             <input type="checkbox" name="confirm" value="1" />
@@ -274,14 +264,13 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
 <section class="lt-card" id="start">
     <h2>6. Start</h2>
     <p>
-        Starting shuffles the {{ "{:,}".format(songs.counts.songs) }} songs with each artist's songs spread
-        apart{% if transitions and transitions.chains %}, keeping the {{ transitions.chains }} joined
-        run{{ "s" if transitions.chains != 1 }} together{% endif %}, and makes an <strong>up next</strong>
-        playlist with the first {{ up_next_size }}. Play that playlist in order (shuffle off).
-        From then on the song list is fixed: songs you add to playlists later aren't included.
+        Shuffles the {{ "{:,}".format(songs.counts.songs) }} songs, spreading out each artist{% if transitions and transitions.chains %} and
+        keeping {{ transitions.chains }} joined run{{ "s" if transitions.chains != 1 }} together{% endif %}, and makes an
+        <strong>up next</strong> playlist with the first {{ up_next_size }}. Play it in order, with shuffle off.
+        Songs you add to playlists later aren't included.
     </p>
-    {% if swaps and swaps.undecided %}<p class="hint">{{ swaps.undecided }} local file{{ "s" if swaps.undecided != 1 }} still to review - undecided ones are left out.</p>{% endif %}
-    {% if transitions and transitions.undecided %}<p class="hint">{{ "{:,}".format(transitions.undecided) }} transition{{ "s" if transitions.undecided != 1 }} still to review - undecided ones aren't joined.</p>{% endif %}
+    {% if swaps and swaps.undecided %}<p class="hint">{{ swaps.undecided }} local file{{ "s" if swaps.undecided != 1 }} to review. Undecided ones are left out.</p>{% endif %}
+    {% if transitions and transitions.undecided %}<p class="hint">{{ "{:,}".format(transitions.undecided) }} transition{{ "s" if transitions.undecided != 1 }} to review. Undecided ones aren't joined.</p>{% endif %}
     <form method="post" action="{{ url_for('listen_through_start') }}">
         <label class="source-row" style="border-bottom: none;">
             <input type="checkbox" name="confirm" value="1" />

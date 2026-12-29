@@ -34,17 +34,9 @@ details.fix-group > summary { cursor: pointer; font-weight: 600; }
 {% from "_scrobble_fix_row.html" import fix_row %}
 
 {% if needs_credentials %}
-<p class="warning">
-    No Spotify credentials found. Copy <code>.env.example</code> to
-    <code>.env</code> and fill in <code>SPOTIFY_CLIENT_ID</code> and
-    <code>SPOTIFY_CLIENT_SECRET</code>, then restart the app. See the README for
-    how to register a Spotify app.
-</p>
+{% include "_needs_spotify.html" %}
 {% elif needs_lastfm %}
-<p class="warning">
-    Scrobble Fixes needs Last.fm. Set <code>LASTFM_API_KEY</code> and
-    <code>LASTFM_USERNAME</code> (see the README), then restart the app.
-</p>
+{% include "_needs_lastfm.html" %}
 {% else %}
 
 {% for message in get_flashed_messages() %}
@@ -52,23 +44,24 @@ details.fix-group > summary { cursor: pointer; font-weight: 600; }
 {% endfor %}
 
 <p>
-    Last.fm can’t be edited from here, but its website can re-file every
-    scrobble of a track under another album in one go. This lists the songs
-    whose scrobbles are filed under a single or EP although they’re on a full
-    album you’ve mostly played (more than {{ threshold_percent }}% of its songs).
-    Scan from anywhere; the list is saved, so you can work through it later at
-    a computer. On Last.fm, open the song’s page, choose the edit option for
-    all its scrobbles and paste in the album, then come back and mark it fixed.
+    Songs scrobbled under a single or EP that are also on an album you’ve mostly
+    played (more than {{ threshold_percent }}% of its songs). To fix one:
 </p>
+<ol>
+    <li>Open the song’s page on Last.fm, on a computer.</li>
+    <li>Choose the edit option for all its scrobbles.</li>
+    <li>Paste in the album and save.</li>
+    <li>Come back here and mark it fixed.</li>
+</ol>
 
 <div class="scan-row">
     <a class="button" href="{{ url_for('scrobble_fixes_scan') }}">Scan for songs to fix</a>
     <a class="button secondary" href="{{ url_for('scrobble_fixes_scan', cached=1) }}">Use saved lookups only</a>
-    <span class="hint">Only adds songs that aren’t already below. “Saved lookups only” makes no Spotify requests, so it works while Spotify is limiting the app, but skips artists a full scan hasn’t looked up yet.</span>
+    <span class="hint">Saved lookups work while Spotify is limiting the app, but skip artists that haven’t been looked up yet.</span>
 </div>
 
 <h2>To fix (<span data-count="to_fix">{{ fixes.to_fix | length }}</span>)</h2>
-<p class="hint" id="empty-hint" {% if fixes.to_fix %}hidden{% endif %}>Nothing waiting. Scan to look for more, or apply an Album Swap - the songs it swaps are added here.</p>
+<p class="hint" id="empty-hint" {% if fixes.to_fix %}hidden{% endif %}>Nothing to fix. Songs from an Album Swap are added here too.</p>
 <div id="list-to_fix">
 {% for item in fixes.to_fix %}{{ fix_row(item) }}{% endfor %}
 </div>

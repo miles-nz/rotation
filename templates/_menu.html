@@ -25,7 +25,7 @@
         <p>{{ "{:,}".format(listen_run.total) }} songs, started {{ listen_run.started_ago }}.
           <a href="{{ url_for('listen_through_songs') }}">Songs</a> · <a href="{{ url_for('listen_through_recent') }}">Recent plays</a></p>
       {% else %}
-        <p>Hear your library once, in one shuffled order.</p>
+        <p>Play your library once, in one shuffled order.</p>
       {% endif %}
     </div>
     <div class="quick-actions">{{ open("listen_through_page", "Listen Through") }}</div>
@@ -93,7 +93,7 @@
   {{ tool("find_more_picker", "Find More Like This", "Recent music similar to a playlist") }}
   {{ tool("scrobble_fixes_page", "Scrobble Fixes", "Singles to re-file under the album on Last.fm") }}
   {{ tool("old_songs_picker", "Old Songs on Repeat", "Older songs you're playing most this year") }}
-  {{ tool("listening_visuals", "Listening Visuals", "Your listening history as art") }}
+  {{ tool("listening_visuals", "Listening Visuals", "Your listening history, coloured by album art") }}
   {{ tool("playlist_search_picker", "Playlist Search", "Search playlists with any combination of conditions and exclusions") }}
 </div>
 

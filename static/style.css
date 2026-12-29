@@ -251,3 +251,7 @@ legend { font-weight: bold; padding: 0 0.4rem; }
   /* The menu's X is the button that opened it. */
   #menu-panel .close-panel { display: none; }
 }
+
+/* Rules and scoring behind a page, closed until asked for. */
+details.how { margin: 0.5rem 0 1rem; color: var(--muted); font-size: 0.9rem; }
+details.how summary { cursor: pointer; }

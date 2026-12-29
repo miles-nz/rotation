@@ -6,26 +6,14 @@
 {% block content %}
 <h1>Old Songs on Repeat</h1>
 <p>
-    Find the songs you've played most in a year that were released before
-    it - the older songs you keep coming back to - so you can add them to a
-    playlist. Songs already in one of your playlists or Liked Songs are still
-    shown, flagged with where they are.
+    Find your most played songs in a year that were released before it. Songs
+    already in your library are marked.
 </p>
 
 {% if needs_credentials %}
-<p class="warning">
-    No Spotify credentials found. Copy <code>.env.example</code> to
-    <code>.env</code> and fill in <code>SPOTIFY_CLIENT_ID</code> and
-    <code>SPOTIFY_CLIENT_SECRET</code>, then restart the app. See the README for
-    how to register a Spotify app.
-</p>
+{% include "_needs_spotify.html" %}
 {% elif needs_lastfm %}
-<p class="warning">
-    No Last.fm credentials found. Copy <code>.env.example</code> to
-    <code>.env</code> and fill in <code>LASTFM_API_KEY</code> and
-    <code>LASTFM_USERNAME</code>, then restart the app. See the README for
-    how to get a free Last.fm API key.
-</p>
+{% include "_needs_lastfm.html" %}
 {% elif not logged_in %}
 <p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
 {% else %}
@@ -58,9 +46,7 @@
     </fieldset>
 
     <p class="hint">
-        The first run builds your full listening history index - this can
-        take several minutes, but only happens once (it stays cached and
-        updates quickly after that).
+        {{ history_note }}
     </p>
 
     <p>

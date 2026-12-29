@@ -3,29 +3,14 @@
 {% block content %}
 <h1>Most Played</h1>
 <p>
-    See your most-scrobbled tracks, artists, or albums from Last.fm,
-    enriched with Spotify metadata (release date, genre, popularity) for
-    filtering. Artists and Albums are read-only browsing; only Tracks can
-    be added to a playlist. With conditions set, this looks past your
-    literal top N to find that many matches - e.g. "top 200 before 1990"
-    scans further into your history until it finds 200 that qualify, not
-    just whichever of your top 200 happen to.
+    Your most-scrobbled tracks, artists or albums. Only tracks can be added to a
+    playlist.
 </p>
 
 {% if needs_credentials %}
-<p class="warning">
-    No Spotify credentials found. Copy <code>.env.example</code> to
-    <code>.env</code> and fill in <code>SPOTIFY_CLIENT_ID</code> and
-    <code>SPOTIFY_CLIENT_SECRET</code>, then restart the app. See the README for
-    how to register a Spotify app.
-</p>
+{% include "_needs_spotify.html" %}
 {% elif needs_lastfm %}
-<p class="warning">
-    No Last.fm credentials found. Copy <code>.env.example</code> to
-    <code>.env</code> and fill in <code>LASTFM_API_KEY</code> and
-    <code>LASTFM_USERNAME</code>, then restart the app. See the README for
-    how to get a free Last.fm API key.
-</p>
+{% include "_needs_lastfm.html" %}
 {% elif not logged_in %}
 <p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
 {% else %}
@@ -61,14 +46,13 @@
 
 <fieldset>
     <legend>Where (all conditions must match)</legend>
+    <p class="hint">Conditions search beyond your top results until enough match.</p>
     <p class="hint" id="switch-hint" style="display: none">
         Switching type clears the conditions below.
     </p>
     <p class="hint" id="history-hint" style="display: none">
-        Filtering by First Played or Last Played builds your full listening
-        history index the first time you use either - this can take
-        several minutes, but only happens once (it stays cached and
-        updates quickly after that).
+        First Played and Last Played need your full listening history.
+        {{ history_note }}
     </p>
     <div id="criteria-list"></div>
     <p>

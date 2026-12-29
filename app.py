@@ -182,6 +182,13 @@ def _default_cascade_steps(sp):
 
 app = Flask(__name__)
 
+# Every tool that needs the full listening history says this the same way.
+HISTORY_NOTE = (
+    "The first run downloads your full listening history, which takes about 20 minutes. "
+    "After that it only fetches new plays."
+)
+app.jinja_env.globals["history_note"] = HISTORY_NOTE
+
 
 def _load_secret_key() -> str:
     """Signs the session cookie that proves a browser logged in as the
@@ -2429,7 +2436,7 @@ def album_swap_detect():
         result_url=url_for("album_swap_scan_result"),
         back_url=url_for("album_swap_picker"),
         heading="Detecting switched albums…",
-        description="Syncing your scrobbles, finding songs you've moved from the single to the album, then scanning your playlists for those singles. The first run can take a while if your scrobble history hasn't been synced yet.",
+        description="Finding songs you've moved from the single to the album, then checking your playlists for the singles. " + HISTORY_NOTE,
     )
 
 
@@ -2565,9 +2572,9 @@ def scrobble_fixes_scan():
         back_url=url_for("scrobble_fixes_page"),
         heading="Looking for scrobbles to fix…",
         description=(
-            "Syncing your scrobbles, then checking the Spotify lookups already saved by earlier scans. This makes no new Spotify requests."
+            "Checking saved Spotify lookups. This makes no new Spotify requests."
             if cache_only
-            else "Syncing your scrobbles, then checking Spotify for singles that are on an album you've mostly played. Lookups are spaced out to stay under Spotify's rate limit, so the first run can take an hour or more; found songs are saved as it goes, later runs reuse what it already looked up, and it's safe to cancel."
+            else "Checking Spotify for singles on albums you've mostly played. The first run can take an hour or more. Results are saved as it goes, so it's safe to cancel."
         ),
     )
 
@@ -2774,8 +2781,7 @@ def listen_through_build():
         back_url=url_for("listen_through_page"),
         heading="Building the song list…",
         description=(
-            "Reading your chosen playlists and Liked Songs (ones that haven't changed since last time come from "
-            "the saved copy) and syncing your scrobbles to count plays. Nothing is changed in Spotify."
+            "Reading your sources and counting plays. Nothing is changed in Spotify."
         ),
     )
 
@@ -2965,8 +2971,7 @@ def listen_through_swaps_find():
     _listen_job.start(target)
     return _listen_job_page(
         "Looking for Spotify versions…",
-        "Searching Spotify for each local file that hasn't been looked up yet. Searches are spaced out to stay "
-        "under Spotify's rate limit, so this takes a few minutes; what it finds is saved as it goes and it's safe to cancel. "
+        "Searching Spotify for each local file. This takes a few minutes. Results are saved as it goes, so it's safe to cancel. "
         "Nothing is swapped until you approve it.",
     )
 
@@ -3074,8 +3079,7 @@ def listen_through_transitions_find():
     _listen_job.start(target)
     return _listen_job_page(
         "Finding transitions…",
-        "Syncing your scrobbles, then working out which songs sit next to each other on an album and how often "
-        "you've played them back to back. Albums with a song that might need adding are looked up on Spotify.",
+        "Finding neighbouring album songs and how often you've played them back to back.",
     )
 
 
@@ -3911,7 +3915,7 @@ def most_played_scan():
         result_url=url_for("most_played_scan_result"),
         back_url=url_for("most_played_picker"),
         heading="Looking up your most played…",
-        description="Fetching your top scrobbles from Last.fm, then resolving each one on Spotify for filtering. If you've added conditions, it keeps paging further into your scrobble history until enough results match (or gives up after a while). Filtering by First Played or Last Played also builds your full listening history index the first time you use either, which can take several minutes on its own - both only happen once, since everything's cached for next time.",
+        description="Reading Last.fm and matching songs on Spotify. Conditions on First Played or Last Played need your full listening history. " + HISTORY_NOTE,
     )
 
 
@@ -4039,7 +4043,7 @@ def forgotten_favourites_scan():
         result_url=url_for("forgotten_favourites_scan_result"),
         back_url=url_for("forgotten_favourites_picker"),
         heading="Looking for forgotten favourites…",
-        description="Updating your Last.fm listening history, finding tracks you've played a lot but not recently, resolving each one on Spotify, then checking your playlists and Liked Songs for ones you already have. The first run builds your full listening history index, which can take several minutes - after that it's cached and only tops up what's new.",
+        description="Reading Last.fm, matching songs on Spotify and checking your library. " + HISTORY_NOTE,
     )
 
 
@@ -4214,7 +4218,7 @@ def find_more_scan():
         result_url=url_for("find_more_scan_result"),
         back_url=url_for("find_more_picker"),
         heading="Finding more like this…",
-        description="Reading the playlist's artists, looking up similar artists on Last.fm and ListenBrainz, leaving out ones already in your library or listening history, then checking the best matches on Spotify for recent releases. The first run on a playlist takes a minute or two - lookups are cached after that.",
+        description="Finding similar artists, then checking Spotify for recent releases. The first run on a playlist takes a minute or two.",
     )
 
 
@@ -4386,7 +4390,7 @@ def old_songs_scan():
         result_url=url_for("old_songs_scan_result"),
         back_url=url_for("old_songs_picker"),
         heading="Looking for old songs on repeat…",
-        description="Updating your Last.fm listening history, ranking the songs you played that year, then resolving them on Spotify and checking their release years until enough older songs turn up. The first run builds your full listening history index, which can take several minutes - after that it's cached and only tops up what's new.",
+        description="Reading Last.fm and checking release years on Spotify. " + HISTORY_NOTE,
     )
 
 
@@ -4527,7 +4531,7 @@ def ranking_check_scan():
         result_url=url_for("ranking_check_scan_result"),
         back_url=url_for("ranking_check_picker"),
         heading="Checking your rankings…",
-        description="Updating your Last.fm listening history, reading your ranking playlists and yearly playlist, then comparing them with each other and with how much you've played each song. The first run builds your full listening history index, which can take several minutes - after that it's cached and only tops up what's new.",
+        description="Reading Last.fm and comparing your ranking playlists. " + HISTORY_NOTE,
     )
 
 
@@ -4844,8 +4848,8 @@ def listening_shape_prepare():
         cancel_url=url_for("listening_visuals_cancel"),
         result_url=url_for("listening_shape"),
         back_url=url_for("home"),
-        heading="Drawing your listening shape…",
-        description="Updating your Last.fm listening history, then working out the colour of each album's art. The first time, this downloads your full listening history, which takes about 20 minutes - after that it only fetches what's new.",
+        heading="Loading Listening Shape…",
+        description="Reading Last.fm and album art colours. " + HISTORY_NOTE,
     )
 
 
@@ -4873,8 +4877,8 @@ def artist_river_prepare():
         cancel_url=url_for("listening_visuals_cancel"),
         result_url=url_for("artist_river"),
         back_url=url_for("home"),
-        heading="Drawing your artist river…",
-        description="Updating your Last.fm listening history. The first time, this downloads your full listening history, which takes about 20 minutes - after that it only fetches what's new.",
+        heading="Loading Artist river…",
+        description="Reading Last.fm. " + HISTORY_NOTE,
     )
 
 
@@ -4916,8 +4920,8 @@ def colour_month_prepare():
         cancel_url=url_for("listening_visuals_cancel"),
         result_url=url_for("colour_month"),
         back_url=url_for("home"),
-        heading="Mixing the colour of your month…",
-        description="Updating your Last.fm listening history, then working out the colour of each album's art. The first time, this downloads your full listening history, which takes about 20 minutes - after that it only fetches what's new.",
+        heading="Loading Colour of your month…",
+        description="Reading Last.fm and album art colours. " + HISTORY_NOTE,
     )
 
 
@@ -5329,7 +5333,7 @@ def _start_cascade_run(steps: list[dict]):
         result_url=url_for("cascade_step"),
         back_url=url_for("cascade_picker"),
         heading="Fetching playlists…",
-        description="Reading each playlist your cascade needs once, no matter how many steps use it. This can take a few minutes for large libraries.",
+        description="Reading your playlists. This can take a few minutes for large libraries.",
     )
 
 

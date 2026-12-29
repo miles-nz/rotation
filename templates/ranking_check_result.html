@@ -114,42 +114,16 @@ body { --song: #2563eb; --sev-1: #b7791f; --sev-2: #ea580c; --sev-3: #dc2626; }
     and {{ period_plays }}{{ ', only songs added in that period' if only_added_in_period else '' }}.
 </p>
 
-{% if unranked_count %}
-<p class="hint">
-    The last {{ unranked_count }} song{{ 's' if unranked_count != 1 else '' }} in {{ year_playlist_name }}
-    {{ 'were' if unranked_count != 1 else 'was' }} added in the last {{ unranked_days }} days, so
-    {{ 'they are' if unranked_count != 1 else 'it is' }} treated as not ranked yet and left out of the
-    {{ year_playlist_name }} checks.
-</p>
-{% endif %}
-{% if plays_check_enabled %}
-<p class="hint">
-    Plays are measured against how much you play songs you first heard in the period - a typical
-    {% for t in plays_scale %}{{ t.name }} {{ 'song gets ' if loop.first else '' }}{{ t.plays }}{{ ', ' if not loop.last else '' }}{% endfor %}
-    - and a song you'd heard before the period needs about three quarters of that to move up a ranking.
-</p>
-{% if not demotions_enabled %}
-<p class="hint">
-    Plays only suggest moving songs up for periods under {{ demotion_min_days }} days - a song
-    not played lately doesn't mean it deserves a lower ranking.
-</p>
-{% endif %}
-{% else %}
-<p class="hint">
-    Too few songs first heard in this period to measure plays against, so the plays check is off -
-    try 90 days or longer.
-</p>
+{% if not plays_check_enabled %}
+<p class="hint">Plays check off: too few songs first heard in this period. Try 90 days or longer.</p>
 {% endif %}
 {% if not year_check_enabled %}
-<p class="hint">
-    {{ year_playlist_name }} has too few ranked songs to compare with plays this year.
-</p>
+<p class="hint">{{ year_playlist_name }} has too few ranked songs to compare with plays this year.</p>
 {% endif %}
 {% if dismissed_hidden %}
 <p class="hint">
     {{ dismissed_hidden }} song{{ 's' if dismissed_hidden != 1 else '' }} you marked as fine
-    {{ 'are' if dismissed_hidden != 1 else 'is' }} hidden - see the list on the
-    <a href="{{ url_for('ranking_check_picker') }}">Ranking Check page</a>.
+    {{ 'are' if dismissed_hidden != 1 else 'is' }} hidden. <a href="{{ url_for('ranking_check_picker') }}">See the list</a>.
 </p>
 {% endif %}
 
@@ -169,26 +143,45 @@ body { --song: #2563eb; --sev-1: #b7791f; --sev-2: #ea580c; --sev-3: #dc2626; }
     {% if played_more %}
     No songs you've played more than their rankings suggest.
     {% else %}
-    Nothing to flag - your rankings all line up.
+    Nothing to flag.
     {% endif %}
 </p>
 <p><a class="button" href="{{ url_for('ranking_check_picker') }}">Back</a></p>
 {% else %}
 <p>
     {% if played_more %}
-    {{ total_flagged }} song{{ 's' if total_flagged != 1 else '' }} you've played more than their
-    rankings suggest{{ ' - showing the ' ~ results|length ~ ' strongest' if total_flagged > results|length else '' }}.
-    Only the plays checks count here, so the meter and the moves are about them alone.
+    {{ total_flagged }} song{{ 's' if total_flagged != 1 else '' }} played more than ranked{{ ', showing the ' ~ results|length ~ ' strongest' if total_flagged > results|length else '' }}.
     {% elif total_flagged > results|length %}
-    Found {{ total_flagged }} songs to look at - showing the {{ results|length }} strongest.
+    Found {{ total_flagged }} songs to check, showing the {{ results|length }} strongest.
     {% else %}
-    Found {{ total_flagged }} song{{ 's' if total_flagged != 1 else '' }} to look at, strongest first.
+    Found {{ total_flagged }} song{{ 's' if total_flagged != 1 else '' }} to check, strongest first.
     {% endif %}
-    The meter adds up how far past the line each check is, so songs several checks agree
-    on fill more of it. Moving a song takes it out of its
-    other ranking playlists and adds it to the bottom of the new one; reordering
-    {{ year_playlist_name }} is up to you.
+    Moving a song removes it from its other ranking playlists and adds it to the
+    bottom of the new one. {{ year_playlist_name }} isn't reordered.
 </p>
+<details class="how">
+    <summary>How this works</summary>
+    <ul>
+        <li>The meter adds up how strongly each check flags the song{{ ', counting only the plays checks here' if played_more else '' }}.</li>
+        {% if plays_check_enabled %}
+        <li>
+            Plays are compared with songs you first heard in the period. Typical plays:
+            {% for t in plays_scale %}{{ t.name }} {{ t.plays }}{{ ', ' if not loop.last else '' }}{% endfor %}.
+        </li>
+        <li>A song you'd heard before the period needs about three quarters of that to move up.</li>
+        {% if not demotions_enabled %}
+        <li>For periods under {{ demotion_min_days }} days, plays only suggest moving songs up.</li>
+        {% endif %}
+        {% endif %}
+        {% if unranked_count %}
+        <li>
+            The last {{ unranked_count }} song{{ 's' if unranked_count != 1 else '' }} in {{ year_playlist_name }},
+            added in the last {{ unranked_days }} days, {{ 'are' if unranked_count != 1 else 'is' }} left out of its
+            checks as not ranked yet.
+        </li>
+        {% endif %}
+    </ul>
+</details>
 
 {% for r in results %}
 <div class="rank-song" id="song-{{ r.key | replace(':', '-') }}">

@@ -34,9 +34,8 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: 0.9rem;
 </p>
 {% if truncated %}
 <p class="warning">
-    Only found {{ results|length }} of the {{ count }} you asked for, after scanning your top
-    {{ scanned_count }} {{ entity_label }} - there may not be many more in your history matching
-    these conditions.
+    Found {{ results|length }} of the {{ count }} you asked for in your top
+    {{ scanned_count }} {{ entity_label }}. Try fewer conditions.
 </p>
 {% elif scanned_count > count %}
 <p class="hint">
@@ -46,11 +45,8 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: 0.9rem;
 {% if unresolved_count %}
 <p class="hint">
     {{ unresolved_count }} item{{ 's' if unresolved_count != 1 else '' }}
-    couldn't be matched on Spotify - shown below marked "Last.fm only",
-    with Spotify-only fields blank{% if entity_type == "track" %} and no
-    way to add {{ 'them' if unresolved_count != 1 else 'it' }} to a
-    playlist{% endif %}. Genres for those, when shown, come from Last.fm's
-    user tags instead of Spotify.
+    not found on Spotify, marked "Last.fm only"{% if entity_type == "track" %}. {{ 'They' if unresolved_count != 1 else 'It' }}
+    can't be added to a playlist{% endif %}.
 </p>
 {% endif %}
 

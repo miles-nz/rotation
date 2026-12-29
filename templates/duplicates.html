@@ -8,12 +8,7 @@
 </p>
 
 {% if needs_credentials %}
-<p class="warning">
-    No Spotify credentials found. Copy <code>.env.example</code> to
-    <code>.env</code> and fill in <code>SPOTIFY_CLIENT_ID</code> and
-    <code>SPOTIFY_CLIENT_SECRET</code>, then restart the app. See the README for
-    how to register a Spotify app.
-</p>
+{% include "_needs_spotify.html" %}
 {% elif not logged_in %}
 <p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
 {% else %}

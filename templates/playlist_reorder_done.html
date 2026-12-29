@@ -11,8 +11,8 @@
 {% else %}
 <p>
     Created "{{ name }}" with {{ added }} song{{ 's' if added != 1 else '' }}{% if local_skipped %};
-    {{ local_skipped }} local file{{ 's' if local_skipped != 1 else '' }} left out, since Spotify's
-    API can't add them to a playlist{% endif %}.
+    {{ local_skipped }} local file{{ 's' if local_skipped != 1 else '' }} skipped
+    (Spotify can't add them){% endif %}.
 </p>
 {% endif %}
 <p><a class="button" href="{{ url_for('playlist_reorder_picker') }}">Back</a></p>

@@ -9,29 +9,14 @@
 {% block content %}
 <h1>Find More Like This</h1>
 <p>
-    Find recent music by artists similar to the ones in a playlist. Similar
-    artists come from Last.fm and ListenBrainz - what people actually listen
-    to together - rather than from Spotify. Artists already in Liked Songs
-    or {% if heard_playlists %}your Ranking Check playlists
-    ({{ heard_playlists | map(attribute='name') | join(', ') }} - change them
-    on Ranking Check){% else %}your playlists{% endif %}, or that you've
-    scrobbled a few times, are left out.
+    Find recent music by artists similar to a playlist's. Artists you already know
+    are left out.
 </p>
 
 {% if needs_credentials %}
-<p class="warning">
-    No Spotify credentials found. Copy <code>.env.example</code> to
-    <code>.env</code> and fill in <code>SPOTIFY_CLIENT_ID</code> and
-    <code>SPOTIFY_CLIENT_SECRET</code>, then restart the app. See the README for
-    how to register a Spotify app.
-</p>
+{% include "_needs_spotify.html" %}
 {% elif needs_lastfm %}
-<p class="warning">
-    Find More Like This needs Last.fm. Copy <code>.env.example</code> to
-    <code>.env</code> and fill in <code>LASTFM_API_KEY</code> and
-    <code>LASTFM_USERNAME</code>, then restart the app. See the README for
-    how to get a free Last.fm API key.
-</p>
+{% include "_needs_lastfm.html" %}
 {% elif not logged_in %}
 <p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
 {% else %}
@@ -69,10 +54,9 @@
             Also suggest songs I haven't heard by artists I already know
         </label>
         <p class="hint">
-            The playlist's own artists, and similar ones you already have or
-            listen to, ranked in with the new ones. A song counts as heard if it's
-            in Liked Songs or {% if heard_playlists %}your Ranking Check playlists{% else %}your playlists{% endif %},
-            or you've ever scrobbled it.
+            Songs in Liked Songs or {% if heard_playlists %}your Ranking Check playlists
+            ({{ heard_playlists | map(attribute='name') | join(', ') }}){% else %}your playlists{% endif %},
+            or that you've ever scrobbled, count as heard.
         </p>
     </fieldset>
 
@@ -88,11 +72,8 @@
         <input class="number-input" type="number" name="max_listeners" id="max-listeners" min="1" placeholder="No limit" />
         Last.fm listeners
         <p class="hint">
-            Leaves out artists with more listeners than this, so big names don't
-            crowd out smaller ones. For a sense of scale, an artist with 100,000
-            Last.fm listeners is well known within a scene; one with 2 million is
-            mainstream. Leave it blank for no limit. Doesn't apply to artists you
-            already know.
+            100,000 is well known in a scene; 2 million is mainstream. Leave blank for no
+            limit. Doesn't apply to artists you already know.
         </p>
     </fieldset>
 

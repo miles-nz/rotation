@@ -51,7 +51,7 @@ const ListeningShape = (() => {
             layout: "radial",
             stacked: true,
             description:
-                "Every day stacked onto one 24-hour ring, like a long-exposure photo - the times of day you listen most glow brightest.",
+                "All days combined on one 24-hour ring. Brighter means more plays.",
         },
     };
     const DEFAULT_SHAPE = "clock";
