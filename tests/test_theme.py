@@ -69,8 +69,18 @@ def test_the_homepage_only_loads_the_cover_scripts_it_needs(client, monkeypatch,
     settings_store.put("theme", theme)
     html = client.get("/").get_data(as_text=True)
     assert set(re.findall(r"/static/(art_\w+\.js)", html)) == scripts
-    assert ('class="np-glow"' in html) == on
+    assert ('class="cover-glow"' in html) == on
     assert ("follow_mouse.js" in html) == on
+
+
+def test_every_other_page_has_the_cover_background_too(client):
+    for on in (True, False):
+        settings_store.put("cover_background", on)
+        html = client.get("/settings").get_data(as_text=True)
+        scripts = re.findall(r"/static/((?:art|cover)_\w+\.js)", html)
+        assert scripts == (["art_colours.js", "art_background.js", "cover_background.js"] if on else [])
+        assert ('class="cover-glow"' in html) == on
+        assert "now_playing.js" not in html  # which is what changes it with the song
 
 
 def _homepage_backgrounds_off(client, monkeypatch) -> str:

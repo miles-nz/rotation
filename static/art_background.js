@@ -1,7 +1,7 @@
-// Picks one of four backgrounds for the homepage and its full-screen view to suit
+// Picks one of four backgrounds for every page and the full-screen view to suit
 // a cover, and draws it.
 //
-// Most covers' is the glow, the plain gradient in home.html. The others are:
+// Most covers' is the glow, the plain gradient in style.css. The others are:
 //   waves   the cover's colours from top to bottom, as curved bands
 //   blocks  its main colours, as large blurred shapes
 //   glass   the cover itself in large squares, as if through ribbed glass
@@ -13,7 +13,7 @@
 // draw.moving(width, height) is the dark one for the full-screen view, an element: its
 // parts each move on their own, by full_screen.css and follow_mouse.js.
 // Every colour is kept pale enough (light mode) or dark enough (dark mode) for
-// the text colours under .tinted in home.html to be read on it.
+// the text colours under .tinted in style.css to be read on it.
 const artBackground = (() => {
     const { toLab, fromLab } = artColours;
     // Turned off in Settings, so the glow is used where they'd have been.
@@ -143,7 +143,7 @@ const artBackground = (() => {
     const n = (v) => +v.toFixed(1);
     const rect = (x, y, w, h, fill, extra = "") => `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="${fill}" ${extra}/>`;
     const svg = (x, y, w, h, inside, style = "") =>
-        `<svg class="np-shape" viewBox="${n(x)} ${n(y)} ${n(w)} ${n(h)}" preserveAspectRatio="none" style="${style}">${inside}</svg>`;
+        `<svg class="cover-shape" viewBox="${n(x)} ${n(y)} ${n(w)} ${n(h)}" preserveAspectRatio="none" style="${style}">${inside}</svg>`;
 
     // The cover's rows, joined into bands of similar ones, as {rows, lab}.
     function bandsOf(labs) {
@@ -239,7 +239,7 @@ const artBackground = (() => {
 
     function glass({ labs, behind }, mode, width, height) {
         const { columns, square, colours } = squaresOf(labs, mode, width, height);
-        const id = `np-glass-${++drawn}`;
+        const id = `cover-glass-${++drawn}`;
         // Each column of squares as a gradient down the page, the first and last twice.
         const gradients = times(columns + 2, (i) => {
             const column = Math.min(columns - 1, Math.max(0, i - 1));

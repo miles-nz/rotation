@@ -43,7 +43,7 @@ const ColourMonth = (() => {
     let theme = {};
 
     function cssVar(name) {
-        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        return getComputedStyle(document.getElementById("page")).getPropertyValue(name).trim();
     }
 
     function readTheme() {

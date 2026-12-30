@@ -80,7 +80,7 @@ body {
 button { font-family: inherit; letter-spacing: inherit; }
 input, select, textarea {
   font-size: var(--size-base); font-family: inherit; letter-spacing: inherit;
-  background: var(--bg); color: var(--text);
+  background: var(--glass, var(--bg)); color: var(--text);
 }
 /* Boxes for typing or choosing in. :where() lets any page's own rule win. */
 :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"]), select, textarea) {
@@ -90,7 +90,7 @@ input, select, textarea {
 /* With its own arrow, as Safari ignores the height above on its usual ones. */
 select {
   -webkit-appearance: none; appearance: none; padding-right: 2rem;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.6rem center / 1rem, var(--bg);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.6rem center / 1rem, var(--glass, var(--bg));
 }
 @media (max-width: 600px) {
   /* Once a page is scrolled, iOS 26 fades whatever is within about 40px of the
@@ -471,8 +471,8 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: var(--s
 .dest-option { display: block; margin: 0.5rem 0; }
 .dest-detail { margin: 0.5rem 0 0.5rem 1.5rem; }
 
-/* The dot in the logo. It's a registered colour so it can fade on the homepage,
-   which takes it from the cover. */
+/* The dot in the logo. It's a registered colour so it can fade on the homepage
+   when the cover it's taken from changes. */
 @property --dot { syntax: "<color>"; inherits: true; initial-value: #ff5533; }
 :root { --dot: var(--logo-dot); }
 /* The logo: a playlist curling into a record. The mask is its lines, over
@@ -527,4 +527,91 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: var(--s
    tables set their own width. */
 @media (min-width: 1000px) {
   body, .menu-body { max-width: 56rem; }
+}
+
+/* The cover's colours on every page, from cover_background.js. Turned off in
+   Settings, there's no .cover-glow and none of this applies. The dark ones are in dark.css. */
+/* What's selected. It's neutral, but when Settings has the cover's colours
+   behind the page (it only has a .cover-glow then) it's one of them,
+   or the text's colour for a cover with none. That replaces the accent colour
+   of everything here, the menu and notifications included. Registered as a
+   colour so it can fade with the page. */
+@property --pick { syntax: "<color>"; inherits: true; initial-value: #1a1a1a; }
+@property --badge { syntax: "<color>"; inherits: true; initial-value: #1a1a1a; }
+/* The top and bottom of the menu's sheet, below. Registered so they fade too. */
+@property --sheet-1 { syntax: "<color>"; inherits: true; initial-value: #fff; }
+@property --sheet-2 { syntax: "<color>"; inherits: true; initial-value: #fff; }
+body { --pick: var(--accent); --badge: var(--accent-fill); --on-dot: var(--on-accent); }
+body:has(.cover-glow) { --pick: var(--pick-light, var(--text)); --accent: var(--pick); --accent-fill: var(--pick); --on-accent: var(--bg); --badge: var(--dot-light, var(--text)); --float-icon: var(--pick); --float-hover: var(--text); --icon-hover: var(--pick); --dot: var(--dot-light, var(--logo-dot)); --on-dot: var(--on-dot-light, var(--bg)); --sheet-1: color-mix(in srgb, var(--sheet-light-1, var(--bg)) 55%, var(--bg)); --sheet-2: color-mix(in srgb, var(--sheet-light-2, var(--bg)) 75%, var(--bg)); transition: --pick 1.2s ease, --dot 1.2s ease, --badge 1.2s ease, --sheet-1 1.2s ease, --sheet-2 1.2s ease; }
+.bell .badge { background: var(--badge); color: var(--on-dot); }
+body:has(.cover-glow) :focus-visible { outline-color: var(--pick); }
+
+/* The cover's colours, faded behind the page. Two layers, so one song's
+   colours can fade into the next's. cover_background.js sets the colours. */
+.cover-glow { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; --c1: var(--light-1); --c2: var(--light-2); --c3: var(--light-3); }
+.cover-glow.on { opacity: 1; }
+.cover-glow {
+  background:
+    radial-gradient(110% 75% at 0% 0%, var(--c1), transparent 75%),
+    radial-gradient(100% 70% at 100% 10%, var(--c2), transparent 75%),
+    radial-gradient(120% 70% at 50% 75%, var(--c3), transparent 80%);
+  -webkit-mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.3));
+  mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.3));
+}
+/* Some covers have a drawing instead, from art_background.js, in one mode or both. */
+.cover-glow.shaped-light { overflow: hidden; background: none; -webkit-mask-image: none; mask-image: none; }
+.cover-shape { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.cover-dark { display: none; }
+/* On those colours: stronger text, and see-through lines and buttons. */
+.tinted :is(#page, .panel) {
+  --muted: #4d4d4d; --error: #991b1b; --border: rgb(0 0 0 / 0.14); --border-light: rgb(0 0 0 / 0.24);
+  --secondary-bg: rgb(0 0 0 / 0.08); --glass: rgb(255 255 255 / 0.35); --panel-bg: var(--glass); --warning: #92400e;
+  --hover-bg: color-mix(in srgb, var(--text) 8%, transparent);
+  --banner-bg: color-mix(in srgb, var(--accent) 14%, transparent); --banner-text: color-mix(in srgb, var(--accent) 75%, var(--text));
+}
+
+/* The menu, and notifications on a phone, are on a sheet over the same
+   background: the page under them fades out, all but that. The sheet is a plain
+   gradient of the cover's colours, so there's no pattern behind the text. A
+   dropdown is frosted glass instead. */
+.tinted .panel:not(.dropdown) { background: none; }
+.tinted .panel:not(.dropdown) .menu-body { background: linear-gradient(165deg, var(--sheet-1), var(--sheet-2)); box-shadow: var(--float-shadow); }
+/* There's nothing behind these to frost. */
+.tinted .panel:not(.dropdown) .page-head :is(.menu-account, .close-panel) { background: var(--secondary-bg); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (min-width: 601px) {
+  /* It goes past the page's edges, so everything on it is where it would be without it. */
+  .tinted .panel:not(.dropdown) .menu-body {
+    --edge: 20px; margin: calc(var(--page-top) - var(--edge)) auto var(--edge); padding: var(--edge) clamp(1rem, calc((100vw - 40rem) / 2), var(--edge)); border-radius: 20px;
+    transform-origin: calc(100% - 43px) 43px;
+  }
+  /* As tall as it's likely to be, so it doesn't jump when the rest arrives. */
+  .tinted .panel:not(.dropdown) .menu-body.loading { box-sizing: border-box; min-height: calc(100vh - var(--page-top)); max-width: calc(40rem + 2 * var(--edge)); }
+}
+@media (min-width: 1000px) { .tinted .panel:not(.dropdown) .menu-body.loading { max-width: calc(56rem + 2 * var(--edge)); } }
+.cover-glow::after { --wide: 34%; --tall: 45%; } /* the corner's glow, only in the dark */
+@media (prefers-reduced-motion: reduce) { .cover-glow, body:has(.cover-glow) { transition: none; } }
+/* Here the menu button is close to the corner, so its colours are held back. */
+@media (min-width: 601px) and (max-width: 950px), (min-width: 1000px) and (max-width: 1200px) { .cover-glow::after { --tall: 5rem; opacity: 0.65; } }
+/* The same for wide tables, which have text that far across. */
+body:has(.results-table) .cover-glow::after { --tall: 5rem; opacity: 0.65; }
+@media (max-width: 600px) {
+  .cover-glow::after { --wide: 60%; }
+  /* The menu's sheet comes all the way up, to just under the clock, without fading. */
+  .tinted .panel:not(.dropdown) { opacity: 1; transition: display 0.24s allow-discrete; }
+  @starting-style { .tinted .panel:not(.dropdown) { opacity: 1; } }
+  /* It covers the page as it goes, so that can fade more gently. */
+  .tinted #page, .menu-open .tinted #page { transition: opacity 0.24s ease-out; }
+  .tinted .panel:not(.dropdown) .menu-body {
+    --from: 100vh; box-sizing: border-box; min-height: calc(100dvh - 3rem); margin-top: 3rem; padding-top: 20px;
+    border-radius: 20px 20px 0 0;
+  }
+  /* iOS paints the status bar in the page's plain colour, so the cover's
+     colours fade into that at the top instead of stopping at a line, and the
+     same at the bottom. It starts and ends off the screen because Safari
+     shows the page behind the clock and its own toolbar. */
+  .cover-background::after {
+    content: ""; position: fixed; inset: -9rem 0; z-index: -1; pointer-events: none;
+    --fade: var(--bg) 50%, color-mix(in srgb, var(--bg) 74%, transparent) 62%, color-mix(in srgb, var(--bg) 35%, transparent) 77%, color-mix(in srgb, var(--bg) 9%, transparent) 91%, transparent;
+    background: linear-gradient(var(--fade)) top / 100% 18rem no-repeat, linear-gradient(to top, var(--fade)) bottom / 100% 18rem no-repeat;
+  }
 }

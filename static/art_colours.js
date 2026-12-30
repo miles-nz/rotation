@@ -1,4 +1,4 @@
-// Picks the main colours out of a cover, for the background of the homepage
+// Picks the main colours out of a cover, for the background of every page
 // (and the menu and notifications over it) and the selected buttons on it.
 //
 // artColours(url) resolves to {light: [css, css, css], dark: [...], glow: null
@@ -11,7 +11,7 @@
 // dot.dark is null if it would be lost among the logo's lines. Covers can be any
 // colour at all, so each background colour is kept pale enough (light mode) or
 // dark enough (dark mode) for text to stay readable on it: see the text colours
-// under .tinted in home.html. The more muted the cover, the closer they are to
+// under .tinted in style.css. The more muted the cover, the closer they are to
 // the plain background, and the buttons to grey.
 const artColours = (() => {
     const SIZE = 32; // the cover is shrunk to this many pixels a side

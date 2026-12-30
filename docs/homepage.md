@@ -63,8 +63,8 @@ background it checks a third to half as often, and only updates the tab's title.
 
 ## Colours and logo
 
-The app's own colours are neutral, apart from the near-coral dot in the logo. The
-homepage takes its colours from the cover instead:
+The app's own colours are neutral, apart from the near-coral dot in the logo. Every
+page takes its colours from the cover on the homepage instead:
 
 - **Background** - one of four designs, whichever suits the cover (see below).
   The browser works the colours out from the image itself, and keeps them pale
@@ -95,12 +95,16 @@ The background is the first of these that fits:
 - The rule and its numbers are at the top of `static/art_background.js`. They were
   set by eye on 17 covers.
 
-The menu opens over the homepage on a sheet with a plain gradient of the cover's
+Only the homepage changes with the song. Every other page opens in the colours the
+homepage last had, in that tab or in the last one that had it open, and keeps them
+while you're on it. They're remembered in each browser, so pages are plain until
+the homepage has shown a cover there.
+
+The menu opens over the page on a sheet with a plain gradient of the cover's
 colours, so there's no pattern behind its text, and the background shows around
 it. In dark mode it's two shades of the main colour. A cover with too little
 colour gets a plain sheet. Notifications have the same sheet on a phone.
-The tools' own pages stay neutral. To make the homepage neutral too, turn off
-**Settings > Album art colours**.
+To make every page neutral, turn off **Settings > Album art colours**.
 
 **Settings > Theme** makes every page light or dark, on all your devices. System,
 the default, matches each device's own light or dark mode. The full-screen view
@@ -113,7 +117,7 @@ closed, and every other page opens the way the homepage last looked and stays
 that way.
 
 The logo is at the top left of every page. Away from the homepage it's a link
-back to it, with pale grey lines in dark mode.
+back to it.
 
 The shine on the logo goes round when you hover over it or tap it. It can also
 follow your phone as you tilt it: turn that on under **Settings > Logo tilt**, on

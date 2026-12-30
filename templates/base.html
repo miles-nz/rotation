@@ -32,8 +32,18 @@
     {% block dark_style %}{% endblock %}
   </style>
   {% if theme.name == "cover" %}<script src="{{ url_for('static', filename='cover_theme.js') }}"></script>{% endif %}
+  {% if cover_background %}
+  <script src="{{ url_for('static', filename='art_colours.js') }}"></script>
+  <script src="{{ url_for('static', filename='art_background.js') }}" data-off="{{ backgrounds_off | join(' ') }}"></script>
+  <script src="{{ url_for('static', filename='cover_background.js') }}"></script>
+  {% endif %}
 </head>
 <body{% if show_menu %} class="has-menu{% if request.endpoint == 'home' %} on-home{% endif %}" data-home-url="{{ url_for('home') }}" data-count-url="{{ url_for('notifications_count') }}"{% endif %}>
+  {% if cover_background %}
+    {# Two, so one cover's colours can fade into the next's. #}
+    <div class="cover-background" aria-hidden="true"><div class="cover-glow"></div><div class="cover-glow"></div></div>
+    <script>coverBackground.restore();</script>
+  {% endif %}
   <div id="page">
     <header class="page-head">
       {% block logo %}<a class="logo-link" href="{{ url_for('home') }}" title="Home" aria-label="rotation home"><span class="logo" aria-hidden="true"></span></a>{% endblock %}

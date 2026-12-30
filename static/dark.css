@@ -21,5 +21,33 @@
   --float-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 10px 34px rgb(0 0 0 / 0.45);
 }
 /* Black would be lost on the dark page, so the vinyl is pale, or the cover's
-   colour on the homepage (--pick). */
+   colour (--pick). */
 .logo { --vinyl: color-mix(in srgb, var(--pick, var(--accent)) 78%, #000); --sheen: color-mix(in srgb, var(--pick, var(--accent)) 80%, #fff); --glint: #fff; }
+
+/* The cover's colours: see the end of style.css. */
+body:has(.cover-glow) { --pick: var(--pick-dark, var(--text)); --dot: var(--dot-dark, var(--logo-dot)); --badge: var(--dot-dark, #fff); --on-dot: var(--on-dot-dark, #000);
+  /* Shades of one colour: two different ones can clash with the background when they're dark. */
+  --sheet-1: color-mix(in srgb, var(--sheet-dark, var(--bg)) 66%, var(--bg)); --sheet-2: color-mix(in srgb, var(--sheet-dark, var(--bg)) 36%, var(--bg)); }
+/* The corners are brighter than text can be read on, so they scroll away
+   with the top of the page. The rest stays. */
+.cover-glow, .cover-glow.shaped-light { position: absolute; height: 100vh; overflow: visible; background: none; -webkit-mask-image: none; mask-image: none; }
+.cover-glow::before, .cover-glow::after { content: ""; inset: 0; }
+.cover-glow::before {
+  position: fixed; background: radial-gradient(120% 70% at 50% 75%, var(--dark-3), transparent 80%);
+  -webkit-mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.3)); mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.3));
+}
+.cover-glow::after {
+  position: absolute;
+  background:
+    radial-gradient(var(--wide) var(--tall) at 100% 0%, var(--glow-1), var(--glow-2) 45%, transparent),
+    radial-gradient(110% 75% at 0% 0%, var(--dark-1), transparent 75%),
+    radial-gradient(100% 70% at 100% 10%, var(--dark-2), transparent 75%);
+}
+.cover-glow.shaped-dark { position: fixed; height: auto; overflow: hidden; }
+.cover-glow.shaped-dark::before, .cover-glow.shaped-dark::after { display: none; }
+.cover-light { display: none; }
+.cover-dark { display: block; }
+.tinted :is(#page, .panel) {
+  --muted: #d8d8d8; --error: #fecaca; --secondary-text: #fff; --border: rgb(255 255 255 / 0.16); --border-light: rgb(255 255 255 / 0.26);
+  --secondary-bg: rgb(255 255 255 / 0.14); --glass: rgb(255 255 255 / 0.07); --warning: #fcd34d;
+}

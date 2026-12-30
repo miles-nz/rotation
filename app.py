@@ -819,7 +819,11 @@ def _navigation():
 
 @app.context_processor
 def _theme_for_templates():
-    return {"theme": _theme()}
+    return {
+        "theme": _theme(),
+        "cover_background": _cover_background(),
+        "backgrounds_off": _backgrounds_off(),
+    }
 
 
 def _notifications() -> list[dict]:
@@ -837,8 +841,6 @@ def home():
         needs_credentials=False,
         logged_in=logged_in,
         show_menu=logged_in,
-        cover_background=_cover_background(),
-        backgrounds_off=_backgrounds_off(),
         full_screen=_full_screen_settings(),
         lastfm_ready=_lastfm_configured(),
         play_periods=song_details_module.PLAY_PERIODS,
@@ -1187,7 +1189,7 @@ def _parse_hour(raw) -> int:
 
 
 def _cover_background() -> bool:
-    """Whether the homepage's background takes its colours from the cover."""
+    """Whether every page's background takes its colours from the cover."""
     return settings_store.get("cover_background", lambda: True)
 
 
@@ -1290,9 +1292,7 @@ def settings_page():
         themes=THEMES,
         cascade=cascade_scheduler.schedule_settings(),
         snapshot_hour=snapshot_scheduler.configured_hour(),
-        cover_background=_cover_background(),
         backgrounds=BACKGROUNDS,
-        backgrounds_off=_backgrounds_off(),
         full_screen=_full_screen_settings(),
         full_screen_layouts=FULL_SCREEN_LAYOUTS,
         # What was filled in, if it couldn't be saved.

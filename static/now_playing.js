@@ -30,7 +30,6 @@
     let changing = false; // a playback button is waiting on Spotify
     let showAllPlaylists = false;
     let colouredBy = null; // the cover the background's colours came from
-    let drawShape = null; // draws that cover's background, if it isn't the glow
     let themeWanted = null; // that cover's, for the Album cover theme
 
     // Changes picked but not confirmed. Each belongs to the song it was picked
@@ -245,13 +244,11 @@
         fitText();
     }
 
-    // The cover's colours behind the page, on selected buttons and in the logo, or a plain page without a cover.
-    // They're set on the body because the menu and notifications, outside this page, use them too.
-    // Turned off in Settings, the page has no .np-glow to colour.
+    // The cover's colours behind the page, or a plain page without a cover.
     async function showColours(imageUrl) {
-        const hasGlow = !!root.querySelector(".np-glow");
+        const hasBackground = typeof coverBackground !== "undefined"; // unless it's off in Settings
         const followsCover = typeof coverTheme !== "undefined"; // only loaded for that theme
-        if (!(hasGlow || followsCover) || imageUrl === colouredBy) return;
+        if (!(hasBackground || followsCover) || imageUrl === colouredBy) return;
         colouredBy = imageUrl;
         const found = imageUrl ? await artColours(imageUrl) : null;
         if (colouredBy !== imageUrl) return; // another song has started since
@@ -260,60 +257,8 @@
             themeWanted = found.theme;
             showTheme();
         }
-        if (!hasGlow) return;
-        const colours = found && found.light ? found : null; // not every cover has enough for the glow
-        const shape = found && artBackground(found.pixels); // instead of the glow
-        const [shown, next] = [...root.querySelectorAll(".np-glow")].sort((a) => (a.classList.contains("on") ? -1 : 1));
-        if (colours) {
-            for (const mode of ["light", "dark"]) {
-                colours[mode].forEach((colour, i) => next.style.setProperty(`--${mode}-${i + 1}`, colour));
-            }
-            // Only dark mode uses this.
-            [0, 1].forEach((i) => next.style.setProperty(`--glow-${i + 1}`, colours.glow ? colours.glow[i] : "transparent"));
-        }
-        drawShape = shape;
-        for (const mode of ["light", "dark"]) next.classList.toggle(`shaped-${mode}`, !!shape && shape.kind[mode] !== "glow");
-        next.replaceChildren();
-        if (colours || shape) next.classList.add("on");
-        shown.classList.remove("on");
-        fillShape();
-        const { button = {} } = colours || {};
-        const dot = (found && found.dot) || {};
-        const onDot = (found && found.onDot) || {};
-        // The menu's sheet, in two different colours if the cover has them. The last dark one is its main colour.
-        const { light = [], dark = [] } = colours || {};
-        const onBody = {
-            "--pick-light": button.light,
-            "--pick-dark": button.dark,
-            "--dot-light": dot.light,
-            "--dot-dark": dot.dark,
-            "--on-dot-light": onDot.light,
-            "--on-dot-dark": onDot.dark,
-            "--sheet-light-1": light[0],
-            "--sheet-light-2": light[2] === light[0] ? light[1] : light[2],
-            "--sheet-dark": dark[2],
-        };
-        for (const [name, colour] of Object.entries(onBody)) {
-            if (colour) document.body.style.setProperty(name, colour);
-            else document.body.style.removeProperty(name);
-        }
-        document.body.classList.toggle("tinted", !!(colours || shape));
+        if (hasBackground) coverBackground.show(imageUrl, found);
     }
-
-    // Drawn for both modes, so the page's styles can show whichever it's in.
-    function fillShape() {
-        if (!drawShape) return;
-        root.querySelector(".np-glow.on").innerHTML = ["light", "dark"]
-            .map((mode) => `<div class="np-${mode}">${drawShape(mode, innerWidth, innerHeight)}</div>`)
-            .join("");
-    }
-
-    // They stretch with the window, then are drawn again to fit it.
-    let resizeTimer = null;
-    window.addEventListener("resize", () => {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(fillShape, 200);
-    });
 
     const menuOpen = () => document.documentElement.classList.contains("menu-open");
     const fullScreenClosed = () => document.getElementById("full-screen").hidden;
