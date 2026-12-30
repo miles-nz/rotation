@@ -595,6 +595,7 @@ const ArtistRiver = (() => {
             });
         });
         window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+        document.addEventListener("theme-changed", render); // see cover_theme.js
 
         const canvas = document.getElementById("river-canvas");
         canvas.addEventListener("pointermove", onPointer);

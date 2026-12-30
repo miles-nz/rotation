@@ -812,6 +812,11 @@ def _navigation():
     }
 
 
+@app.context_processor
+def _theme_for_templates():
+    return {"theme": _theme()}
+
+
 def _notifications() -> list[dict]:
     return notifications_module.current(lastfm_ready=_lastfm_configured())
 
@@ -828,6 +833,7 @@ def home():
         logged_in=logged_in,
         show_menu=logged_in,
         cover_background=_cover_background(),
+        backgrounds_off=_backgrounds_off(),
         full_screen=_full_screen_settings(),
         lastfm_ready=_lastfm_configured(),
         play_periods=song_details_module.PLAY_PERIODS,
@@ -1180,6 +1186,40 @@ def _cover_background() -> bool:
     return settings_store.get("cover_background", lambda: True)
 
 
+# The backgrounds a cover can have instead of the glow, by their names in
+# static/art_background.js.
+BACKGROUNDS = {
+    "waves": {"label": "Waves", "hint": "Curved bands, from the top of the cover to the bottom."},
+    "blocks": {"label": "Blocks", "hint": "Large blurred shapes in its main colours."},
+    "glass": {"label": "Glass", "hint": "The cover as if seen through ribbed glass."},
+}
+
+
+def _backgrounds_off() -> list[str]:
+    """Those of BACKGROUNDS turned off in Settings. Covers that suit one get the glow."""
+    off = settings_store.get("backgrounds_off") or []
+    return [name for name in BACKGROUNDS if name in off]
+
+
+# dark_media is the media query for the dark styles: dark.css and templates'
+# dark_style blocks. cover_theme.js changes it for "cover", whose "all" makes the
+# browser load dark.css before drawing the page, so it's ready either way.
+THEMES = {
+    "system": {"label": "System", "color_scheme": "light dark", "dark_media": "(prefers-color-scheme: dark)"},
+    "light": {"label": "Light", "color_scheme": "light", "dark_media": "not all"},
+    "dark": {"label": "Dark", "color_scheme": "dark", "dark_media": "all"},
+    "cover": {"label": "Album cover", "color_scheme": "light dark", "dark_media": "all"},
+}
+
+
+def _theme() -> dict:
+    """The chosen one of THEMES, with its key as "name"."""
+    name = settings_store.get("theme")
+    if name not in THEMES:
+        name = "system"
+    return {"name": name, **THEMES[name]}
+
+
 FULL_SCREEN_LAYOUTS = {"side": "Side by side", "edge": "Edge to edge"}
 
 
@@ -1200,6 +1240,9 @@ def _typed_year_lists(form) -> list[dict]:
 
 
 def _parse_settings_form(form) -> dict:
+    theme = form.get("theme")
+    if theme not in THEMES:
+        raise ValueError("Pick a theme.")
     layout = form.get("full_screen_layout")
     if layout not in FULL_SCREEN_LAYOUTS:
         raise ValueError("Pick a full-screen layout.")
@@ -1211,11 +1254,13 @@ def _parse_settings_form(form) -> dict:
     else:
         schedule = {}
     return {
+        "theme": theme,
         "cascade_auto_enabled": form.get("cascade_auto_enabled") == "on",
         "cascade_auto_hour": _parse_hour(form.get("cascade_auto_hour")),
         "cascade_auto_schedule": schedule,
         "snapshot_hour": _parse_hour(form.get("snapshot_hour")),
         "cover_background": form.get("cover_background") == "on",
+        "backgrounds_off": [name for name in BACKGROUNDS if name not in form.getlist("background")],
         "full_screen_layout": layout,
         "full_screen_facts": form.get("full_screen_facts") == "on",
         local_year.ZONE_KEY: local_year.parse_zone(form.get("time_zone")),
@@ -1237,9 +1282,12 @@ def settings_page():
             return redirect(url_for("settings_page", saved=1))
     return render_template(
         "settings.html",
+        themes=THEMES,
         cascade=cascade_scheduler.schedule_settings(),
         snapshot_hour=snapshot_scheduler.configured_hour(),
         cover_background=_cover_background(),
+        backgrounds=BACKGROUNDS,
+        backgrounds_off=_backgrounds_off(),
         full_screen=_full_screen_settings(),
         full_screen_layouts=FULL_SCREEN_LAYOUTS,
         # What was filled in, if it couldn't be saved.

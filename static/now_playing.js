@@ -29,6 +29,8 @@
     let changing = false; // a playback button is waiting on Spotify
     let showAllPlaylists = false;
     let colouredBy = null; // the cover the background's colours came from
+    let drawShape = null; // draws that cover's background, if it isn't the glow
+    let themeWanted = null; // that cover's, for the Album cover theme
 
     // Changes picked but not confirmed. Each belongs to the song it was picked
     // for and stays until it's confirmed or cancelled, even once another song
@@ -226,11 +228,20 @@
     // They're set on the body because the menu and notifications, outside this page, use them too.
     // Turned off in Settings, the page has no .np-glow to colour.
     async function showColours(imageUrl) {
-        if (!root.querySelector(".np-glow") || imageUrl === colouredBy) return;
+        const hasGlow = !!root.querySelector(".np-glow");
+        const followsCover = typeof coverTheme !== "undefined"; // only loaded for that theme
+        if (!(hasGlow || followsCover) || imageUrl === colouredBy) return;
         colouredBy = imageUrl;
         const found = imageUrl ? await artColours(imageUrl) : null;
         if (colouredBy !== imageUrl) return; // another song has started since
-        const colours = found && found.light ? found : null; // not every cover has enough for the background
+        if (followsCover && found) {
+            // Without a cover to go by, it stays as it is.
+            themeWanted = found.theme;
+            showTheme();
+        }
+        if (!hasGlow) return;
+        const colours = found && found.light ? found : null; // not every cover has enough for the glow
+        const shape = found && artBackground(found.pixels); // instead of the glow
         const [shown, next] = [...root.querySelectorAll(".np-glow")].sort((a) => (a.classList.contains("on") ? -1 : 1));
         if (colours) {
             for (const mode of ["light", "dark"]) {
@@ -238,9 +249,13 @@
             }
             // Only dark mode uses this.
             [0, 1].forEach((i) => next.style.setProperty(`--glow-${i + 1}`, colours.glow ? colours.glow[i] : "transparent"));
-            next.classList.add("on");
         }
+        drawShape = shape;
+        for (const mode of ["light", "dark"]) next.classList.toggle(`shaped-${mode}`, !!shape && shape.kind[mode] !== "glow");
+        next.replaceChildren();
+        if (colours || shape) next.classList.add("on");
         shown.classList.remove("on");
+        fillShape();
         const { button = {} } = colours || {};
         const dot = (found && found.dot) || {};
         const onDot = (found && found.onDot) || {};
@@ -256,8 +271,30 @@
             if (colour) document.body.style.setProperty(name, colour);
             else document.body.style.removeProperty(name);
         }
-        document.body.classList.toggle("tinted", !!colours);
+        document.body.classList.toggle("tinted", !!(colours || shape));
     }
+
+    // Drawn for both modes, so the page's styles can show whichever it's in.
+    function fillShape() {
+        if (!drawShape) return;
+        root.querySelector(".np-glow.on").innerHTML = ["light", "dark"]
+            .map((mode) => `<div class="np-${mode}">${drawShape(mode, innerWidth, innerHeight)}</div>`)
+            .join("");
+    }
+
+    // They stretch with the window, then are drawn again to fit it.
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(fillShape, 200);
+    });
+
+    // Not while the menu covers the page: that shouldn't change as it's read.
+    function showTheme() {
+        if (!themeWanted || document.documentElement.classList.contains("menu-open")) return;
+        coverTheme.show(themeWanted, document.getElementById("full-screen").hidden);
+    }
+    document.addEventListener("panel-closed", showTheme);
 
     function showPlayer() {
         showTitle(state);

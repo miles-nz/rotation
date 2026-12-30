@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import pkgutil
+import threading
 from pathlib import Path
 
 import pytest
@@ -65,6 +66,12 @@ def test_each_test_gets_a_new_scrobble_database(attempt):
 def test_the_network_is_blocked():
     with pytest.raises(RuntimeError, match="can't use the network"):
         requests.get("https://api.spotify.com/v1/me", timeout=5)
+
+
+def test_importing_the_app_starts_no_schedulers():
+    importlib.import_module("app")
+    running = [t for t in threading.enumerate() if getattr(getattr(t, "_target", None), "__name__", "") == "_scheduler_loop"]
+    assert running == []
 
 
 def test_make_track_has_the_fields_the_playlist_cache_stores():

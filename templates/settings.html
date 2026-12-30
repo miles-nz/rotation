@@ -34,6 +34,8 @@
 .when .day { padding-left: 1.8rem; }
 /* Each day's time only matters when days are being picked. */
 .when:not(:has([value="days"]:checked)) .day { display: none; }
+/* Still sent when it's hidden, so what's picked is kept. */
+.setting:not(:has(#cover-background:checked)) .backgrounds { display: none; }
 .year-lists { flex: 0 0 100%; min-width: 0; }
 .year-lists summary { cursor: pointer; }
 .year-lists .combo-row:first-child { margin-top: 0.8rem; }
@@ -49,6 +51,23 @@
 {% if error %}<p class="warning" role="alert">{{ error }}</p>{% endif %}
 
 <form class="settings" method="post" action="{{ url_for('settings_page') }}">
+    <div class="setting list-row">
+        <label class="about" for="theme">
+            <strong>Theme</strong>
+            <span class="hint">
+                System matches whether your device is in light or dark mode.
+                Album cover makes the homepage light or dark to match the song
+                that's playing. Other pages open the same way, and don't change
+                while you're on them.
+            </span>
+        </label>
+        <select name="theme" id="theme">
+            {% for value, option in themes.items() %}
+            <option value="{{ value }}" {% if value == theme.name %}selected{% endif %}>{{ option.label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
     <div class="setting list-row">
         <label class="about" for="time-zone">
             <strong>Time zone</strong>
@@ -118,9 +137,22 @@
     <div class="setting list-row">
         <label class="about" for="cover-background">
             <strong>Album art colours</strong>
-            <span class="hint">Colours the homepage's background to match the song that's playing.</span>
+            <span class="hint">Colours the homepage and its full-screen view to match the song that's playing.</span>
         </label>
         <input type="checkbox" id="cover-background" name="cover_background" {% if cover_background %}checked{% endif %}>
+        <div class="when backgrounds" role="group" aria-labelledby="backgrounds-about">
+            <span class="hint" id="backgrounds-about">
+                Each cover gets the background that suits it. Turn one off and
+                its songs get Glow instead, a soft gradient, or the blurred cover
+                in full screen.
+            </span>
+            {% for value, option in backgrounds.items() %}
+            <label>
+                <input type="checkbox" name="background" value="{{ value }}" {% if value not in backgrounds_off %}checked{% endif %}>
+                <span>{{ option.label }}<span class="hint">{{ option.hint }}</span></span>
+            </label>
+            {% endfor %}
+        </div>
     </div>
 
     <div class="setting list-row">

@@ -1,0 +1,24 @@
+/* What's different from style.css in the dark. base.html decides when this is
+   used, from the theme in Settings. A template's own dark styles go in its
+   dark_style block, which is used at the same times. */
+:root {
+  --bg: #121212;
+  --text: #e8e8e8;
+  --muted: #999;
+  --border: #3a3a3a;
+  --border-light: #4a4a4a;
+  --panel-bg: #1e1e1e;
+  --hover-bg: #2a2a2a;
+  --thumb-bg: #333;
+  --secondary-bg: #2a2a2a;
+  --secondary-text: #ddd;
+  --warning: #d9a441;
+  --error: #f87171;
+  --float-bg: rgb(44 42 48 / 0.58);
+  --dropdown-bg: rgb(44 42 48 / 0.7);
+  --dropdown-dim: 0.5;
+  --float-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 10px 34px rgb(0 0 0 / 0.45);
+}
+/* Black would be lost on the dark page, so the vinyl is pale, or the cover's
+   colour on the homepage (--pick). */
+.logo { --vinyl: color-mix(in srgb, var(--pick, var(--accent)) 78%, #000); --sheen: color-mix(in srgb, var(--pick, var(--accent)) 80%, #fff); --glint: #fff; }

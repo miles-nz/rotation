@@ -129,6 +129,10 @@
     -webkit-mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.3));
     mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.3));
   }
+  /* Some covers have a drawing instead, from art_background.js, in one mode or both. */
+  .np-glow.shaped-light { overflow: hidden; background: none; -webkit-mask-image: none; mask-image: none; }
+  .np-shape { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .np-dark { display: none; }
   /* On those colours: stronger text, and see-through lines and buttons. */
   .tinted :is(#page, .panel) {
     --muted: #4d4d4d; --error: #991b1b; --border: rgb(0 0 0 / 0.14); --border-light: rgb(0 0 0 / 0.24);
@@ -142,28 +146,7 @@
   .menu-open .tinted #page { visibility: hidden; }
   .menu-open .tinted .np-glow, .menu-open .tinted .np-page::after { visibility: visible; }
   .menu-open .tinted .panel { background: none; }
-  @media (prefers-color-scheme: dark) {
-    body:has(.np-glow) { --pick: var(--pick-dark, var(--text)); --dot: var(--dot-dark, var(--logo-dot)); --badge: var(--dot-dark, #fff); --on-dot: var(--on-dot-dark, #000); }
-    /* The corners are brighter than text can be read on, so they scroll away
-       with the top of the page. The rest stays. */
-    .np-glow { position: absolute; height: 100vh; background: none; -webkit-mask-image: none; mask-image: none; }
-    .np-glow::before, .np-glow::after { content: ""; inset: 0; }
-    .np-glow::before {
-      position: fixed; background: radial-gradient(120% 70% at 50% 75%, var(--dark-3), transparent 80%);
-      -webkit-mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.3)); mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.3));
-    }
-    .np-glow::after {
-      position: absolute; --wide: 34%; --tall: 45%;
-      background:
-        radial-gradient(var(--wide) var(--tall) at 100% 0%, var(--glow-1), var(--glow-2) 45%, transparent),
-        radial-gradient(110% 75% at 0% 0%, var(--dark-1), transparent 75%),
-        radial-gradient(100% 70% at 100% 10%, var(--dark-2), transparent 75%);
-    }
-    .tinted :is(#page, .panel) {
-      --muted: #d8d8d8; --error: #fecaca; --secondary-text: #fff; --border: rgb(255 255 255 / 0.16); --border-light: rgb(255 255 255 / 0.26);
-      --secondary-bg: rgb(255 255 255 / 0.14); --glass: rgb(255 255 255 / 0.07);
-    }
-  }
+  .np-glow::after { --wide: 34%; --tall: 45%; } /* the corner's glow, only in the dark */
   @media (prefers-reduced-motion: reduce) { .np-glow, body:has(.np-glow), .np-thumb { transition: none; } }
 
   /* With room for it, the cover and everything beside it is bigger. The page is wider then too, in style.css. */
@@ -174,11 +157,6 @@
 
   /* Here the menu button is close to the corner, so its colours are held back. */
   @media (min-width: 601px) and (max-width: 950px), (min-width: 1000px) and (max-width: 1200px) { .np-glow::after { --tall: 5rem; opacity: 0.65; } }
-  /* The menu scrolls over the corners instead of with them, so they're dim
-     enough to read on, without the yellow. */
-  @media (prefers-color-scheme: dark) {
-    .menu-open .np-glow::after { position: fixed; --glow-1: transparent; --glow-2: transparent; opacity: 0.65; }
-  }
   @media (max-width: 600px) {
     .np-glow::after { --wide: 60%; }
     /* iOS paints the status bar in the page's plain colour, so the cover's
@@ -249,6 +227,35 @@
     .np-pending div { flex-basis: 100%; }
     .np-pending button { flex: 1; }
   }
+{% endblock %}
+{% block dark_style %}
+  body:has(.np-glow) { --pick: var(--pick-dark, var(--text)); --dot: var(--dot-dark, var(--logo-dot)); --badge: var(--dot-dark, #fff); --on-dot: var(--on-dot-dark, #000); }
+  /* The corners are brighter than text can be read on, so they scroll away
+     with the top of the page. The rest stays. */
+  .np-glow, .np-glow.shaped-light { position: absolute; height: 100vh; overflow: visible; background: none; -webkit-mask-image: none; mask-image: none; }
+  .np-glow::before, .np-glow::after { content: ""; inset: 0; }
+  .np-glow::before {
+    position: fixed; background: radial-gradient(120% 70% at 50% 75%, var(--dark-3), transparent 80%);
+    -webkit-mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.3)); mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.3));
+  }
+  .np-glow::after {
+    position: absolute;
+    background:
+      radial-gradient(var(--wide) var(--tall) at 100% 0%, var(--glow-1), var(--glow-2) 45%, transparent),
+      radial-gradient(110% 75% at 0% 0%, var(--dark-1), transparent 75%),
+      radial-gradient(100% 70% at 100% 10%, var(--dark-2), transparent 75%);
+  }
+  .np-glow.shaped-dark { position: fixed; height: auto; overflow: hidden; }
+  .np-glow.shaped-dark::before, .np-glow.shaped-dark::after { display: none; }
+  .np-light { display: none; }
+  .np-dark { display: block; }
+  .tinted :is(#page, .panel) {
+    --muted: #d8d8d8; --error: #fecaca; --secondary-text: #fff; --border: rgb(255 255 255 / 0.16); --border-light: rgb(255 255 255 / 0.26);
+    --secondary-bg: rgb(255 255 255 / 0.14); --glass: rgb(255 255 255 / 0.07);
+  }
+  /* The menu scrolls over the corners instead of with them, so they're dim
+     enough to read on, without the yellow. */
+  .menu-open .np-glow::after { position: fixed; --glow-1: transparent; --glow-2: transparent; opacity: 0.65; }
 {% endblock %}
 {% block content %}
   {% if needs_credentials %}
@@ -356,7 +363,7 @@
     {# The full-screen view. Outside the page, which can't be used while it's open. #}
     <link rel="stylesheet" href="{{ url_for('static', filename='full_screen.css') }}">
     <div class="fs nothing plain {{ full_screen.layout }}" id="full-screen" role="dialog" aria-modal="true" aria-label="Full screen" tabindex="-1" data-facts="{{ full_screen.facts | tojson }}" hidden>
-      <div class="fs-back" data-fs="back" aria-hidden="true"><img alt=""><img alt=""></div>
+      <div class="fs-back" data-fs="back" aria-hidden="true"><div></div><div></div></div>
       <div class="fs-shade" aria-hidden="true"></div>
       <div class="fs-logo">
         <svg aria-hidden="true" viewBox="11.25 5 87.5 100">
@@ -390,7 +397,9 @@
     </div>
 
     <script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>
-    {% if cover_background %}<script src="{{ url_for('static', filename='art_colours.js') }}"></script>{% endif %}
+    {% if cover_background or theme.name == "cover" %}<script src="{{ url_for('static', filename='art_colours.js') }}"></script>{% endif %}
+    {% if cover_background %}<script src="{{ url_for('static', filename='art_background.js') }}" data-off="{{ backgrounds_off | join(' ') }}"></script>
+    <script src="{{ url_for('static', filename='follow_mouse.js') }}"></script>{% endif %}
     <script src="{{ url_for('static', filename='full_screen.js') }}"></script>
     <script src="{{ url_for('static', filename='now_playing.js') }}"></script>
   {% endif %}

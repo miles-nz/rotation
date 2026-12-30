@@ -98,7 +98,9 @@
     function close() {
         const panel = shown;
         shown = null;
-        if (panel) panel.close();
+        if (!panel) return;
+        panel.close();
+        document.dispatchEvent(new Event("panel-closed"));
     }
 
     function showCount(count) {

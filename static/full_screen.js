@@ -93,27 +93,58 @@ const fullScreen = (() => {
         return `blur(calc(120 * var(--u))) saturate(${richer.toFixed(2)}) brightness(${dim.toFixed(3)})`;
     }
 
+    // The homepage's drawing for the cover (see art_background.js), or null for
+    // the blurred cover: if it would have the glow, or Album art colours is off.
+    async function drawingFor(url) {
+        if (typeof artBackground === "undefined") return null;
+        const found = await artColours(url);
+        const draw = found && artBackground(found.pixels);
+        return draw && draw.kind.dark !== "glow" ? draw : null;
+    }
+
+    function load(url) {
+        return new Promise((resolve) => {
+            const image = new Image();
+            image.crossOrigin = "anonymous";
+            image.alt = "";
+            image.onload = () => resolve(image);
+            image.onerror = () => resolve(null);
+            image.src = url;
+        });
+    }
+
     let backgroundUrl = null;
-    function showBackground(url) {
+    let drawing = null; // the current background's, if it has one
+    const follow = typeof followMouse === "undefined" ? () => {} : followMouse(view);
+    async function showBackground(url) {
         if (url === backgroundUrl) return;
         backgroundUrl = url;
+        const draw = url ? await drawingFor(url) : null;
+        const image = url && !draw ? await load(url) : null;
+        if (url !== backgroundUrl) return; // another song has started since
         const [shown, next] = [...el("back").children].sort((a) => (a.classList.contains("on") ? -1 : 1));
-        if (!url) {
-            shown.classList.remove("on");
-            return;
+        shown.classList.remove("on");
+        drawing = draw;
+        if (image) {
+            image.style.filter = blurFor(image);
+            const drift = document.createElement("div");
+            drift.className = "fs-drift";
+            drift.append(image);
+            next.replaceChildren(drift);
         }
-        const image = new Image();
-        image.crossOrigin = "anonymous";
-        image.onload = () => {
-            if (url !== backgroundUrl) return; // another song has started since
-            next.style.filter = blurFor(image);
-            next.crossOrigin = "anonymous";
-            next.src = url;
-            next.classList.add("on");
-            shown.classList.remove("on");
-        };
-        image.onerror = () => url === backgroundUrl && shown.classList.remove("on");
-        image.src = url;
+        if (draw || image) next.classList.add("on");
+        fitDrawing();
+        // Once it's faded out there's no need to keep moving it.
+        setTimeout(() => shown.classList.contains("on") || shown.replaceChildren(), 1500);
+    }
+
+    // Drawn to fit the screen, so again whenever its size changes.
+    function fitDrawing() {
+        if (view.hidden || !drawing) return follow(null);
+        const back = el("back");
+        const layer = back.querySelector(".on");
+        layer.innerHTML = drawing.moving(back.offsetWidth, back.offsetHeight);
+        follow(layer);
     }
 
     // --- Stats and facts ---
@@ -320,7 +351,10 @@ const fullScreen = (() => {
         document.addEventListener(name, () => fullscreenElement() || close());
     }
     document.addEventListener("visibilitychange", stayAwake);
-    new ResizeObserver(fitText).observe(view);
+    new ResizeObserver(() => {
+        fitText();
+        fitDrawing();
+    }).observe(view);
     document.fonts.ready.then(fitText);
 
     return { setSong, setDetails, setProgress };

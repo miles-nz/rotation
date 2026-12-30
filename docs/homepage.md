@@ -66,11 +66,9 @@ background it checks a third to half as often, and only updates the tab's title.
 The app's own colours are neutral, apart from the near-coral dot in the logo. The
 homepage takes its colours from the cover instead:
 
-- **Background** - faint for a muted cover, and none for a black and white one.
+- **Background** - one of four designs, whichever suits the cover (see below).
   The browser works the colours out from the image itself, and keeps them pale
-  (or dark, in dark mode) enough to read the text on. Yellow doesn't survive
-  being darkened, so in dark mode it's a bright glow in the top corner instead,
-  away from the text.
+  (or dark, in dark mode) enough to read the text on.
 - **Selected buttons and outlines** - the cover's main colour, deep in light mode
   and pale in dark mode, or the usual neutral when it has none.
 - **Logo** - its dot takes one of the most saturated colours on the cover,
@@ -78,9 +76,38 @@ homepage takes its colours from the cover instead:
   stand out. In dark mode its lines take the main colour too, as black wouldn't
   show up. The number on the bell matches the dot.
 
+The background is the first of these that fits:
+
+| Background | For covers with |
+| --- | --- |
+| **Glass** - the cover in large squares, as if through ribbed glass | something in front of a plain background, in more than one strength of colour |
+| **Waves** - its colours from top to bottom, in curved bands | any other plain background, or a top half unlike the bottom half and few hues |
+| **Blocks** - its main colours, as large blurred shapes | lots of hues, or mostly flat colours |
+| **Glow** - a soft gradient of its main colours | anything else |
+
+- A dark cover on a light page gets waves or blocks instead of glass, which looks
+  dull there.
+- The glow is faint for a muted cover, and the page is plain for a black and white
+  one. Yellow doesn't survive being darkened, so in dark mode it's a bright glow in
+  the top corner instead, away from the text.
+- Waves, blocks and glass can each be turned off under **Settings > Album art
+  colours**. Covers that would have had one get the glow instead.
+- The rule and its numbers are at the top of `static/art_background.js`. They were
+  set by eye on 17 covers.
+
 The menu and notifications take the same colours when opened over the homepage.
 The tools' own pages stay neutral. To make the homepage neutral too, turn off
 **Settings > Album art colours**.
+
+**Settings > Theme** makes every page light or dark, on all your devices. System,
+the default, matches each device's own light or dark mode. The full-screen view
+is always dark.
+
+**Album cover** makes the homepage light for a light cover and dark for a dark
+one, changing with the song. A cover that's neither uses the device's mode. Only
+the homepage changes while you're looking at it: the menu waits until it's
+closed, and every other page opens the way the homepage last looked and stays
+that way.
 
 The logo is at the top left of every page. Away from the homepage it's a link
 back to it, with pale grey lines in dark mode.
@@ -128,8 +155,23 @@ Scheduled scans and snapshots still run at a set hour in UTC.
 ## Full screen
 
 The button next to the bell fills the screen with the song that's playing, for a
-TV or other large screen: the cover, over a blurred copy of itself, with the logo
-and progress bar. It isn't on phones.
+TV or other large screen: the cover, with the logo and progress bar. It isn't on
+phones.
+
+Behind them is the homepage's background for that cover, in its dark colours and
+slowly moving:
+
+- **Waves** - each edge rolls sideways at its own speed, some left and some right.
+- **Blocks** - each shape floats on a path of its own.
+- **Glass** - the ribs drift, and the colours slide about behind them.
+
+Moving the mouse speeds them up a little, and they lean towards it and are swept
+along with it, then settle once it stops. Nothing moves on a device that's set to
+reduce motion.
+
+Covers that get the glow, or whose background is turned off, have a blurred copy
+of the cover instead, which drifts and ignores the mouse. So does every cover when
+**Settings > Album art colours** is off.
 
 The close button and the pointer hide after 3 seconds and come back when the
 mouse moves, and Esc closes it too. The screen stays on while it's open, where

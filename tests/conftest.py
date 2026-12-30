@@ -27,6 +27,9 @@ for _name in list(os.environ):
         del os.environ[_name]
 
 # App modules
+import core.cascade_scheduler as cascade_scheduler  # noqa: E402
+import core.listen_through_scheduler as listen_through_scheduler  # noqa: E402
+import core.snapshot_scheduler as snapshot_scheduler  # noqa: E402
 import lastfm.scrobble_history as scrobble_history  # noqa: E402
 import listen_through.run as listen_through_run  # noqa: E402
 import listen_through.songs as listen_through_songs  # noqa: E402
@@ -35,6 +38,10 @@ from core.paths import DATA_DIR  # noqa: E402
 
 if DATA_DIR != _DATA_DIR:
     raise RuntimeError("core.paths was imported before the tests' data folder was set")
+
+# app.py starts these as it's imported, and they'd run alongside the tests.
+for _scheduler in (cascade_scheduler, listen_through_scheduler, snapshot_scheduler):
+    _scheduler.start_scheduler = lambda *args, **kwargs: None
 
 
 @pytest.fixture(autouse=True)

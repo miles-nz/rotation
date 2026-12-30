@@ -9,12 +9,14 @@
   <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16x16.png', v=2) }}">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png', v=2) }}">
   <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
-  <meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="{{ theme.color_scheme }}">
+  <meta name="theme-color" content="#121212" media="{{ theme.dark_media }}" data-dark>
+  <meta name="theme-color" content="#fff">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="rotation">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='dark.css') }}" media="{{ theme.dark_media }}" data-dark>
   <script>
     // Whether the keyboard is being used to move around, for the outlines in style.css.
     (() => {
@@ -26,6 +28,10 @@
   <style>
     {% block extra_style %}{% endblock %}
   </style>
+  <style media="{{ theme.dark_media }}" data-dark>
+    {% block dark_style %}{% endblock %}
+  </style>
+  {% if theme.name == "cover" %}<script src="{{ url_for('static', filename='cover_theme.js') }}"></script>{% endif %}
 </head>
 <body{% if show_menu %} class="has-menu{% if request.endpoint == 'home' %} on-home{% endif %}" data-home-url="{{ url_for('home') }}" data-count-url="{{ url_for('notifications_count') }}"{% endif %}>
   <div id="page">

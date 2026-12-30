@@ -3,8 +3,10 @@
 //
 // artColours(url) resolves to {light: [css, css, css], dark: [...], glow: null
 // or [css, css], button: {light: css, dark: css}, dot: {light: css, dark: css},
-// onDot: {light: css, dark: css}}, the last being black or white to write on the dot's colour,
-// or null for a cover that can't be read. One with too little colour for a
+// onDot: {light: css, dark: css}, theme: "light", "dark" or "system"}, onDot being
+// black or white to write on the dot's colour, or null for a cover that can't be read.
+// theme is for the Album cover theme: "system" is neither light nor dark. pixels are
+// the cover shrunk to 32 a side, for art_background.js. One with too little colour for a
 // background has only the dot, and one with no colour at all has that as null.
 // dot.dark is null if it would be lost among the logo's lines. Covers can be any
 // colour at all, so each background colour is kept pale enough (light mode) or
@@ -61,6 +63,10 @@ const artColours = (() => {
     const COVERAGE = [0.005, 0.03]; // averaged over the whole cover
     const FAINT = 0.12;
     const PAGE = { light: [1, 1, 1], dark: [0.07, 0.07, 0.07] }; // --bg in style.css
+
+    // How light the whole cover looks, as its average OKLab lightness: at most
+    // the first is a dark cover, at least the second a light one.
+    const THEME = [0.45, 0.65];
 
     const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
     const luminance = ([r, g, b]) => 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
@@ -174,6 +180,17 @@ const artColours = (() => {
             hue = Math.min(hue, PALE_YELLOW.greenest);
         }
         return richest(lightness, hue, Math.min(most, chroma(rgb) * RICHER) * strength);
+    }
+
+    function lightnessOf(pixels) {
+        let total = 0;
+        for (let i = 0; i < pixels.length; i += 4) total += toLab([pixels[i] / 255, pixels[i + 1] / 255, pixels[i + 2] / 255])[0];
+        return total / (pixels.length / 4);
+    }
+
+    function themeFor(pixels) {
+        const lightness = lightnessOf(pixels);
+        return lightness <= THEME[0] ? "dark" : lightness >= THEME[1] ? "light" : "system";
     }
 
     const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -327,14 +344,16 @@ const artColours = (() => {
             image.onerror = () => resolve(null);
             image.onload = () => {
                 try {
-                    const pixels = (size) => {
+                    const pixels = (size, quality = "low") => {
                         const canvas = document.createElement("canvas");
                         canvas.width = canvas.height = size;
                         const context = canvas.getContext("2d", { willReadFrequently: true });
+                        context.imageSmoothingQuality = quality;
                         context.drawImage(image, 0, 0, size, size);
                         return context.getImageData(0, 0, size, size).data;
                     };
-                    const colours = mainColours(pixels(SIZE));
+                    const small = pixels(SIZE);
+                    const colours = mainColours(small);
                     const saturated = mostSaturated(pixels(DOT_SIZE));
                     const shown = (mode, fit) => (colours ? colours[mode].map((c, i) => blend(PAGE[mode], fit(c.rgb, i), c.strength)) : []);
                     const light = shown("light", forLight);
@@ -347,6 +366,8 @@ const artColours = (() => {
                     const standsOut = lines.every((rgb) => dotOnDark && distance(toLab(rgb), toLab(dotOnDark)) >= BLENDS_IN);
                     const dotOnLight = saturated.length && forDot(saturated, light, "light");
                     resolve({
+                        theme: themeFor(small),
+                        pixels: pixels(SIZE, "high"), // so none of the cover is skipped over
                         ...(colours && {
                             light: light.map(css),
                             dark: dark.map(css),
@@ -364,7 +385,7 @@ const artColours = (() => {
         });
     }
 
-    return async (url) => {
+    const artColours = async (url) => {
         if (!cache.has(url)) {
             const colours = await read(url);
             if (!colours) return null; // not kept, so it's tried again next time
@@ -372,4 +393,5 @@ const artColours = (() => {
         }
         return cache.get(url);
     };
+    return Object.assign(artColours, { toLab, fromLab });
 })();

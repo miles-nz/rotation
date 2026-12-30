@@ -1,0 +1,125 @@
+"""The theme chosen in Settings, and what it does to every page."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+import app as app_module
+import core.settings_store as settings_store
+
+REPO = Path(__file__).resolve().parent.parent
+FORM = {"cascade_auto_hour": "5", "snapshot_hour": "4", "full_screen_layout": "side"}
+
+
+@pytest.fixture
+def client(monkeypatch):
+    monkeypatch.setattr(app_module, "SPOTIFY_OWNER_ID", "owner")
+    client = app_module.app.test_client()
+    with client.session_transaction() as session:
+        session["user_id"] = "owner"
+    return client
+
+
+def _page(client) -> tuple[str, str, str]:
+    """The settings page's color-scheme, when dark.css is used, and the theme picked."""
+    html = client.get("/settings").get_data(as_text=True)
+    return (
+        re.search(r'<meta name="color-scheme" content="([^"]*)"', html)[1],
+        re.search(r'dark\.css" media="([^"]*)"', html)[1],
+        re.search(r'<select name="theme".*?value="(\w+)" selected', html, re.S)[1],
+    )
+
+
+SYSTEM = ("light dark", "(prefers-color-scheme: dark)", "system")
+
+
+def test_follows_the_system_until_one_is_chosen(client):
+    assert _page(client) == SYSTEM
+
+
+@pytest.mark.parametrize(
+    "theme, expected",
+    [("light", ("light", "not all", "light")), ("dark", ("dark", "all", "dark")), ("system", SYSTEM), ("cover", ("light dark", "all", "cover"))],
+)
+def test_saving_a_theme(client, theme, expected):
+    assert client.post("/settings", data={**FORM, "theme": theme}).status_code == 302
+    assert settings_store.get("theme") == theme
+    assert _page(client) == expected
+
+
+def test_only_the_cover_theme_loads_its_script(client):
+    for theme in app_module.THEMES:
+        settings_store.put("theme", theme)
+        html = client.get("/settings").get_data(as_text=True)
+        assert ("cover_theme.js" in html) == (theme == "cover")
+
+
+@pytest.mark.parametrize("on, theme, scripts", [
+    (True, "system", {"art_colours.js", "art_background.js"}),
+    (False, "system", set()),
+    (False, "cover", {"art_colours.js"}),  # still needed to tell light covers from dark
+])
+def test_the_homepage_only_loads_the_cover_scripts_it_needs(client, monkeypatch, on, theme, scripts):
+    monkeypatch.setattr(app_module, "_credentials_configured", lambda: True)
+    monkeypatch.setattr(app_module, "get_authenticated_client", lambda *args, **kwargs: object())
+    settings_store.put("cover_background", on)
+    settings_store.put("theme", theme)
+    html = client.get("/").get_data(as_text=True)
+    assert set(re.findall(r"/static/(art_\w+\.js)", html)) == scripts
+    assert ('class="np-glow"' in html) == on
+    assert ("follow_mouse.js" in html) == on
+
+
+def _homepage_backgrounds_off(client, monkeypatch) -> str:
+    monkeypatch.setattr(app_module, "_credentials_configured", lambda: True)
+    monkeypatch.setattr(app_module, "get_authenticated_client", lambda *args, **kwargs: object())
+    html = client.get("/").get_data(as_text=True)
+    return re.search(r'art_background\.js" data-off="([^"]*)"', html)[1]
+
+
+def test_every_background_is_on_until_one_is_turned_off(client, monkeypatch):
+    assert _homepage_backgrounds_off(client, monkeypatch) == ""
+
+
+def test_turning_backgrounds_off(client, monkeypatch):
+    form = {**FORM, "theme": "system", "cover_background": "on", "background": ["blocks"]}
+    assert client.post("/settings", data=form).status_code == 302
+    assert _homepage_backgrounds_off(client, monkeypatch) == "waves glass"
+    html = client.get("/settings").get_data(as_text=True)
+    assert re.findall(r'name="background" value="(\w+)" checked', html) == ["blocks"]
+
+
+def test_backgrounds_match_the_ones_that_can_be_drawn():
+    script = (REPO / "static" / "art_background.js").read_text()
+    assert re.search(r"const KINDS = \{ (.*?), glow:", script)[1].split(", ") == list(app_module.BACKGROUNDS)
+
+
+def test_every_moving_part_has_its_animation():
+    script = (REPO / "static" / "art_background.js").read_text()
+    css = (REPO / "static" / "full_screen.css").read_text()
+    moving = re.search(r"const MOVING = \{ (.*?), glow:", script)[1]
+    assert re.findall(r"(\w+): moving", moving) == list(app_module.BACKGROUNDS)
+    used = set(re.findall(r'part\(\s*"(fs-\w+)"', script)) - {"fs-rib"} | {f"fs-float-{i}" for i in (1, 2, 3)}
+    assert used == {"fs-bob", "fs-roll", "fs-slide", "fs-drift", "fs-float-1", "fs-float-2", "fs-float-3"}
+    for name in used:
+        assert f".{name} {{" in css and f"@keyframes {name} {{" in css
+
+
+def test_an_unknown_theme_is_not_saved(client):
+    response = client.post("/settings", data={**FORM, "theme": "purple"})
+    assert "Pick a theme." in response.get_data(as_text=True)
+    assert settings_store.get("theme") is None
+
+
+def test_an_unknown_stored_theme_follows_the_system(client):
+    settings_store.put("theme", "purple")
+    assert _page(client) == SYSTEM
+
+
+def test_dark_styles_all_follow_the_setting():
+    """A prefers-color-scheme rule would ignore the chosen theme."""
+    files = [*REPO.glob("templates/*.html"), *REPO.glob("static/*.css")]
+    assert [f.name for f in files if "prefers-color-scheme" in f.read_text()] == []
