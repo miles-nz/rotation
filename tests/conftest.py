@@ -39,6 +39,8 @@ from core.paths import DATA_DIR  # noqa: E402
 if DATA_DIR != _DATA_DIR:
     raise RuntimeError("core.paths was imported before the tests' data folder was set")
 
+_start_cascade_scheduler = cascade_scheduler.start_scheduler
+
 # app.py starts these as it's imported, and they'd run alongside the tests.
 for _scheduler in (cascade_scheduler, listen_through_scheduler, snapshot_scheduler):
     _scheduler.start_scheduler = lambda *args, **kwargs: None
@@ -63,6 +65,12 @@ def data_dir(monkeypatch) -> Path:
     monkeypatch.setattr(song_details, "_progress_cache", None)
     monkeypatch.setattr(song_details, "_play_counts", None)
     return _DATA_DIR
+
+
+@pytest.fixture
+def real_start_scheduler():
+    """The daily Cascade scan's start_scheduler, which is switched off above."""
+    return _start_cascade_scheduler
 
 
 @pytest.fixture(autouse=True)

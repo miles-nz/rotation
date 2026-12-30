@@ -447,6 +447,8 @@ def scan(
 
 
 def _maybe_run(default_steps_fn) -> None:
+    if not _auto_enabled():
+        return
     now = datetime.datetime.now(datetime.timezone.utc)
     target_hour = _target_hour_for(now.weekday())
     if target_hour is None:
@@ -459,6 +461,8 @@ def _maybe_run(default_steps_fn) -> None:
 
 
 def _scheduler_loop(default_steps_fn) -> None:
+    if not _auto_enabled():
+        logger.info("cascade auto-scan: turned off in Settings")
     schedule = _configured_schedule()
     if schedule:
         described = ", ".join(f"{_DAY_KEYS[d]}={h}:00" for d, h in sorted(schedule.items()))
@@ -474,15 +478,13 @@ def _scheduler_loop(default_steps_fn) -> None:
 
 
 def start_scheduler(default_steps_fn: Callable[[Spotify], list[dict] | None]) -> None:
-    """Starts the daemon scheduler thread once, only if CASCADE_AUTO_ENABLED
-    and SPOTIFY_OWNER_ID are set. Safe to call more than once - only the
+    """Starts the daemon scheduler thread once, only if SPOTIFY_OWNER_ID is
+    set. It runs even while the scan is off, so that turning it on in Settings
+    takes effect without a restart. Safe to call more than once - only the
     first call actually starts the thread."""
     global _scheduler_started
     with _scheduler_lock:
         if _scheduler_started:
-            return
-        if not _auto_enabled():
-            logger.info("cascade auto-scan: disabled (CASCADE_AUTO_ENABLED not set)")
             return
         if not os.environ.get("SPOTIFY_OWNER_ID"):
             logger.warning("cascade auto-scan: SPOTIFY_OWNER_ID not set, refusing to start")
