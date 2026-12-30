@@ -165,6 +165,22 @@
   }
   @media (min-width: 1000px) { .tinted .panel:not(.dropdown) .menu-body.loading { max-width: calc(56rem + 2 * var(--edge)); } }
   .np-glow::after { --wide: 34%; --tall: 45%; } /* the corner's glow, only in the dark */
+  /* The page's text and icons, which fade out and back in while the Album cover
+     theme changes (see style.css). The cover and background fade straight from
+     one to the other, so their colours don't fade by themselves as well. */
+  .theme-fading {
+    #page > .page-head { view-transition-name: head; } /* panels have one too */
+    .np-page > .hint { view-transition-name: empty; }
+    .np-info { view-transition-name: info; }
+    .np-screen > .np-message { view-transition-name: message; }
+    .np-more { view-transition-name: more; }
+    .np-about { view-transition-name: about; }
+    .menu-float { view-transition-name: menu; }
+    .panel.dropdown { view-transition-name: dropdown; } /* or the text would be on top of it */
+    /* Their blur would show as a square, without their round corners. */
+    .menu-float, .panel.dropdown { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .np-glow, body:has(.np-glow) { transition: none; }
+  }
   @media (prefers-reduced-motion: reduce) { .np-glow, body:has(.np-glow), .np-thumb { transition: none; } .tinted :is(.np-page > *, .page-head) { transition: none !important; } }
 
   /* With room for it, the cover and everything beside it is bigger. The page is wider then too, in style.css. */

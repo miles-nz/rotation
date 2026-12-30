@@ -44,17 +44,33 @@ const coverTheme = (() => {
 
     const isDark = (theme) => (theme === "system" ? matchMedia(DARK_MEDIA.system).matches : theme === "dark");
 
+    let lastTransition = null;
+
     // fade: whether the page is on show, so the change should be a gentle one.
-    function show(theme, fade) {
-        if (theme === current) return;
-        save(theme);
+    // update: anything else to change on the page with it, such as to the next
+    // song. It can return a promise, and so does this, for when both are done.
+    // wanted: asked just before the change, as a fade can take a moment to
+    // start. If something newer has replaced it by then, nothing changes.
+    // While it fades, <html> has the class "theme-fading" (see home.html).
+    async function show(theme, fade, update = () => {}, wanted = () => true) {
+        const change = () => {
+            if (!wanted()) return;
+            if (theme !== current) {
+                save(theme);
+                apply(theme);
+            }
+            return update();
+        };
         const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (!fade || still || !document.startViewTransition || isDark(theme) === isDark(current)) {
-            apply(theme);
-            return;
-        }
-        const change = document.startViewTransition(() => apply(theme));
-        change.ready.catch(() => {}); // skipped, so it changed at once instead
+        if (!fade || still || !document.startViewTransition || isDark(theme) === isDark(current)) return change();
+        const { classList } = document.documentElement;
+        classList.add("theme-fading");
+        const transition = document.startViewTransition(change);
+        lastTransition = transition;
+        transition.ready.catch(() => {}); // skipped, so it changed at once instead
+        const done = () => lastTransition === transition && classList.remove("theme-fading");
+        transition.finished.then(done, done);
+        return transition.updateCallbackDone;
     }
 
     apply(saved());

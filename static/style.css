@@ -432,10 +432,15 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: var(--s
 @keyframes shine { to { --shine: 405; } }
 .logo.turning { animation: shine 1.3s cubic-bezier(0.2, 0, 0.1, 1); }
 @media (prefers-reduced-motion: reduce) { .logo.turning { animation: none; } }
-/* The Album cover theme's change from light to dark, as slow as the homepage's
-   colours. Nothing waits for it to finish. */
+/* The Album cover theme's change from light to dark, which takes 1.2s. Text
+   half way between black and white is hard to read, so what home.html names
+   (its text and icons) fades out first, and back in once the rest (root) has
+   mostly changed. Nothing waits for it to finish. */
 ::view-transition { pointer-events: none; }
-::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 1.2s; }
+::view-transition-old(*) { animation-duration: 0.3s; }
+::view-transition-new(*) { animation-duration: 0.4s; animation-delay: 0.8s; }
+::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root),
+::view-transition-old(dropdown), ::view-transition-new(dropdown) { animation-duration: 0.7s; animation-delay: 0.2s; }
 /* On every page but the homepage, where it has the name beside it instead. */
 .logo-link { flex-shrink: 0; -webkit-tap-highlight-color: transparent; }
 .logo-link .logo { display: block; }

@@ -14,6 +14,7 @@
     const POLL_FAILED = 30000;
     const POLL_HIDDEN_PLAYING = 30000;
     const POLL_HIDDEN_IDLE = 60000;
+    const COVER_WAIT = 2000; // ms a new song waits for its cover, to change with the theme
     const MAX_CHIPS = 6;
     const MAX_DETAIL_RETRIES = 10;
     // Filled in and outlined 3 thick, which rounds the corners.
@@ -96,7 +97,14 @@
                 showTitle(next);
                 scheduleNext(next);
             } else {
-                show(next);
+                const arrived = Date.now();
+                const theme = await themeFor(next.track);
+                if (number !== pollNumber) return;
+                // The song changes along with the theme, not before it.
+                // Pressing a button meanwhile asks again, which replaces this.
+                if (theme && !menuOpen()) await coverTheme.show(theme, fullScreenClosed(), () => show(next, arrived), () => number === pollNumber);
+                else await show(next, arrived);
+                if (number === pollNumber) scheduleNext(next);
             }
         } catch (error) {
             if (number !== pollNumber) return;
@@ -106,10 +114,24 @@
         }
     }
 
-    function show(next) {
+    // The Album cover theme for a song that's about to be shown, once its cover
+    // is ready to be. Null if there isn't one, or the cover's slow to load: then
+    // showColours changes the theme when it can.
+    async function themeFor(track) {
+        const url = track && track.image_url;
+        if (typeof coverTheme === "undefined" || !url || url === colouredBy) return null;
+        const art = new Image();
+        art.src = url;
+        const ready = Promise.all([artColours(url), art.decode().catch(() => {})]);
+        const [found] = await Promise.race([ready, new Promise((resolve) => setTimeout(resolve, COVER_WAIT, []))]);
+        return found ? found.theme : null;
+    }
+
+    // Returns a promise for when the cover's colours are shown too.
+    function show(next, arrived) {
         const songBefore = state && state.track && state.track.uri;
         state = next;
-        stateAt = Date.now();
+        stateAt = arrived;
         const track = state.track;
 
         el("empty").hidden = !!track;
@@ -122,7 +144,7 @@
         }
         fullScreen.setSong(track || null, el("empty").textContent);
         if (track && track.uri !== songBefore) showTrack(track);
-        showColours(track && track.image_url);
+        const coloured = showColours(track && track.image_url);
         el("more").hidden = !track || track.kind !== "song";
         if (!track || track.kind !== "song") {
             clearTimeout(detailsTimer);
@@ -138,8 +160,7 @@
         }
         showPlayer();
         renderPending();
-
-        scheduleNext(state);
+        return coloured;
     }
 
     function scheduleNext({ status, track, progress_ms }) {
@@ -294,10 +315,13 @@
         resizeTimer = setTimeout(fillShape, 200);
     });
 
+    const menuOpen = () => document.documentElement.classList.contains("menu-open");
+    const fullScreenClosed = () => document.getElementById("full-screen").hidden;
+
     // Not while the menu covers the page: that shouldn't change as it's read.
     function showTheme() {
-        if (!themeWanted || document.documentElement.classList.contains("menu-open")) return;
-        coverTheme.show(themeWanted, document.getElementById("full-screen").hidden);
+        if (!themeWanted || menuOpen()) return;
+        coverTheme.show(themeWanted, fullScreenClosed());
     }
     document.addEventListener("panel-closed", showTheme);
 
