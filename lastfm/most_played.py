@@ -81,16 +81,24 @@ def _chunks(items: list, size: int):
         yield items[i : i + size]
 
 
+_APOSTROPHES_RE = re.compile("['’‘ʼ`´]")
+
+# Marks a saved "not found" as made with the current _names_plausibly_match.
+# Raise it when that changes, and older ones are looked up once more - it may
+# have been what turned them down.
+_MATCHING_VERSION = 2
+
+
 def _normalize_name(s: str) -> str:
-    # Strips accents (so "Beyonce" ~ "Beyoncé") and treats all punctuation
-    # as word-separators rather than literal characters, so formatting-only
+    # Strips accents (so "Beyonce" ~ "Beyoncé"), drops apostrophes and treats
+    # all other punctuation as word-separators, so formatting-only
     # differences between how Last.fm and Spotify write the same title
     # don't look like a mismatch - e.g. Last.fm's "Track (X Remix)" vs
     # Spotify's "Track - X Remix" both become "track x remix", and
     # "Can't" vs "Cant" both become "cant". A loose sanity check, not a
     # precise match - just enough to tell "basically the same name" from
     # "unrelated".
-    decomposed = unicodedata.normalize("NFKD", s)
+    decomposed = unicodedata.normalize("NFKD", _APOSTROPHES_RE.sub("", s))
     stripped = "".join(c for c in decomposed if not unicodedata.combining(c))
     return " ".join(re.findall(r"[a-z0-9]+", stripped.lower()))
 
@@ -199,7 +207,8 @@ def _resolve_generic(
     enrich_fn=None,
 ) -> list[tuple[dict, dict]]:
     """Resolves each item in top_list to Spotify metadata, using cache for
-    anything already looked up (including confirmed no-matches). Mutates
+    anything already looked up (including confirmed no-matches, unless the
+    matching has changed since - see _MATCHING_VERSION). Mutates
     cache in place with any newly-resolved entries. enrich_fn, if given, is
     called once with {key: result} for this run's newly-found items, to
     fill in fields that need a second batched Spotify call (e.g. album
@@ -218,7 +227,7 @@ def _resolve_generic(
     for item in top_list:
         key = key_fn(item)
         cached = cache.get(key)
-        if cached is not None:
+        if cached is not None and (cached.get("found") or cached.get("matching") == _MATCHING_VERSION):
             resolved_map[key] = cached
         else:
             to_resolve.append((key, item))
@@ -237,7 +246,8 @@ def _resolve_generic(
                 except Exception:
                     logger.warning("Spotify lookup failed for %r", key, exc_info=True)
                     result = None
-                normalized = result if result else {"found": False}
+                # Keeps any fallback tags from an earlier "not found".
+                normalized = result or {**cache.get(key, {}), "found": False, "matching": _MATCHING_VERSION}
                 cache[key] = normalized
                 resolved_map[key] = normalized
                 if result:

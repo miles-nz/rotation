@@ -130,6 +130,12 @@ def artist_key(name: str) -> str:
     return most_played._normalize_name(name)
 
 
+def _blocked_artists() -> set[str]:
+    """The artist_keys never to suggest. Goes by name as well as saved key,
+    since saved keys go out of date whenever artist_key changes."""
+    return find_more_hidden.blocked_keys() | {artist_key(a["name"]) for a in find_more_hidden.list_blocked()}
+
+
 def _title_key(name: str) -> str:
     return most_played._normalize_name(playlist_filter._normalize_title(name))
 
@@ -854,7 +860,7 @@ def find_more_like_this(
         library_keys, library_ids, library_songs = _library_artists(sp, cancel_check, heard_playlist_ids)
         history = _listening_history(cancel_check)
         artist_plays = history["artists"] if history else {}
-        blocked = find_more_hidden.blocked_keys()
+        blocked = _blocked_artists()
         snoozed = find_more_hidden.snoozed_uris()
 
         # Songs you count as heard, per artist: anything in Liked Songs or
