@@ -141,3 +141,16 @@ Tools that change a playlist show you a preview first.
 
     Open http://127.0.0.1:8888/, log in with Spotify if prompted, then pick a
     tool from the **Menu**.
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests use a temporary data folder and can't reach the network, so they never
+touch your playlists or the app's saved files, and they don't need a `.env`.
+GitHub Actions runs them on every push and pull request.
+
+`.python-version` sets the Python version for both Railway and GitHub Actions.
