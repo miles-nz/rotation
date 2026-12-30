@@ -13,7 +13,7 @@ class BackgroundJob:
     """Runs one operation at a time in a background thread, capturing log
     lines from the given loggers so a frontend can poll progress, with
     cooperative cancellation. Starting a job while one is already active is
-    a no-op (matches "ignore a double-click on Refresh").
+    refused, and the caller has to say so.
     """
 
     def __init__(self, logger_names: list[str]):
@@ -26,6 +26,8 @@ class BackgroundJob:
         }
         self._cancel_event = threading.Event()
         self.result: Any = None
+        # What the page following the current (or last) run needs to show it.
+        self.page: dict | None = None
 
         handler = self._make_handler()
         for name in logger_names:
@@ -52,7 +54,7 @@ class BackgroundJob:
         handler.setFormatter(logging.Formatter("%(asctime)s %(message)s", "%H:%M:%S"))
         return handler
 
-    def start(self, target: Callable[[CancelCheck], Any]) -> bool:
+    def start(self, target: Callable[[CancelCheck], Any], page: dict | None = None) -> bool:
         """target receives a cancel_check callable and returns the job's
         result. Returns False (and does nothing) if a job is already
         running/cancelling."""
@@ -63,6 +65,7 @@ class BackgroundJob:
             self._state["lines"] = []
             self._state["progress"] = {}
             self._state["error"] = None
+            self.page = page
         self._cancel_event.clear()
         self.result = None
 

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Already busy - rotation{% endblock %}
+{% block content %}
+<h1>Already busy</h1>
+<p>
+    This tool is still working on something else, so nothing new was started.
+    Wait for it to finish or cancel it, then try again.
+</p>
+<p class="hint">Running now: {{ running.heading }}</p>
+<p>
+    <a class="button" href="{{ watch_url }}">Watch it</a>
+    <a class="button secondary" href="{{ back_url }}">Back</a>
+</p>
+{% endblock %}

@@ -229,19 +229,30 @@ def _format_duration(duration_ms) -> str:
     total_seconds = int(duration_ms) // 1000
     return f"{total_seconds // 60}:{total_seconds % 60:02d}"
 
-_sync_job = BackgroundJob(["core.sync", "app"])
-_dup_job = BackgroundJob(["playlists.duplicates", "app"])
-_filter_job = BackgroundJob(["playlists.playlist_filter", "app"])
-_cleanup_job = BackgroundJob(["playlists.playlist_cleanup", "app"])
-_diff_job = BackgroundJob(["playlists.playlist_diff", "app"])
-_search_job = BackgroundJob(["playlists.playlist_search", "app"])
-_prepend_job = BackgroundJob(["playlists.playlist_prepend", "app"])
-_reorder_job = BackgroundJob(["playlists.playlist_reorder", "playlists.playlist_cache", "app"])
-_reorder_apply_job = BackgroundJob(["playlists.playlist_reorder", "app"])
-_cascade_job = BackgroundJob(["playlists.playlist_cache", "app"])
-_cascade_auto_job = BackgroundJob(["core.cascade_scheduler", "playlists.playlist_cache", "app"])
-_most_played_job = BackgroundJob(["lastfm.most_played", "lastfm.scrobble_history", "app"])
-_swap_job = BackgroundJob(
+
+_JOBS: dict[str, BackgroundJob] = {}
+
+
+def _new_job(name: str, logger_names: list[str]) -> BackgroundJob:
+    """name: what the job is called in its /jobs/<name> address."""
+    job = _JOBS[name] = BackgroundJob(logger_names)
+    return job
+
+
+_sync_job = _new_job("sync", ["core.sync", "app"])
+_dup_job = _new_job("dup", ["playlists.duplicates", "app"])
+_filter_job = _new_job("filter", ["playlists.playlist_filter", "app"])
+_cleanup_job = _new_job("cleanup", ["playlists.playlist_cleanup", "app"])
+_diff_job = _new_job("diff", ["playlists.playlist_diff", "app"])
+_search_job = _new_job("search", ["playlists.playlist_search", "app"])
+_prepend_job = _new_job("prepend", ["playlists.playlist_prepend", "app"])
+_reorder_job = _new_job("reorder", ["playlists.playlist_reorder", "playlists.playlist_cache", "app"])
+_reorder_apply_job = _new_job("reorder-apply", ["playlists.playlist_reorder", "app"])
+_cascade_job = _new_job("cascade", ["playlists.playlist_cache", "app"])
+_cascade_auto_job = _new_job("cascade-auto", ["core.cascade_scheduler", "playlists.playlist_cache", "app"])
+_most_played_job = _new_job("most-played", ["lastfm.most_played", "lastfm.scrobble_history", "app"])
+_swap_job = _new_job(
+    "swap",
     [
         "playlists.playlist_swap",
         "lastfm.album_switches",
@@ -250,8 +261,9 @@ _swap_job = BackgroundJob(
         "app",
     ]
 )
-_fixes_job = BackgroundJob(["lastfm.scrobble_fixes", "lastfm.scrobble_history", "app"])
-_listen_job = BackgroundJob(
+_fixes_job = _new_job("fixes", ["lastfm.scrobble_fixes", "lastfm.scrobble_history", "app"])
+_listen_job = _new_job(
+    "listen",
     [
         "listen_through.songs",
         "listen_through.swaps",
@@ -262,7 +274,8 @@ _listen_job = BackgroundJob(
         "app",
     ]
 )
-_forgotten_job = BackgroundJob(
+_forgotten_job = _new_job(
+    "forgotten",
     [
         "lastfm.forgotten_favourites",
         "lastfm.most_played",
@@ -271,7 +284,8 @@ _forgotten_job = BackgroundJob(
         "app",
     ]
 )
-_find_more_job = BackgroundJob(
+_find_more_job = _new_job(
+    "find-more",
     [
         "lastfm.find_more_like_this",
         "lastfm.scrobble_history",
@@ -280,7 +294,8 @@ _find_more_job = BackgroundJob(
         "app",
     ]
 )
-_old_songs_job = BackgroundJob(
+_old_songs_job = _new_job(
+    "old-songs",
     [
         "lastfm.old_songs",
         "lastfm.forgotten_favourites",
@@ -290,7 +305,8 @@ _old_songs_job = BackgroundJob(
         "app",
     ]
 )
-_ranking_job = BackgroundJob(
+_ranking_job = _new_job(
+    "ranking",
     [
         "playlists.ranking_check",
         "playlists.playlist_cache",
@@ -298,8 +314,9 @@ _ranking_job = BackgroundJob(
         "app",
     ]
 )
-_overlap_job = BackgroundJob(["playlists.playlist_overlap", "playlists.playlist_cache", "app"])
-_visuals_job = BackgroundJob(
+_overlap_job = _new_job("overlap", ["playlists.playlist_overlap", "playlists.playlist_cache", "app"])
+_visuals_job = _new_job(
+    "visuals",
     [
         "lastfm.scrobble_history",
         "lastfm.most_played",
@@ -309,7 +326,7 @@ _visuals_job = BackgroundJob(
         "app",
     ]
 )
-_snapshot_job = BackgroundJob(["playlists.snapshots", "playlists.playlist_cache", "core.sync", "app"])
+_snapshot_job = _new_job("snapshot", ["playlists.snapshots", "playlists.playlist_cache", "core.sync", "app"])
 _cascade_run: cascade_module.CascadeRun | None = None
 
 # Gunicorn imports this file as the "app" module (not "__main__"), so it
@@ -378,6 +395,34 @@ def _track_labels(sp: Spotify, uris: set[str]) -> list[str]:
             labels.append(f"{artists} – {track['name']}")
         logger.info("looked up %d/%d track names", min(i + 50, len(ids)), len(ids))
     return sorted(labels)
+
+
+def _start_job(job: BackgroundJob, target, **page):
+    """Starts target on job and returns its progress page. page: what
+    progress.html shows. If job is still busy with something else nothing is
+    started, and the page says so instead. Asking for the same thing again,
+    by reloading the page or a double-click, just carries on following it."""
+    page["asked_for"] = (request.full_path, request.form.to_dict(flat=False))
+    if job.start(target, page):
+        return render_template("progress.html", **page)
+    if job.page["asked_for"] == page["asked_for"] and job.status()["status"] != "cancelling":
+        return render_template("progress.html", **job.page)
+    name = next(name for name, known in _JOBS.items() if known is job)
+    return render_template(
+        "job_busy.html",
+        running=job.page,
+        watch_url=url_for("job_progress", name=name),
+        back_url=page["back_url"],
+    ), 409
+
+
+@app.route("/jobs/<name>")
+def job_progress(name: str):
+    """The progress page of whatever a job is doing, or did last."""
+    job = _JOBS.get(name)
+    if job is None or job.page is None:
+        return redirect(url_for("home"))
+    return render_template("progress.html", **job.page)
 
 
 def _run_sync_diff(playlist_id_1: str, playlist_id_2: str):
@@ -724,8 +769,11 @@ def _run_album_switch_detect(window: str, playlist_ids: list[str]):
 
 def _run_cascade_prefetch(run: cascade_module.CascadeRun):
     def target(cancel_check):
+        global _cascade_run
         sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         run.prefetch(sp, cancel_check)
+        # Only now, so a run that's refused or cancelled leaves the last one alone.
+        _cascade_run = run
 
     return target
 
@@ -1108,7 +1156,9 @@ def login():
 @app.route("/callback")
 def callback():
     expected_state = session.pop("oauth_state", None)
-    if not expected_state or not secrets.compare_digest(request.args.get("state", ""), expected_state):
+    # As bytes, since compare_digest only takes ASCII strings.
+    state = request.args.get("state", "").encode()
+    if not expected_state or not secrets.compare_digest(state, expected_state.encode()):
         return render_template(
             "login_error.html",
             message="That login link expired or came from a different browser. "
@@ -1396,10 +1446,9 @@ def diff():
     if not playlist_id_1 or not playlist_id_2:
         return redirect(url_for("liked_songs_sync"))
 
-    _sync_job.start(_run_sync_diff(playlist_id_1, playlist_id_2))
-
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _sync_job,
+        _run_sync_diff(playlist_id_1, playlist_id_2),
         status_url=url_for("diff_status"),
         cancel_url=url_for("diff_cancel"),
         result_url=url_for("diff_result"),
@@ -1538,10 +1587,9 @@ def duplicates_scan():
     if len(playlist_ids) < 2:
         return redirect(url_for("duplicates_picker"))
 
-    _dup_job.start(_run_duplicate_scan(playlist_ids))
-
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _dup_job,
+        _run_duplicate_scan(playlist_ids),
         status_url=url_for("duplicates_scan_status"),
         cancel_url=url_for("duplicates_scan_cancel"),
         result_url=url_for("duplicates_scan_result"),
@@ -1665,12 +1713,9 @@ def playlist_filter_scan():
         "destination_playlist_name": destination_playlist_name,
         "destination_name": destination_name,
     }
-    _filter_job.start(
-        _run_playlist_filter_scan(playlist_ids, criteria, destination)
-    )
-
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _filter_job,
+        _run_playlist_filter_scan(playlist_ids, criteria, destination),
         status_url=url_for("playlist_filter_scan_status"),
         cancel_url=url_for("playlist_filter_scan_cancel"),
         result_url=url_for("playlist_filter_scan_result"),
@@ -1823,10 +1868,9 @@ def playlist_cleanup_scan():
     if not playlist_id or not field or not operator or not value:
         return redirect(url_for("playlist_cleanup_picker"))
 
-    _cleanup_job.start(_run_playlist_cleanup_scan(playlist_id, field, operator, value, value2))
-
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _cleanup_job,
+        _run_playlist_cleanup_scan(playlist_id, field, operator, value, value2),
         status_url=url_for("playlist_cleanup_scan_status"),
         cancel_url=url_for("playlist_cleanup_scan_cancel"),
         result_url=url_for("playlist_cleanup_scan_result"),
@@ -1990,9 +2034,10 @@ def _snapshot_job_result(kind: str, playlist_id: str | None = None, snapshot_id:
     return result
 
 
-def _snapshot_progress(heading: str, description: str, result_url: str):
-    return render_template(
-        "progress.html",
+def _start_snapshot_job(target, heading: str, description: str, result_url: str):
+    return _start_job(
+        _snapshot_job,
+        target,
         status_url=url_for("snapshots_job_status"),
         cancel_url=url_for("snapshots_job_cancel"),
         result_url=result_url,
@@ -2040,8 +2085,8 @@ def snapshots_run():
     if sp is None:
         return redirect(url_for("login"))
 
-    _snapshot_job.start(_run_take_snapshots())
-    return _snapshot_progress(
+    return _start_snapshot_job(
+        _run_take_snapshots(),
         "Taking snapshots…",
         "Checking every playlist you own plus Liked Songs, and saving a snapshot of any that changed.",
         url_for("snapshots_run_result"),
@@ -2068,8 +2113,8 @@ def snapshot_compare(playlist_id: str, snapshot_id: str):
     if snapshots_module.load_snapshot(playlist_id, snapshot_id) is None:
         return redirect(url_for("snapshots_page"))
 
-    _snapshot_job.start(_run_snapshot_compare(playlist_id, snapshot_id))
-    return _snapshot_progress(
+    return _start_snapshot_job(
+        _run_snapshot_compare(playlist_id, snapshot_id),
         "Comparing with now…",
         "Reading the playlist as it is now to see what's changed since the snapshot.",
         url_for("snapshot_compare_result", playlist_id=playlist_id, snapshot_id=snapshot_id),
@@ -2104,8 +2149,8 @@ def snapshot_restore(playlist_id: str, snapshot_id: str):
     if not indices or snapshots_module.load_snapshot(playlist_id, snapshot_id) is None:
         return redirect(url_for("snapshot_compare_result", playlist_id=playlist_id, snapshot_id=snapshot_id))
 
-    _snapshot_job.start(_run_snapshot_restore(playlist_id, snapshot_id, indices))
-    return _snapshot_progress(
+    return _start_snapshot_job(
+        _run_snapshot_restore(playlist_id, snapshot_id, indices),
         "Restoring tracks…",
         "Checking which of the selected tracks are still missing and adding them back.",
         url_for("snapshot_applied"),
@@ -2152,8 +2197,8 @@ def snapshot_rollback(playlist_id: str, snapshot_id: str):
     if not signature or snapshots_module.load_snapshot(playlist_id, snapshot_id) is None:
         return redirect(url_for("snapshots_page"))
 
-    _snapshot_job.start(_run_snapshot_rollback(playlist_id, snapshot_id, signature))
-    return _snapshot_progress(
+    return _start_snapshot_job(
+        _run_snapshot_rollback(playlist_id, snapshot_id, signature),
         "Rolling back…",
         "Saving a snapshot of the playlist as it is now, then rolling it back. Don't close this page.",
         url_for("snapshot_applied"),
@@ -2220,10 +2265,9 @@ def playlist_diff_scan():
     if not source_ids or not target_ids:
         return redirect(url_for("playlist_diff_picker"))
 
-    _diff_job.start(_run_playlist_diff_scan(source_ids, target_ids))
-
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _diff_job,
+        _run_playlist_diff_scan(source_ids, target_ids),
         status_url=url_for("playlist_diff_scan_status"),
         cancel_url=url_for("playlist_diff_scan_cancel"),
         result_url=url_for("playlist_diff_scan_result"),
@@ -2350,12 +2394,9 @@ def playlist_search_scan():
         for f, o, v, v2 in zip(fields, operators, values, value2s)
     ]
 
-    _search_job.start(
-        _run_playlist_search_scan(playlist_ids, criteria, exclude_playlist_ids)
-    )
-
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _search_job,
+        _run_playlist_search_scan(playlist_ids, criteria, exclude_playlist_ids),
         status_url=url_for("playlist_search_scan_status"),
         cancel_url=url_for("playlist_search_scan_cancel"),
         result_url=url_for("playlist_search_scan_result"),
@@ -2547,10 +2588,9 @@ def album_swap_scan():
     if not album_id or not playlist_ids:
         return redirect(url_for("album_swap_picker"))
 
-    _swap_job.start(_run_album_swap_scan(album_id, playlist_ids))
-
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _swap_job,
+        _run_album_swap_scan(album_id, playlist_ids),
         status_url=url_for("album_swap_scan_status"),
         cancel_url=url_for("album_swap_scan_cancel"),
         result_url=url_for("album_swap_scan_result"),
@@ -2574,10 +2614,9 @@ def album_swap_detect():
     if window not in album_switches_module.WINDOW_LABELS or not playlist_ids:
         return redirect(url_for("album_swap_picker"))
 
-    _swap_job.start(_run_album_switch_detect(window, playlist_ids))
-
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _swap_job,
+        _run_album_switch_detect(window, playlist_ids),
         status_url=url_for("album_swap_scan_status"),
         cancel_url=url_for("album_swap_scan_cancel"),
         result_url=url_for("album_swap_scan_result"),
@@ -2710,9 +2749,9 @@ def scrobble_fixes_scan():
         sp = None if cache_only else get_authenticated_client(long_running=True, cancel_check=cancel_check)
         return scrobble_fixes_module.scan(sp, cancel_check, cache_only=cache_only)
 
-    _fixes_job.start(target)
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _fixes_job,
+        target,
         status_url=url_for("scrobble_fixes_job_status"),
         cancel_url=url_for("scrobble_fixes_job_cancel"),
         result_url=url_for("scrobble_fixes_job_result"),
@@ -2735,9 +2774,9 @@ def scrobble_fixes_verify():
     if scrobble_fixes_module.get(key) is None:
         return redirect(url_for("scrobble_fixes_page"))
 
-    _fixes_job.start(lambda cancel_check: scrobble_fixes_module.verify(key, cancel_check))
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _fixes_job,
+        lambda cancel_check: scrobble_fixes_module.verify(key, cancel_check),
         status_url=url_for("scrobble_fixes_job_status"),
         cancel_url=url_for("scrobble_fixes_job_cancel"),
         result_url=url_for("scrobble_fixes_job_result"),
@@ -2919,9 +2958,9 @@ def listen_through_build():
         sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         return listen_songs_module.build_pool(sp, listen_store_module.load(), cancel_check)
 
-    _listen_job.start(target)
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _listen_job,
+        target,
         status_url=url_for("listen_through_job_status"),
         cancel_url=url_for("listen_through_job_cancel"),
         result_url=url_for("listen_through_job_result"),
@@ -3083,9 +3122,10 @@ def _listen_ready():
     return (pool, listen_store_module.load()) if pool else None
 
 
-def _listen_job_page(heading: str, description: str):
-    return render_template(
-        "progress.html",
+def _start_listen_job(target, heading: str, description: str):
+    return _start_job(
+        _listen_job,
+        target,
         status_url=url_for("listen_through_job_status"),
         cancel_url=url_for("listen_through_job_cancel"),
         result_url=url_for("listen_through_job_result"),
@@ -3115,8 +3155,8 @@ def listen_through_swaps_find():
             f"{result['matched']} with a Spotify version to review, {result['unmatched']} with none found."
         )}
 
-    _listen_job.start(target)
-    return _listen_job_page(
+    return _start_listen_job(
+        target,
         "Looking for Spotify versions…",
         "Searching Spotify for each local file. This takes a few minutes. Results are saved as it goes, so it's safe to cancel. "
         "Nothing is swapped until you approve it.",
@@ -3223,8 +3263,8 @@ def listen_through_transitions_find():
             f"already in the list and {result['missing']:,} that would add a song."
         )}
 
-    _listen_job.start(target)
-    return _listen_job_page(
+    return _start_listen_job(
+        target,
         "Finding transitions…",
         "Finding neighbouring album songs and how often you've played them back to back.",
     )
@@ -3580,8 +3620,8 @@ def listen_through_start():
             f"\"{run['playlist_name']}\" playlist."
         )}
 
-    _listen_job.start(target)
-    return _listen_job_page(
+    return _start_listen_job(
+        target,
         "Starting your listen-through…",
         "Shuffling the song list with each artist's songs spread apart, then making the up next playlist.",
     )
@@ -4053,10 +4093,9 @@ def most_played_scan():
         for f, o, v, v2 in zip(fields, operators, values, value2s)
     ]
 
-    _most_played_job.start(_run_most_played_scan(entity_type, period, count, criteria))
-
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _most_played_job,
+        _run_most_played_scan(entity_type, period, count, criteria),
         status_url=url_for("most_played_scan_status"),
         cancel_url=url_for("most_played_scan_cancel"),
         result_url=url_for("most_played_scan_result"),
@@ -4182,10 +4221,9 @@ def forgotten_favourites_scan():
     if not min_plays or not months or min_plays < 1 or months < 1:
         return redirect(url_for("forgotten_favourites_picker"))
 
-    _forgotten_job.start(_run_forgotten_favourites_scan(min_plays, months))
-
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _forgotten_job,
+        _run_forgotten_favourites_scan(min_plays, months),
         status_url=url_for("forgotten_favourites_scan_status"),
         cancel_url=url_for("forgotten_favourites_scan_cancel"),
         result_url=url_for("forgotten_favourites_scan_result"),
@@ -4358,10 +4396,9 @@ def find_more_scan():
         return redirect(url_for("find_more_picker"))
 
     include_known = request.args.get("include_known") == "1"
-    _find_more_job.start(_run_find_more_scan(playlist_ids, mode, years, max_listeners, include_known))
-
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _find_more_job,
+        _run_find_more_scan(playlist_ids, mode, years, max_listeners, include_known),
         status_url=url_for("find_more_scan_status"),
         cancel_url=url_for("find_more_scan_cancel"),
         result_url=url_for("find_more_scan_result"),
@@ -4531,10 +4568,9 @@ def old_songs_scan():
     ):
         return redirect(url_for("old_songs_picker"))
 
-    _old_songs_job.start(_run_old_songs_scan(year, count, min_plays, discovered_only))
-
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _old_songs_job,
+        _run_old_songs_scan(year, count, min_plays, discovered_only),
         status_url=url_for("old_songs_scan_status"),
         cancel_url=url_for("old_songs_scan_cancel"),
         result_url=url_for("old_songs_scan_result"),
@@ -4671,12 +4707,9 @@ def ranking_check_scan():
     if len(tier_ids) < 2 or not all(tier_ids) or not year_id:
         return redirect(url_for("ranking_check_picker"))
 
-    _ranking_job.start(
-        _run_ranking_check_scan(tier_ids, year_id, period, request.args.get("only_added") == "1")
-    )
-
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _ranking_job,
+        _run_ranking_check_scan(tier_ids, year_id, period, request.args.get("only_added") == "1"),
         status_url=url_for("ranking_check_scan_status"),
         cancel_url=url_for("ranking_check_scan_cancel"),
         result_url=url_for("ranking_check_scan_result"),
@@ -4867,10 +4900,9 @@ def playlist_overlap_scan():
     ):
         return redirect(url_for("playlist_overlap_picker"))
 
-    _overlap_job.start(_run_playlist_overlap(main_id, colour_ids))
-
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _overlap_job,
+        _run_playlist_overlap(main_id, colour_ids),
         status_url=url_for("playlist_overlap_scan_status"),
         cancel_url=url_for("playlist_overlap_scan_cancel"),
         result_url=url_for("playlist_overlap_scan_result"),
@@ -4991,10 +5023,9 @@ def listening_shape_prepare():
     max_span = (listening_shape_module.MAX_DAYS + 1) * 24 * 60 * 60
     if from_ts is None or to_ts is None or not 0 < to_ts - from_ts <= max_span:
         return redirect(url_for("listening_visuals"))
-    _visuals_job.start(_run_listening_shape(from_ts, to_ts, _visual_settings("30")))
-
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _visuals_job,
+        _run_listening_shape(from_ts, to_ts, _visual_settings("30")),
         status_url=url_for("listening_visuals_status"),
         cancel_url=url_for("listening_visuals_cancel"),
         result_url=url_for("listening_shape"),
@@ -5020,10 +5051,9 @@ def artist_river_prepare():
     if from_ts is None or to_ts is None or from_ts < 0 or to_ts <= from_ts:
         return redirect(url_for("listening_visuals"))
 
-    _visuals_job.start(_run_artist_river(from_ts, to_ts, _visual_settings("12m")))
-
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _visuals_job,
+        _run_artist_river(from_ts, to_ts, _visual_settings("12m")),
         status_url=url_for("listening_visuals_status"),
         cancel_url=url_for("listening_visuals_cancel"),
         result_url=url_for("artist_river"),
@@ -5063,10 +5093,9 @@ def colour_month_prepare():
     if from_ts is None or to_ts is None or not 0 < to_ts - from_ts <= 32 * 24 * 60 * 60:
         return redirect(url_for("listening_visuals"))
 
-    _visuals_job.start(_run_colour_month(from_ts, to_ts, _visual_settings("month")))
-
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _visuals_job,
+        _run_colour_month(from_ts, to_ts, _visual_settings("month")),
         status_url=url_for("listening_visuals_status"),
         cancel_url=url_for("listening_visuals_cancel"),
         result_url=url_for("colour_month"),
@@ -5149,10 +5178,9 @@ def playlist_prepend_scan():
     if not source_id or not destination_id or source_id == destination_id:
         return redirect(url_for("playlist_prepend_picker"))
 
-    _prepend_job.start(_run_playlist_prepend_scan(source_id, destination_id))
-
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _prepend_job,
+        _run_playlist_prepend_scan(source_id, destination_id),
         status_url=url_for("playlist_prepend_scan_status"),
         cancel_url=url_for("playlist_prepend_scan_cancel"),
         result_url=url_for("playlist_prepend_scan_result"),
@@ -5316,14 +5344,11 @@ def playlist_reorder_scan():
     if parsed is None:
         return redirect(url_for("playlist_reorder_picker"))
 
-    _reorder_job.start(
+    return _start_job(
+        _reorder_job,
         _run_playlist_reorder_scan(
             parsed["playlist_id"], parsed["mode"], parsed["sort_keys"], parsed["algorithm"]
-        )
-    )
-
-    return render_template(
-        "progress.html",
+        ),
         status_url=url_for("playlist_reorder_scan_status"),
         cancel_url=url_for("playlist_reorder_scan_cancel"),
         result_url=url_for("playlist_reorder_scan_result"),
@@ -5409,10 +5434,9 @@ def playlist_reorder_apply():
     if result is None or destination not in ("in_place", "new") or (destination == "new" and not new_name):
         return redirect(url_for("playlist_reorder_picker"))
 
-    _reorder_apply_job.start(_run_playlist_reorder_apply(result, destination, new_name))
-
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _reorder_apply_job,
+        _run_playlist_reorder_apply(result, destination, new_name),
         status_url=url_for("playlist_reorder_apply_status"),
         cancel_url=url_for("playlist_reorder_apply_cancel"),
         result_url=url_for("playlist_reorder_apply_result"),
@@ -5474,12 +5498,9 @@ def cascade_picker():
 
 
 def _start_cascade_run(steps: list[dict]):
-    global _cascade_run
-    _cascade_run = cascade_module.CascadeRun(steps)
-    _cascade_job.start(_run_cascade_prefetch(_cascade_run))
-
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _cascade_job,
+        _run_cascade_prefetch(cascade_module.CascadeRun(steps)),
         status_url=url_for("cascade_scan_status"),
         cancel_url=url_for("cascade_scan_cancel"),
         result_url=url_for("cascade_step"),
@@ -5556,9 +5577,9 @@ def cascade_auto_run_now():
         sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         cascade_scheduler.scan(sp, _default_cascade_steps, cancel_check)
 
-    _cascade_auto_job.start(target)
-    return render_template(
-        "progress.html",
+    return _start_job(
+        _cascade_auto_job,
+        target,
         status_url=url_for("cascade_auto_status"),
         cancel_url=url_for("cascade_auto_cancel"),
         result_url=url_for("notifications"),
