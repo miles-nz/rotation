@@ -22,11 +22,7 @@ snapshots_last_run.json
 job_failures.json
 .flask_secret_key
 settings.json
-settings.json.tmp
-settings.json.unreadable
 song_facts.json
-song_facts.json.tmp
-song_facts.json.unreadable
 scrobble_fixes.json
 listen_through.json
 listen_through_pool.json
@@ -35,3 +31,5 @@ listen_through_pairs.json
 listen_through_run.json
 listen-through-*.json
 kept_versions.json
+*.json.tmp
+*.json.unreadable

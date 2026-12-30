@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-import json
 import logging
 import threading
 from datetime import datetime, timezone
 
+import core.json_file as json_file
 from core.paths import DATA_DIR
 
 logger = logging.getLogger(__name__)
@@ -19,17 +19,11 @@ _lock = threading.Lock()
 
 
 def _read() -> dict[str, dict]:
-    if not KEPT_VERSIONS_PATH.exists():
-        return {}
-    try:
-        return json.loads(KEPT_VERSIONS_PATH.read_text())
-    except (json.JSONDecodeError, OSError):
-        logger.warning("kept versions file unreadable, starting fresh", exc_info=True)
-        return {}
+    return json_file.read(KEPT_VERSIONS_PATH, dict)
 
 
 def _save(kept: dict[str, dict]) -> None:
-    KEPT_VERSIONS_PATH.write_text(json.dumps(kept))
+    json_file.write(KEPT_VERSIONS_PATH, kept)
 
 
 def keep(swap: dict) -> None:

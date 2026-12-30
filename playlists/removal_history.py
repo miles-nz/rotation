@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import logging
 import threading
 import uuid
@@ -9,6 +8,7 @@ from datetime import datetime, timezone
 
 from spotipy import Spotify
 
+import core.json_file as json_file
 from core.paths import DATA_DIR
 import playlists.playlist_cache as playlist_cache_module
 
@@ -34,17 +34,11 @@ def _now() -> str:
 
 
 def _load() -> list[dict]:
-    if not HISTORY_PATH.exists():
-        return []
-    try:
-        return json.loads(HISTORY_PATH.read_text())
-    except (json.JSONDecodeError, OSError):
-        logger.warning("removal history file unreadable, starting fresh", exc_info=True)
-        return []
+    return json_file.read(HISTORY_PATH, list)
 
 
 def _save(entries: list[dict]) -> None:
-    HISTORY_PATH.write_text(json.dumps(entries[:MAX_ENTRIES]))
+    json_file.write(HISTORY_PATH, entries[:MAX_ENTRIES])
 
 
 def snapshot_removed(

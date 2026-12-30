@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-import json
 import logging
 import threading
 from datetime import datetime, timezone
 
+import core.json_file as json_file
 from core.paths import DATA_DIR
 
 logger = logging.getLogger(__name__)
@@ -22,17 +22,11 @@ _lock = threading.Lock()
 
 
 def _read() -> dict[str, dict]:
-    if not FILTER_IGNORES_PATH.exists():
-        return {}
-    try:
-        return json.loads(FILTER_IGNORES_PATH.read_text())
-    except (json.JSONDecodeError, OSError):
-        logger.warning("filter ignores file unreadable, starting fresh", exc_info=True)
-        return {}
+    return json_file.read(FILTER_IGNORES_PATH, dict)
 
 
 def _save(ignores: dict[str, dict]) -> None:
-    FILTER_IGNORES_PATH.write_text(json.dumps(ignores))
+    json_file.write(FILTER_IGNORES_PATH, ignores)
 
 
 def ignore(playlist_id: str, playlist_name: str, tracks: list[dict]) -> int:

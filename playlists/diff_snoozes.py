@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-import json
 import logging
 import threading
 from datetime import datetime, timedelta, timezone
 
+import core.json_file as json_file
 from core.paths import DATA_DIR
 
 SNOOZE_DAYS = 30
@@ -29,18 +29,12 @@ def _now() -> str:
 
 
 def _read() -> dict[str, dict]:
-    if not SNOOZE_PATH.exists():
-        return {}
-    try:
-        return json.loads(SNOOZE_PATH.read_text())
-    except (json.JSONDecodeError, OSError):
-        logger.warning("diff snoozes file unreadable, starting fresh", exc_info=True)
-        return {}
+    return json_file.read(SNOOZE_PATH, dict)
 
 
 def _save(snoozes: dict[str, dict]) -> None:
     now = _now()
-    SNOOZE_PATH.write_text(json.dumps({u: s for u, s in snoozes.items() if s["until"] > now}))
+    json_file.write(SNOOZE_PATH, {u: s for u, s in snoozes.items() if s["until"] > now})
 
 
 def _load() -> dict[str, dict]:

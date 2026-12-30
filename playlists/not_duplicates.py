@@ -1,13 +1,10 @@
 from __future__ import annotations
 
-import json
-import logging
 import threading
 from datetime import datetime, timezone
 
+import core.json_file as json_file
 from core.paths import DATA_DIR
-
-logger = logging.getLogger(__name__)
 
 # Duplicate groups marked "not a duplicate", keyed by the group's key (see
 # duplicates). Each remembers the exact copies (playlist + uri) it covered:
@@ -22,17 +19,11 @@ _lock = threading.Lock()
 
 
 def _read() -> dict[str, dict]:
-    if not NOT_DUPLICATES_PATH.exists():
-        return {}
-    try:
-        return json.loads(NOT_DUPLICATES_PATH.read_text())
-    except (json.JSONDecodeError, OSError):
-        logger.warning("not-duplicates file unreadable, starting fresh", exc_info=True)
-        return {}
+    return json_file.read(NOT_DUPLICATES_PATH, dict)
 
 
 def _save(marks: dict[str, dict]) -> None:
-    NOT_DUPLICATES_PATH.write_text(json.dumps(marks))
+    json_file.write(NOT_DUPLICATES_PATH, marks)
 
 
 def copies(group: dict) -> list[str]:

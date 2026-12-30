@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-import json
 import logging
 import threading
 from datetime import datetime, timedelta, timezone
 
+import core.json_file as json_file
 from core.paths import DATA_DIR
 
 SNOOZE_DAYS = 30
@@ -30,18 +30,12 @@ def _now() -> str:
 
 
 def _read() -> dict:
-    if not HIDDEN_PATH.exists():
-        return {"snoozes": {}, "blocked": {}}
-    try:
-        data = json.loads(HIDDEN_PATH.read_text())
-    except (json.JSONDecodeError, OSError):
-        logger.warning("find more hidden file unreadable, starting fresh", exc_info=True)
-        return {"snoozes": {}, "blocked": {}}
+    data = json_file.read(HIDDEN_PATH, dict)
     return {"snoozes": data.get("snoozes") or {}, "blocked": data.get("blocked") or {}}
 
 
 def _write(data: dict) -> None:
-    HIDDEN_PATH.write_text(json.dumps(data))
+    json_file.write(HIDDEN_PATH, data)
 
 
 def _load() -> dict:

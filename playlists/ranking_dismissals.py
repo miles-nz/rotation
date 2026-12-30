@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-import json
 import logging
 import threading
 from datetime import datetime, timezone
 
+import core.json_file as json_file
 from core.paths import DATA_DIR
 import lastfm.forgotten_favourites as forgotten_favourites
 
@@ -28,17 +28,11 @@ def _format(dt: datetime) -> str:
 
 
 def _read() -> dict[str, dict]:
-    if not DISMISSALS_PATH.exists():
-        return {}
-    try:
-        return json.loads(DISMISSALS_PATH.read_text())
-    except (json.JSONDecodeError, OSError):
-        logger.warning("ranking dismissals file unreadable, starting fresh", exc_info=True)
-        return {}
+    return json_file.read(DISMISSALS_PATH, dict)
 
 
 def _save(dismissals: dict[str, dict]) -> None:
-    DISMISSALS_PATH.write_text(json.dumps(dismissals))
+    json_file.write(DISMISSALS_PATH, dismissals)
 
 
 def _load() -> dict[str, dict]:
