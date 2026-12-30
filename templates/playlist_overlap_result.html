@@ -8,38 +8,38 @@ body {
   --tier-none: {{ none_colour.light }};
 }
 .overlap-scale { display: flex; align-items: stretch; gap: 2px; margin: 1rem 0 0.25rem; padding: 0; list-style: none; }
-.overlap-scale li { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.9rem; }
-.overlap-scale .bar { height: 1.3rem; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; line-height: 1; }
-.overlap-scale li:first-child .bar { border-radius: 4px 0 0 4px; }
-.overlap-scale li:last-child .bar { border-radius: 0 4px 4px 0; }
-.overlap-scale li:only-child .bar { border-radius: 4px; }
+.overlap-scale li { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.3rem; font-size: var(--size-md); }
+.overlap-scale .bar { height: 1.3rem; display: flex; align-items: center; justify-content: center; font-size: var(--size-sm); line-height: 1; }
+.overlap-scale li:first-child .bar { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+.overlap-scale li:last-child .bar { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.overlap-scale li:only-child .bar { border-radius: var(--radius-sm); }
 .overlap-scale .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .overlap-scale .count, .overlap-legend .count { color: var(--muted); }
-.overlap-ends { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-.overlap-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin: 0.75rem 0 1rem; padding: 0; list-style: none; font-size: 0.9rem; }
+.overlap-ends { display: flex; justify-content: space-between; font-size: var(--size-xs); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.overlap-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin: 0.75rem 0 1rem; padding: 0; list-style: none; font-size: var(--size-md); }
 .overlap-legend li { display: inline-flex; align-items: center; gap: 0.4rem; }
-.swatch { display: inline-flex; gap: 2px; width: 1.4rem; height: 0.8rem; border-radius: 3px; overflow: hidden; }
+.swatch { display: inline-flex; gap: 2px; width: 1.4rem; height: 0.8rem; border-radius: var(--radius-sm); overflow: hidden; }
 .swatch span { flex: 1; }
 .overlap-chart { position: relative; margin: 1rem 0 2rem; }
 .overlap-row { display: grid; grid-template-columns: 2.25rem 1fr; align-items: center; height: 16px; cursor: default; }
 .overlap-row .pos {
-  position: relative; height: 100%; font-size: 0.7rem; color: var(--muted);
+  position: relative; height: 100%; font-size: var(--size-xs); color: var(--muted);
   text-align: right; padding-right: 0.4rem;
 }
 .overlap-row .pos span { position: absolute; right: 0.4rem; top: 50%; transform: translateY(-50%); line-height: 1; }
 .band { display: flex; gap: 2px; height: 100%; }
-.band span { flex: 1; display: flex; align-items: center; padding-left: 0.3rem; font-size: 0.68rem; line-height: 1; overflow: hidden; }
+.band span { flex: 1; display: flex; align-items: center; padding-left: 0.3rem; font-size: var(--size-xs); line-height: 1; overflow: hidden; }
 .overlap-row:first-child .band span { border-top-left-radius: 4px; border-top-right-radius: 4px; }
 .overlap-row:last-child .band span { border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; }
 /* A playlist with no emoji is marked by its number instead; a badge in the
    page's own colours keeps it readable on every shade. */
-.num-marker { display: inline-block; min-width: 0.85em; padding: 0.05em 0.25em; border-radius: 3px; background: var(--bg); color: var(--text); font-size: 0.65rem; font-weight: 600; text-align: center; line-height: 1.2; }
+.num-marker { display: inline-block; min-width: 0.85em; padding: 0.05em 0.25em; border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font-size: var(--size-xs); font-weight: 600; text-align: center; line-height: 1.2; }
 .overlap-row.active .band { outline: 2px solid var(--text); outline-offset: 1px; position: relative; z-index: 1; }
 .overlap-tooltip {
   position: absolute; pointer-events: none; display: none; z-index: 2; left: 3rem; right: 0.5rem;
   max-width: 20rem; margin-left: auto;
   background: var(--panel-bg); color: var(--text); border: 1px solid var(--border);
-  border-radius: 6px; padding: 0.4rem 0.6rem; font-size: 0.85rem; line-height: 1.35;
+  border-radius: var(--radius-md); padding: 0.4rem 0.6rem; font-size: var(--size-sm); line-height: 1.35;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 .overlap-tooltip .where { color: var(--muted); }

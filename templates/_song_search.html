@@ -10,8 +10,8 @@
 .song-results { list-style: none; margin: 0; padding: 0; }
 .song-results li { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.45rem 0; border-top: 1px solid var(--border); }
 .song-results .name { font-weight: 600; }
-.song-results .meta { color: var(--muted); font-size: 0.82rem; }
-.song-results button { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.8rem; border: 1px solid var(--accent); border-radius: 999px; background: var(--bg); color: inherit; cursor: pointer; flex-shrink: 0; }
+.song-results .meta { color: var(--muted); font-size: var(--size-sm); }
+.song-results button { font: inherit; font-size: var(--size-sm); padding: 0.3rem 0.8rem; border: 1px solid var(--accent); border-radius: 999px; background: var(--bg); color: inherit; cursor: pointer; flex-shrink: 0; }
 .song-results button:disabled { border-color: var(--border-light); color: var(--muted); cursor: default; }
 </style>
 <form class="song-search" method="post" action="{{ action }}" data-kind="{{ kind }}" data-search-url="{{ url_for('api_listen_through_search') }}?for={{ kind }}">

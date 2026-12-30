@@ -1,14 +1,14 @@
 {% extends "base.html" %} {% block title %}Duplicates - rotation{% endblock %}
 {% block extra_style %}
 .dup-title { font-weight: bold; margin-bottom: 0.5rem; }
-.dup-embed { border-radius: 12px; overflow: hidden; height: 80px; margin-bottom: 0.5rem; background: var(--bg); }
+.dup-embed { border-radius: var(--radius-lg); overflow: hidden; height: 80px; margin-bottom: 0.5rem; background: var(--bg); }
 .dup-embed iframe { display: block; border: none; }
 .occurrence { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; cursor: pointer; }
 .occurrence .playlist-name { flex: 1; }
-.occurrence .added-date { color: var(--muted); font-size: 0.85rem; text-align: right; white-space: nowrap; }
-.copies-note { display: block; color: var(--muted); font-size: 0.85rem; }
+.occurrence .added-date { color: var(--muted); font-size: var(--size-sm); text-align: right; white-space: nowrap; }
+.copies-note { display: block; color: var(--muted); font-size: var(--size-sm); }
 .release + .release { margin-top: 1rem; }
-.release-title { color: var(--muted); font-size: 0.9rem; margin-bottom: 0.4rem; }
+.release-title { color: var(--muted); font-size: var(--size-md); margin-bottom: 0.4rem; }
 .not-duplicate { color: var(--muted); }
 {% endblock %} {% block content %}
 <h1>Duplicates</h1>

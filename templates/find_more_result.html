@@ -9,17 +9,18 @@ body { max-width: 80rem; }
 tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45; }
 .preview-embed { display: block; }
 .preview-embed.album { height: 152px; }
-.why { color: var(--muted); font-size: 0.8rem; }
-.source-badge { display: inline-block; font-size: 0.7rem; border: 1px solid var(--border); border-radius: 999px; padding: 0.05rem 0.45rem; margin-right: 0.25rem; color: var(--muted); white-space: nowrap; }
-.known-badge { display: inline-block; font-size: 0.7rem; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 0.05rem 0.45rem; margin: 0.15rem 0; }
-.tag { display: inline-block; font-size: 0.75rem; background: var(--secondary-bg); border-radius: 4px; padding: 0.05rem 0.35rem; margin: 0 0.2rem 0.2rem 0; white-space: nowrap; }
-.side-check { white-space: nowrap; font-size: 0.8rem; color: var(--muted); }
-.thumb { width: 40px; height: 40px; border-radius: 4px; object-fit: cover; display: block; }
+.why { color: var(--muted); font-size: var(--size-sm); }
+.tag.known { margin: 0.15rem 0; }
+/* What it sounds like, filled in to set it apart from where it was suggested. */
+.tag.sound { background: var(--secondary-bg); border-color: transparent; color: inherit; }
+.tag.source, .tag.sound { margin: 0 0.2rem 0.2rem 0; white-space: nowrap; }
+.side-check { white-space: nowrap; font-size: var(--size-sm); color: var(--muted); }
+.thumb { width: 40px; height: 40px; border-radius: var(--radius-sm); object-fit: cover; display: block; }
 .artist-cards { display: grid; gap: 1rem; margin: 1rem 0; }
-.artist-card { border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1rem; }
+.artist-card { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.9rem 1rem; }
 .card-head { display: flex; gap: 0.9rem; align-items: flex-start; }
-.card-head img, .card-head .no-image { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; flex: none; background: var(--secondary-bg); }
-.card-head h2 { margin: 0 0 0.2rem; font-size: 1.05rem; }
+.card-head img, .card-head .no-image { width: 64px; height: 64px; border-radius: var(--radius-md); object-fit: cover; flex: none; background: var(--secondary-bg); }
+.card-head h2 { margin: 0 0 0.2rem; font-size: var(--size-lg); }
 .card-head .card-meta { flex: 1; min-width: 0; }
 .card-tracks { list-style: none; padding: 0; margin: 0.75rem 0 0; }
 .card-tracks li { padding: 0.35rem 0; border-top: 1px solid var(--border); }
@@ -37,15 +38,15 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
         Similar to {{ artist.seeds[:3] | join(', ') }}{% if artist.seeds | length > 3 %} and {{ artist.seeds | length - 3 }} more{% endif %}
     </span>
     {% endif %}
-    {% if artist.known %}<br /><span class="known-badge">
+    {% if artist.known %}<br /><span class="tag strong known">
         {%- if artist.known == "library" %}In your library · {% elif artist.known == "scrobbled" %}You've played them {{ "{:,}".format(artist.your_scrobbles) }} times · {% endif -%}
         songs you haven't heard</span>{% endif %}
 {%- endmacro %}
 {% macro sources(artist) -%}
-    {% for s in artist.sources %}<span class="source-badge">{{ s }}</span>{% endfor %}
+    {% for s in artist.sources %}<span class="tag source">{{ s }}</span>{% endfor %}
 {%- endmacro %}
 {% macro tags(artist) -%}
-    {% for t in artist.shared_tags %}<span class="tag">{{ t }}</span>{% endfor %}
+    {% for t in artist.shared_tags %}<span class="tag sound">{{ t }}</span>{% endfor %}
 {%- endmacro %}
 {% macro listeners(artist) -%}
     {% if artist.listeners is not none %}{{ "{:,}".format(artist.listeners) }} listeners{% endif %}
@@ -61,7 +62,7 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
     {% if result.include_known %}Including songs you haven't heard by artists you know.{% endif %}
 </p>
 {% if result.profile_tags %}
-<p class="hint">The playlist's sound on Last.fm: {% for t in result.profile_tags %}<span class="tag">{{ t }}</span>{% endfor %}</p>
+<p class="hint">The playlist's sound on Last.fm: {% for t in result.profile_tags %}<span class="tag sound">{{ t }}</span>{% endfor %}</p>
 {% endif %}
 
 {% if result.listenbrainz_failed %}

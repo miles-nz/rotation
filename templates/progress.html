@@ -5,14 +5,14 @@
 #now { min-height: 4.6rem; margin: 1.5rem 0; }
 .progress-row { margin-bottom: 0.8rem; }
 .progress-label { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 0.4rem; }
-.progress-label .count { color: var(--muted); font-size: 0.9rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.progress-track { background: var(--secondary-bg); border-radius: 4px; height: 0.5rem; overflow: hidden; }
-.progress-fill { background: var(--accent); height: 100%; width: 0; border-radius: 4px; transition: width 0.4s ease; }
-#latest { margin: 0; font-size: 0.9rem; overflow-wrap: anywhere; }
+.progress-label .count { color: var(--muted); font-size: var(--size-md); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.progress-track { background: var(--secondary-bg); border-radius: var(--radius-sm); height: 0.5rem; overflow: hidden; }
+.progress-fill { background: var(--accent); height: 100%; width: 0; border-radius: var(--radius-sm); transition: width 0.4s ease; }
+#latest { margin: 0; font-size: var(--size-md); overflow-wrap: anywhere; }
 .error { color: var(--error); overflow-wrap: anywhere; }
 details { margin-top: 1.5rem; }
-summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
-#log { margin: 0.6rem 0 0; max-height: 20rem; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); font-size: 0.8rem; line-height: 1.5; }
+summary { cursor: pointer; color: var(--muted); font-size: var(--size-md); }
+#log { margin: 0.6rem 0 0; max-height: 20rem; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); font-size: var(--size-sm); line-height: 1.5; }
 {% endblock %}
 {% block content %}
 <h1><span class="spinner" id="spinner"></span><span id="heading">{{ heading | default('Working…') }}</span></h1>

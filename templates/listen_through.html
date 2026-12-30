@@ -1,19 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Listen Through - rotation{% endblock %}
 {% block extra_style %}
-.lt-card { border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1rem; margin: 1rem 0; background: var(--panel-bg); }
-.lt-card h2 { margin: 0 0 0.4rem; font-size: 1.15rem; }
-.lt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
-.lt-actions .button { margin-right: 0; }
-.lt-small { font-size: 0.85rem; padding: 0.35rem 0.75rem !important; }
+.lt-small { font-size: var(--size-sm); padding: 0.35rem 0.75rem !important; }
 
 .source-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.6rem 0; }
 .source-tools input[type="search"] { flex: 1; min-width: 10rem; }
-.source-list { max-height: 22rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 0.25rem 0.6rem; }
+.source-list { max-height: 22rem; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.25rem 0.6rem; }
 .source-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border); cursor: pointer; }
 .source-row:last-child { border-bottom: none; }
 .source-row input, .pick-row input { width: 1.15rem; height: 1.15rem; flex-shrink: 0; }
-.source-row .count { margin-left: auto; color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+.source-row .count { margin-left: auto; color: var(--muted); font-size: var(--size-sm); white-space: nowrap; }
 .source-row[hidden] { display: none; }
 .source-row.liked { font-weight: 600; }
 
@@ -25,19 +21,18 @@
 
 .artist-add { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0; }
 .artist-add input[type="text"] { flex: 1; min-width: 10rem; }
-details.artist { border: 1px solid var(--border); border-radius: 8px; margin: 0.6rem 0; }
+details.artist { border: 1px solid var(--border); border-radius: var(--radius-md); margin: 0.6rem 0; }
 details.artist > summary { cursor: pointer; padding: 0.65rem 0.8rem; font-weight: 600; }
-details.artist > summary .hint { font-weight: 400; font-size: 0.85rem; }
+details.artist > summary .hint { font-weight: 400; font-size: var(--size-sm); }
 details.artist > form { padding: 0 0.8rem 0.8rem; }
-.pick-list { max-height: 26rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 0.15rem 0.6rem; }
+.pick-list { max-height: 26rem; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.15rem 0.6rem; }
 .pick-row { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.45rem 0; border-bottom: 1px solid var(--border); cursor: pointer; line-height: 1.3; }
 .pick-row:last-child { border-bottom: none; }
-.pick-row .meta { color: var(--muted); font-size: 0.82rem; }
-.pick-row .plays { margin-left: auto; color: var(--muted); font-size: 0.82rem; white-space: nowrap; padding-left: 0.5rem; }
-.badge { font-size: 0.7rem; padding: 0.05rem 0.4rem; border: 1px solid var(--border-light); border-radius: 999px; color: var(--muted); margin-left: 0.3rem; vertical-align: 0.1em; }
+.pick-row .meta { color: var(--muted); font-size: var(--size-sm); }
+.pick-row .plays { margin-left: auto; color: var(--muted); font-size: var(--size-sm); white-space: nowrap; padding-left: 0.5rem; }
 details.import { margin-top: 0.8rem; }
-details.import summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
-details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem; margin-top: 0.5rem; font-family: monospace; font-size: 0.85rem; }
+details.import summary { cursor: pointer; color: var(--muted); font-size: var(--size-md); }
+details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem; margin-top: 0.5rem; font-family: monospace; font-size: var(--size-sm); }
 {% endblock %}
 {% block content %}
 <h1>Listen Through</h1>
@@ -137,7 +132,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
                     <input type="hidden" name="shown" value="{{ row.key }}" />
                     <input type="checkbox" name="tick" value="{{ row.key }}" {% if row.ticked %}checked{% endif %} />
                     <span>
-                        {{ row.name }}{% if not row.main %}<span class="badge">feature</span>{% endif %}
+                        {{ row.name }}{% if not row.main %}<span class="tag">feature</span>{% endif %}
                         <span class="meta"><br />{{ row.artists }}{% if row.albums %} · {{ row.albums | join(" / ") }}{% endif %}</span>
                     </span>
                     <span class="plays">{{ row.plays }} play{{ "s" if row.plays != 1 }}</span>

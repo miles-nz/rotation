@@ -1,11 +1,11 @@
-{% extends "base.html" %} {% block title %}Track Search - rotation{% endblock %} {% block extra_style %} .search-input { font-size: 1.1rem;
+{% extends "base.html" %} {% block title %}Track Search - rotation{% endblock %} {% block extra_style %} .search-input { font-size: var(--size-lg);
 padding: 0.6rem 0.8rem; width: 100%; max-width: 30rem; box-sizing: border-box;
 } .search-input:focus { outline: 2px
 solid var(--accent); outline-offset: -1px; } .result-title { display:
 flex; align-items: center; gap: 0.6rem; font-weight: bold; margin-bottom:
-0.5rem; } .result-thumb { width: 2.5rem; height: 2.5rem; border-radius: 4px;
+0.5rem; } .result-thumb { width: 2.5rem; height: 2.5rem; border-radius: var(--radius-sm);
 object-fit: cover; background: var(--thumb-bg); flex-shrink: 0; } .result-embed {
-border-radius: 12px; overflow: hidden; height: 80px; background: var(--bg); } .result-embed iframe { display: block; border: none; } {% endblock %} {% block
+border-radius: var(--radius-lg); overflow: hidden; height: 80px; background: var(--bg); } .result-embed iframe { display: block; border: none; } {% endblock %} {% block
 content %}
 <h1>Track Search</h1>
 <p>

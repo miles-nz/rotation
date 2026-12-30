@@ -3,37 +3,28 @@
 {% block title %}Transitions - Listen Through - rotation{% endblock %}
 {% block nav %}<p class="nav"><a href="{{ url_for('listen_through_page') }}#transitions">← Listen Through</a></p>{% endblock %}
 {% block extra_style %}
-.lt-search { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8rem 0; }
-.lt-search input[type="search"] { flex: 1; min-width: 10rem; }
-.lt-search .button { margin-right: 0; }
 .album { margin: 1.75rem 0; }
 .album-head { margin-bottom: 0.75rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; }
 .album-head .title { font-weight: 600; flex: 1; min-width: 12rem; line-height: 1.3; }
 .album-head .title span { font-weight: 400; color: var(--muted); }
-.album-head button { font: inherit; font-size: 0.8rem; padding: 0.25rem 0.65rem; border: 1px solid var(--border-light); border-radius: 999px; background: var(--bg); color: inherit; cursor: pointer; }
+.album-head button { font: inherit; font-size: var(--size-sm); padding: 0.25rem 0.65rem; border: 1px solid var(--border-light); border-radius: 999px; background: var(--bg); color: inherit; cursor: pointer; }
 .pair { padding: 0.75rem 0; }
 .pair .songs { line-height: 1.35; }
 .pair .arrow { color: var(--muted); }
-.pair .meta { color: var(--muted); font-size: 0.82rem; margin-top: 0.15rem; }
+.pair .meta { color: var(--muted); font-size: var(--size-sm); margin-top: 0.15rem; }
 .pair .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1rem; margin-top: 0.45rem; }
 .pair .controls label { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
 .pair .controls input { width: 1.1rem; height: 1.1rem; }
-.pair .play { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.8rem; border: 1px solid var(--accent); border-radius: 999px; background: var(--bg); color: inherit; cursor: pointer; }
+.pair .play { font: inherit; font-size: var(--size-sm); padding: 0.3rem 0.8rem; border: 1px solid var(--accent); border-radius: 999px; background: var(--bg); color: inherit; cursor: pointer; }
 .pair .play:disabled { opacity: 0.6; cursor: default; }
-.tag { font-size: 0.7rem; padding: 0.05rem 0.4rem; border: 1px solid var(--border-light); border-radius: 999px; margin-left: 0.3rem; vertical-align: 0.1em; color: var(--muted); }
-.tag.adds { border-color: var(--warning); color: var(--warning); }
-.lt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1rem 0; }
-.lt-actions .button { margin-right: 0; }
-.lt-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0; }
-.lt-pager a { color: inherit; }
-.toast { position: fixed; left: 50%; bottom: calc(1.25rem + var(--float-room)); transform: translateX(-50%); max-width: min(90vw, 28rem); padding: 0.6rem 1rem; border-radius: 8px; background: #222; color: #fff; font-size: 0.9rem; box-shadow: 0 4px 16px rgba(0,0,0,0.3); z-index: 10; }
+.toast { position: fixed; left: 50%; bottom: calc(1.25rem + var(--float-room)); transform: translateX(-50%); max-width: min(90vw, 28rem); padding: 0.6rem 1rem; border-radius: var(--radius-md); background: #222; color: #fff; font-size: var(--size-md); box-shadow: 0 4px 16px rgba(0,0,0,0.3); z-index: 10; }
 .toast[hidden] { display: none; }
-.add-song { border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 0.8rem; margin: 0.8rem 0; }
+.add-song { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.6rem 0.8rem; margin: 0.8rem 0; }
 .add-song summary { cursor: pointer; font-weight: 600; }
 .added-list { list-style: none; padding: 0; margin: 0.3rem 0 0; }
 .added-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.35rem 0; border-top: 1px solid var(--border); }
 .added-list .muted { color: var(--muted); }
-.added-list button { font: inherit; font-size: 0.8rem; padding: 0.25rem 0.65rem; border: 1px solid var(--border-light); border-radius: 999px; background: var(--bg); color: inherit; cursor: pointer; flex-shrink: 0; }
+.added-list button { font: inherit; font-size: var(--size-sm); padding: 0.25rem 0.65rem; border: 1px solid var(--border-light); border-radius: 999px; background: var(--bg); color: inherit; cursor: pointer; flex-shrink: 0; }
 {% endblock %}
 {% block content %}
 <h1>Transitions</h1>
@@ -112,9 +103,9 @@
         <div class="pair list-row">
             <input type="hidden" name="shown" value="{{ p.id }}" />
             <div class="songs">
-                {{ p.a.track_number }}. {{ p.a.name }}{% if p.missing == "a" %}<span class="tag adds">not in your list - joining adds it</span>{% endif %}{% if p.a.uri in added_uris %}<span class="tag">added by you</span>{% endif %}
+                {{ p.a.track_number }}. {{ p.a.name }}{% if p.missing == "a" %}<span class="tag caution">not in your list - joining adds it</span>{% endif %}{% if p.a.uri in added_uris %}<span class="tag">added by you</span>{% endif %}
                 <span class="arrow">→</span>
-                {{ p.b.track_number }}. {{ p.b.name }}{% if p.missing == "b" %}<span class="tag adds">not in your list - joining adds it</span>{% endif %}{% if p.b.uri in added_uris %}<span class="tag">added by you</span>{% endif %}
+                {{ p.b.track_number }}. {{ p.b.name }}{% if p.missing == "b" %}<span class="tag caution">not in your list - joining adds it</span>{% endif %}{% if p.b.uri in added_uris %}<span class="tag">added by you</span>{% endif %}
             </div>
             <div class="meta">
                 {% if p.together %}Played back to back {{ p.together }} time{{ "s" if p.together != 1 }}{% if p.plays %} of {{ p.plays }} play{{ "s" if p.plays != 1 }} of the first{% endif %}{% else %}Not played back to back{% endif %}

@@ -26,12 +26,12 @@
   .np-name, .np-artists, .np-album { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
   .np-text .cut { cursor: pointer; }
   .np-text .whole { -webkit-line-clamp: none !important; }
-  .np-art { position: relative; align-self: start; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--thumb-bg); color: var(--muted); display: flex; align-items: center; justify-content: center; }
+  .np-art { position: relative; align-self: start; aspect-ratio: 1; border-radius: var(--radius-lg); overflow: hidden; background: var(--thumb-bg); color: var(--muted); display: flex; align-items: center; justify-content: center; }
   .np-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .np-art svg { width: 25%; }
   .np svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .np-status, .np-album, .np-year { color: var(--muted); font-size: 0.95rem; line-height: 1.35; margin: 0; }
-  .np-status { font-size: 0.85rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .np-status { font-size: var(--size-sm); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .np-album { margin-top: 0.4rem; }
   .np-year { width: fit-content; cursor: default; }
   @media (hover: hover) {
@@ -42,9 +42,9 @@
   .np-artists { font-size: 1.25rem; line-height: 1.3; margin: 0 0 0.2rem; }
   .np-bar { height: 4px; border-radius: 2px; background: var(--secondary-bg); margin-top: 1.1rem; overflow: hidden; }
   .np-bar div { height: 100%; width: 0; background: var(--accent); }
-  .np-times { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.8rem; margin: 0.3rem 0 0.6rem; font-variant-numeric: tabular-nums; }
+  .np-times { display: flex; justify-content: space-between; color: var(--muted); font-size: var(--size-sm); margin: 0.3rem 0 0.6rem; font-variant-numeric: tabular-nums; }
   .np-controls { display: grid; grid-template-columns: 1fr 1.3fr 1fr; align-items: center; gap: 0.6rem; width: 14rem; max-width: 100%; margin: 0 auto; }
-  .np button { font: inherit; font-size: 0.9rem; min-height: 44px; border: 1px solid var(--border-light); border-radius: 8px; background: var(--glass, none); color: inherit; cursor: pointer; padding: 0 0.8rem; }
+  .np button { font: inherit; font-size: var(--size-md); min-height: 44px; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--glass, none); color: inherit; cursor: pointer; padding: 0 0.8rem; }
   .np-controls button { aspect-ratio: 1; border: 0; border-radius: 50%; background: none; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
   .np-controls svg { width: 78%; fill: currentColor; stroke-width: 3; }
   .np-controls [data-action="toggle"] svg { width: 89%; }
@@ -53,14 +53,14 @@
   .np-more, .np-heading { display: none; }
   .np-facts { display: flex; flex-direction: column; }
   .np-fact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.7rem 0; border-top: 1px solid var(--border); }
-  .np-label, .np-stats dt { color: var(--muted); font-size: 0.9rem; }
+  .np-label, .np-stats dt { color: var(--muted); font-size: var(--size-md); }
   .np-periods { padding: 0.9rem 0 0; border-top: 1px solid var(--border); }
   .np-periods:not([hidden]) + .np-stats { border-top: 0; }
   .np-stats { display: grid; grid-template-rows: auto auto; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.9rem 1.25rem; margin: 0; padding: 0.9rem 0; border-top: 1px solid var(--border); }
-  .np-stats dd { margin: 0.15rem 0 0; font-size: 1.1rem; font-weight: 600; line-height: 1.3; }
+  .np-stats dd { margin: 0.15rem 0 0; font-size: var(--size-lg); font-weight: 600; line-height: 1.3; }
   .np-stats a { color: inherit; }
   .np-facts button:where(:not(.button)), .np-pending button {
-    font: inherit; font-size: 0.9rem; min-height: 40px; padding: 0 0.8rem; border: 1px solid var(--border-light); border-radius: 8px;
+    font: inherit; font-size: var(--size-md); min-height: 40px; padding: 0 0.8rem; border: 1px solid var(--border-light); border-radius: var(--radius-md);
     background: var(--glass, none); color: inherit; cursor: pointer;
   }
   /* What's selected. It's neutral, but when Settings has the cover's colours
@@ -91,7 +91,7 @@
   .np-page .np-segments button { flex: 1 1 0; min-width: 0; padding: 0; border: 0; background: none; font-weight: 500; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
   .np-thumb {
     --step: calc(100% / var(--count)); position: absolute; inset: 3px; display: flex; pointer-events: none;
-    background: var(--accent-fill); color: var(--on-accent); font-size: 0.9rem; font-weight: 500;
+    background: var(--accent-fill); color: var(--on-accent); font-size: var(--size-md); font-weight: 500;
     clip-path: inset(0 calc((var(--count) - 1 - var(--at, 0)) * var(--step)) 0 calc(var(--at, 0) * var(--step)) round 8px);
     transition: clip-path 0.25s cubic-bezier(0.3, 0.9, 0.3, 1);
   }
@@ -103,12 +103,12 @@
   .np-lists { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
   .np-lists .np-label { flex-shrink: 0; }
   /* The same size as the buttons in the menu. */
-  .np-fact .np-add { margin-right: 0; width: 5.5rem; box-sizing: border-box; padding: 0.6rem 0.8rem; font-size: 0.9rem; text-align: center; }
+  .np-fact .np-add { margin-right: 0; width: 5.5rem; box-sizing: border-box; padding: 0.6rem 0.8rem; font-size: var(--size-md); text-align: center; }
   /* Names with dots between them. In boxes they'd look like buttons. */
   .np-chip { line-height: 1.5; overflow-wrap: anywhere; }
   .np-chip:has(+ .np-chip)::after { content: " ·"; color: var(--muted); }
   .np-picker { flex-basis: 100%; display: flex; gap: 0.5rem; }
-  .np-pending { background: var(--glass, none); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding: 0.8rem 1rem; margin-bottom: 0.7rem; border: 1px solid var(--pick); border-radius: 10px; }
+  .np-pending { background: var(--glass, none); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding: 0.8rem 1rem; margin-bottom: 0.7rem; border: 1px solid var(--pick); border-radius: var(--radius-md); }
   .np-pending p { margin: 0; flex: 1; min-width: 12rem; }
   .np-pending div { display: flex; gap: 0.5rem; }
   .np-message { margin: 0; }
@@ -219,7 +219,7 @@
     .np-times { line-height: 15px; margin: 5px 0 -2px; }
     .np-controls { position: relative; margin: auto; }
     .np-stats { grid-template: none; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; gap: 0.9rem 0.75rem; }
-    .np-stats dd { font-size: 1rem; }
+    .np-stats dd { font-size: var(--size-base); }
     .np-ranking .np-ranks { flex-basis: 100%; }
     .np-ranks button { flex: 1; }
     .np-lists { display: block; }

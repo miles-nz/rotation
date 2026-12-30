@@ -2,15 +2,7 @@
 {% block title %}{{ title }} - Listen Through - rotation{% endblock %}
 {% block nav %}<p class="nav"><a href="{{ url_for('listen_through_page') }}">← Listen Through</a></p>{% endblock %}
 {% block extra_style %}
-.lt-search { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8rem 0; }
-.lt-search input[type="search"] { flex: 1; min-width: 10rem; }
-.lt-search .button { margin-right: 0; }
-.lt-row { padding: 0.5rem 0; border-bottom: 1px solid var(--border); line-height: 1.35; }
-.lt-row .meta { color: var(--muted); font-size: 0.82rem; }
-.lt-row .dropped { color: var(--muted); font-size: 0.85rem; margin-top: 0.15rem; }
-.lt-row .tag { font-size: 0.7rem; padding: 0.05rem 0.4rem; border: 1px solid var(--border-light); border-radius: 999px; margin-left: 0.3rem; vertical-align: 0.1em; }
-.lt-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0; }
-.lt-pager a { color: inherit; }
+.lt-row .dropped { color: var(--muted); font-size: var(--size-sm); margin-top: 0.15rem; }
 {% endblock %}
 {% block content %}
 {% macro meta(t) -%}

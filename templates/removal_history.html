@@ -4,8 +4,8 @@ endblock %} {% block extra_style %}
   .history-entry > summary { cursor: pointer; padding: 0.9rem 0; list-style-position: inside; }
   .history-entry > summary .track-meta { display: block; margin-top: 0.2rem; }
   .history-entry-body { padding: 0 0 1rem 1.1rem; }
-  .history-entry h3 { font-size: 1rem; margin: 1rem 0 0.25rem; }
-  .history-status { color: var(--muted); font-size: 0.85rem; margin-left: auto; }
+  .history-entry h3 { font-size: var(--size-base); margin: 1rem 0 0.25rem; }
+  .history-status { color: var(--muted); font-size: var(--size-sm); margin-left: auto; }
 {% endblock %} {% block content %}
 <h1>Removal History</h1>
 <p class="hint">

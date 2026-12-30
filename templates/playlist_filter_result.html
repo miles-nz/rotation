@@ -1,8 +1,8 @@
 {% extends "base.html" %} {% block title %}Matches - rotation{% endblock %} {%
 block extra_style %} .version-warning { display: block; color: var(--warning);
-font-size: 0.85rem; flex-basis: 100%; margin-left: 1.6rem; }
+font-size: var(--size-sm); flex-basis: 100%; margin-left: 1.6rem; }
 #version-check-summary { color: var(--warning); } .ignore-option {
-margin-left: auto; color: var(--muted); font-size: 0.85rem; display: flex;
+margin-left: auto; color: var(--muted); font-size: var(--size-sm); display: flex;
 align-items: center; gap: 0.3rem; cursor: pointer; } {% endblock %} {% block
 content %}
 <h1>Matches</h1>

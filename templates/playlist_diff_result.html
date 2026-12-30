@@ -1,7 +1,7 @@
 {% extends "base.html" %} {% block title %}Playlist Diff - rotation{% endblock
 %} {% block extra_style %}
 .diff-title { font-weight: bold; margin-bottom: 0.5rem; }
-.diff-embed { border-radius: 12px; overflow: hidden; height: 80px; margin-bottom: 0.5rem; background: var(--bg); }
+.diff-embed { border-radius: var(--radius-lg); overflow: hidden; height: 80px; margin-bottom: 0.5rem; background: var(--bg); }
 .diff-embed iframe { display: block; border: none; }
 .diff-target { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0; cursor: pointer; }
 {% endblock %} {% block content
