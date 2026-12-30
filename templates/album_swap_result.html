@@ -148,14 +148,16 @@
         </section>
         {% endfor %}
 
-        <p style="margin-top: 1.5rem">
-            <button class="button" type="submit" id="apply-submit">
-                Swap selected
-            </button>
-            <a class="button secondary" href="{{ url_for('album_swap_picker') }}"
-                >Cancel</a
-            >
-        </p>
+        <div class="action-bar">
+            <div class="buttons">
+                <button class="button" type="submit" id="apply-submit">
+                    Swap selected
+                </button>
+                <a class="button secondary" href="{{ url_for('album_swap_picker') }}"
+                    >Cancel</a
+                >
+            </div>
+        </div>
     </form>
     {% endif %}
 
@@ -183,19 +185,22 @@
     {{ swap_row(swap) }}
     {% endfor %}
 
-    <p style="margin-top: 1.5rem">
-        <button class="button" type="submit" id="apply-submit">
-            Swap selected
-        </button>
-        <a class="button secondary" href="{{ url_for('album_swap_picker') }}"
-            >Cancel</a
-        >
-    </p>
+    <div class="action-bar">
+        <div class="buttons">
+            <button class="button" type="submit" id="apply-submit">
+                Swap selected
+            </button>
+            <a class="button secondary" href="{{ url_for('album_swap_picker') }}"
+                >Cancel</a
+            >
+        </div>
+    </div>
 </form>
 {% endif %}
 
 <script src="{{ url_for('static', filename='track_count.js') }}"></script>
 {% if swaps %}
+<script src="{{ url_for('static', filename='action_bar.js') }}"></script>
 <script>
     (function () {
         const selectAll = document.getElementById("select-all");

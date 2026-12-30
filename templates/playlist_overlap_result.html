@@ -35,14 +35,7 @@ body {
    page's own colours keeps it readable on every shade. */
 .num-marker { display: inline-block; min-width: 0.85em; padding: 0.05em 0.25em; border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font-size: var(--size-xs); font-weight: 600; text-align: center; line-height: 1.2; }
 .overlap-row.active .band { outline: 2px solid var(--text); outline-offset: 1px; position: relative; z-index: 1; }
-.overlap-tooltip {
-  position: absolute; pointer-events: none; display: none; z-index: 2; left: 3rem; right: 0.5rem;
-  max-width: 20rem; margin-left: auto;
-  background: var(--panel-bg); color: var(--text); border: 1px solid var(--border);
-  border-radius: var(--radius-md); padding: 0.4rem 0.6rem; font-size: var(--size-sm); line-height: 1.35;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-.overlap-tooltip .where { color: var(--muted); }
+#overlap-tooltip { left: 3rem; right: 0.5rem; max-width: 20rem; margin-left: auto; }
 {% endblock %}
 {% block dark_style %}
 body {
@@ -100,7 +93,7 @@ body {
         </div>
     </div>
     {% endfor %}
-    <div class="overlap-tooltip" id="overlap-tooltip"></div>
+    <div class="tooltip" id="overlap-tooltip"></div>
 </div>
 {% endif %}
 

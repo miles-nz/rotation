@@ -23,9 +23,17 @@
   /* The Cascade step banner: a tint of the accent, in dark mode too. */
   --banner-bg: color-mix(in srgb, var(--accent) 14%, var(--bg));
   --banner-text: color-mix(in srgb, var(--accent) 75%, var(--text));
+  /* Frosted glass, for what floats over the page: --float for buttons, and the
+     denser --dropdown for anything with text to read. */
   --float-bg: rgb(255 255 255 / 0.64);
+  --float-blur: blur(22px) saturate(1.8);
+  --float-hover-bg: color-mix(in srgb, var(--text) 10%, var(--float-bg)); /* darker in light mode, lighter in dark */
   --dropdown-bg: rgb(255 255 255 / 0.8);
   --dropdown-dim: 1.1;
+  --dropdown-blur: blur(40px) saturate(1.8) brightness(var(--dropdown-dim));
+  /* Its edge, on glass that's part of the page, and on glass that floats. */
+  --rim: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.08);
+  --fill-edge: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 0 0 1px rgb(255 255 255 / 0.14); /* on the accent colour */
   --float-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(0 0 0 / 0.06), 0 10px 30px rgb(0 0 0 / 0.18);
   /* Text sizes: badges and chart labels, details under a name, tables and small
      controls, body text, and small headings. Bigger headings are set where they are. */
@@ -34,11 +42,16 @@
   --size-md: 0.9rem;
   --size-base: 1rem;
   --size-lg: 1.1rem;
-  /* Corners: small images and bars, controls and boxes, and large art and embeds.
-     Pills are 999px and circles 50%. */
+  /* Corners: small images and bars, controls and boxes, large art and embeds,
+     and glass panels. Pills are 999px and circles 50%. */
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 12px;
+  --radius-xl: 20px;
+}
+/* html:root so that it beats dark.css too. */
+@media (prefers-reduced-transparency: reduce) {
+  html:root { --float-bg: var(--panel-bg); --float-blur: none; --dropdown-bg: var(--panel-bg); --dropdown-blur: none; }
 }
 
 /* The app's main font. The second file has the rarer accented letters, and only
@@ -91,12 +104,26 @@ select {
    by keyboard (see base.html), except in boxes for typing in. */
 html:not(.using-keys) :focus:not(textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="button"], [type="submit"])) { outline: none; }
 a.button, button.button {
-  font-size: var(--size-base); line-height: 1.4; padding: 0.6rem 1.2rem; border-radius: var(--radius-md); border: none;
+  font-size: var(--size-base); line-height: 1.4; padding: 0.6rem 1.2rem; border-radius: 999px; border: none;
   background: var(--accent-fill); color: var(--on-accent); cursor: pointer; text-decoration: none;
   display: inline-block; margin-right: 0.5rem;
 }
 a.button.secondary, button.button.secondary { background: var(--secondary-bg); color: var(--secondary-text); }
 button.button:disabled { cursor: default; opacity: 0.6; }
+/* Glass buttons: without these rules they're solid. The main one is tinted, so
+   it still stands out. There's no blur, as they scroll with what's behind them. */
+a.button, button.button {
+  background: color-mix(in srgb, var(--accent-fill) 80%, transparent);
+  box-shadow: var(--fill-edge), 0 2px 8px rgb(0 0 0 / 0.18);
+}
+a.button.secondary, button.button.secondary { background: var(--float-bg); color: var(--text); box-shadow: var(--rim); }
+@media (prefers-reduced-transparency: reduce) { :is(a, button).button:not(.secondary) { background: var(--accent-fill); } }
+a.button, button.button { transition: background-color 0.15s ease; }
+@media (hover: hover) {
+  :is(a, button).button:not(.secondary, :disabled):hover { background: var(--accent-fill); }
+  :is(a, button).button.secondary:not(:disabled):hover { background: var(--float-hover-bg); }
+}
+/* End of glass buttons. */
 .warning { color: var(--warning); }
 .default-note { color: var(--muted); font-size: var(--size-md); }
 .hint { color: var(--muted); }
@@ -118,11 +145,12 @@ button.button:disabled { cursor: default; opacity: 0.6; }
 .combo-input { width: 100%; }
 .combo-input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .combo-panel {
-  display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 10;
-  background: var(--panel-bg); border: 1px solid var(--border-light); border-radius: var(--radius-md); margin-top: 0.25rem;
-  max-height: 16rem; overflow-y: auto; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 10; box-sizing: border-box;
+  border-radius: var(--radius-xl); margin-top: 0.4rem; padding: 8px; scroll-padding: 8px;
+  max-height: 17rem; overflow-y: auto; overscroll-behavior: contain;
+  --hover-bg: color-mix(in srgb, var(--text) 9%, transparent);
 }
-.combo-option { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.6rem; cursor: pointer; }
+.combo-option { box-sizing: border-box; display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.6rem; border-radius: var(--radius-lg); cursor: pointer; }
 .combo-option:hover, .combo-option.highlighted { background: var(--hover-bg); }
 .combo-thumb { width: 2rem; height: 2rem; border-radius: var(--radius-sm); object-fit: cover; background: var(--thumb-bg); flex-shrink: 0; }
 .combo-thumb.placeholder { display: flex; align-items: center; justify-content: center; font-size: var(--size-base); }
@@ -173,6 +201,7 @@ fieldset > :last-child, fieldset > div > :last-child { margin-bottom: 0; }
 :root { --float-room: 0px; }
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
 .page-head .nav, .page-head h1 { margin: 0 auto 0 0; }
+.action-group { display: flex; }
 .page-actions { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; }
 /* The bell, the menu's button and the X that closes them: round, and all but the bell on frosted glass. */
 .menu-button, .round-button {
@@ -181,13 +210,21 @@ fieldset > :last-child, fieldset > div > :last-child { margin-bottom: 0; }
 }
 .menu-button:not(.bell), .round-button, .page-head .menu-account {
   background: var(--float-bg); box-shadow: var(--float-shadow);
-  -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8);
+  -webkit-backdrop-filter: var(--float-blur); backdrop-filter: var(--float-blur);
 }
-.menu-button:not(.bell), .round-button { color: var(--float-icon, var(--accent)); }
+/* The same with text on it, so denser. */
+.panel.dropdown, .combo-panel, .toast, .tooltip, .action-bar.floating {
+  background: var(--dropdown-bg); box-shadow: var(--float-shadow);
+  -webkit-backdrop-filter: var(--dropdown-blur); backdrop-filter: var(--dropdown-blur);
+}
+/* What's behind can be any colour, so the grey is stronger. */
+.combo-panel, .tooltip { --muted: color-mix(in srgb, var(--text) 78%, transparent); }
+.menu-button:not(.bell), .round-button { color: var(--float-icon, var(--accent)); transition: background-color 0.15s ease; }
 .menu-button svg, .round-button svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (hover: hover) {
   .menu-button.bell:hover { color: var(--icon-hover); }
   .menu-button:not(.bell):hover { color: var(--float-hover, var(--icon-hover)); }
+  .menu-button:not(.bell):hover, .round-button:hover { background: var(--float-hover-bg); }
 }
 /* The bell's lines are slightly thinner than the logo's, which makes them look
    the same. The badge sits on its shoulder, with a gap cut out of the bell
@@ -202,9 +239,7 @@ fieldset > :last-child, fieldset > div > :last-child { margin-bottom: 0; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .panel { position: fixed; inset: 0; z-index: 50; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); outline: none; }
 .panel.dropdown {
-  position: absolute; inset: auto; width: 24rem; max-width: calc(100vw - 2rem); box-sizing: border-box; border-radius: 20px;
-  background: var(--dropdown-bg); box-shadow: var(--float-shadow);
-  -webkit-backdrop-filter: blur(40px) saturate(1.8) brightness(var(--dropdown-dim)); backdrop-filter: blur(40px) saturate(1.8) brightness(var(--dropdown-dim));
+  position: absolute; inset: auto; width: 24rem; max-width: calc(100vw - 2rem); box-sizing: border-box; border-radius: var(--radius-xl);
 }
 .dropdown .menu-body { margin: 1rem 0 0.25rem; }
 .dropdown .page-head { margin-bottom: 0.25rem; }
@@ -268,7 +303,7 @@ fieldset > :last-child, fieldset > div > :last-child { margin-bottom: 0; }
   .menu-links a { padding: 0.75rem 0; }
   .menu-account {
     background: var(--float-bg); box-shadow: var(--float-shadow);
-    -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8);
+    -webkit-backdrop-filter: var(--float-blur); backdrop-filter: var(--float-blur);
   }
   .has-menu .menu-float { display: flex; position: fixed; left: max(var(--float-gap), env(safe-area-inset-left)); bottom: var(--float-gap); z-index: 60; width: var(--float-size); height: var(--float-size); }
   /* Level with the menu button, on the other side. */
@@ -308,10 +343,49 @@ details.how summary { cursor: pointer; }
 /* A message about what just happened, or something to act on. */
 .notice { border: 1px solid var(--accent); border-radius: var(--radius-md); padding: 0.6rem 0.8rem; margin: 0.75rem 0; }
 
+/* A short message at the bottom of the screen that goes away by itself. */
+.toast {
+  position: fixed; left: 50%; bottom: calc(1.25rem + var(--float-room)); z-index: 10; transform: translateX(-50%);
+  box-sizing: border-box; width: max-content; max-width: min(90vw, 28rem); padding: 0.6rem 1.1rem; border-radius: var(--radius-xl); font-size: var(--size-md);
+}
+.toast[hidden] { display: none; }
+
+/* The buttons under a long list. They float over it on glass, then settle at the
+   end of it (see action_bar.js). The bar is the same height either way, and its
+   edges are outside the page's, so nothing moves as it settles. */
+.action-bar {
+  --edge: 8px; --gap: 1.25rem;
+  position: sticky; bottom: var(--gap); z-index: 5; box-sizing: border-box; width: fit-content; max-width: calc(100% + 2 * var(--edge));
+  margin: calc(1.5rem - var(--edge)) calc(-1 * var(--edge)); padding: var(--edge); border-radius: 29px;
+}
+.action-bar .buttons { display: flex; gap: 0.5rem; }
+.action-bar .button { flex-shrink: 0; margin: 0; white-space: nowrap; }
+.action-bar button.button { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.action-bar .warning { margin: 0.2rem 0.4rem 0.6rem; }
+.action-bar-end { height: 1px; margin-top: -1px; transform: translateY(1.25rem); visibility: hidden; }
+/* So moving down the list by keyboard doesn't end up under it. */
+html:has(.action-bar) { scroll-padding-bottom: 6rem; }
+@media (max-width: 600px) {
+  /* Level with the menu button, on the other side. The main button is on the
+     right, so it stays put when the other one appears beside it. */
+  .action-bar { --edge: 6px; --gap: var(--float-gap, 1.25rem); max-width: calc(100% + 1rem - var(--gap)); margin-left: auto; margin-right: calc(var(--gap) - 1rem); }
+  .action-bar .buttons { flex-direction: row-reverse; }
+  .action-bar .button.secondary { padding: 0.6rem 1rem; }
+  .action-bar.floating { max-width: calc(100vw - 2 * var(--gap) - var(--float-size, 0px) - 0.75rem); }
+  .action-bar.floating .button.secondary { display: none; }
+}
+
+/* Details of whatever is pointed at on a chart. */
+.tooltip {
+  position: absolute; z-index: 2; display: none; pointer-events: none; max-width: 16rem; padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-lg); font-size: var(--size-sm); line-height: 1.35;
+}
+.tooltip :is(.when, .where) { color: var(--muted); }
+
 /* A set of links or buttons to pick one from, such as views or filters. As on
    the homepage, only what's selected has a shape. */
 .choices { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.75rem 0; }
-.choices > :is(a, button) { font: inherit; font-size: var(--size-md); line-height: 1.4; padding: 0.55rem 0.8rem; border: 0; border-radius: var(--radius-md); background: none; color: inherit; text-decoration: none; cursor: pointer; }
+.choices > :is(a, button) { font: inherit; font-size: var(--size-md); line-height: 1.4; padding: 0.55rem 0.9rem; border: 0; border-radius: 999px; background: none; color: inherit; text-decoration: none; cursor: pointer; }
 .choices > :is(a, button):hover { background: var(--hover-bg); }
 .choices > :is([aria-current], [aria-pressed="true"]) { background: var(--accent-fill); color: var(--on-accent); }
 

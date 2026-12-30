@@ -97,6 +97,7 @@ function setupCombo(input, panel, initial, onPick) {
         input.value = p.name;
         close();
         if (onPick) onPick(p);
+        input.dispatchEvent(new CustomEvent("combo-pick", { bubbles: true, detail: p })); // for action_bar.js
     }
 
     input.addEventListener("focus", () => {

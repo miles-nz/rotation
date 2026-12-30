@@ -81,12 +81,13 @@ body { max-width: 75rem; }
     <input type="hidden" id="dest-playlist-id" name="destination_playlist_id" />
     <input type="hidden" id="dest-playlist-name" name="destination_playlist_name" />
 
-    <p class="warning" id="apply-error" style="display: none"></p>
-
-    <p style="margin-top: 1.5rem">
-        <button class="button" type="submit" id="apply-submit">Add to playlist</button>
-        <a class="button secondary" href="{{ url_for('forgotten_favourites_picker') }}">Back</a>
-    </p>
+    <div class="action-bar">
+        <p class="warning" id="apply-error" style="display: none"></p>
+        <div class="buttons">
+            <button class="button" type="submit" id="apply-submit">Add to playlist</button>
+            <a class="button secondary" href="{{ url_for('forgotten_favourites_picker') }}">Back</a>
+        </div>
+    </div>
 </form>
 {% endif %}
 
@@ -123,6 +124,7 @@ body { max-width: 75rem; }
 <script src="{{ url_for('static', filename='resizable_columns.js') }}"></script>
 <script src="{{ url_for('static', filename='stacked_rows.js') }}"></script>
 <script src="{{ url_for('static', filename='track_count.js') }}"></script>
+{% if results %}<script src="{{ url_for('static', filename='action_bar.js') }}"></script>{% endif %}
 <script>
     function formatDate(ts) {
         return ts ? new Date(ts * 1000).toISOString().slice(0, 10) : "";
@@ -218,7 +220,7 @@ body { max-width: 75rem; }
         selectAll.checked = RESULTS.length > 0 && selectedUris.size === RESULTS.length;
         selectAll.indeterminate = selectedUris.size > 0 && selectedUris.size < RESULTS.length;
         document.getElementById("apply-submit").textContent = selectedUris.size
-            ? `Add ${trackCount(selectedUris.size)}`
+            ? `Add ${trackCount(selectedUris.size)}${actionBar.destination()}`
             : "Add to playlist";
     }
 
@@ -276,6 +278,7 @@ body { max-width: 75rem; }
         renderRows();
         updateSortArrows();
         stackOnPhones(document.getElementById("results-table"));
+        actionBar.onDestination(updateSelectAll);
 
         document.getElementById("select-all").addEventListener("change", (e) => {
             selectedUris = e.target.checked ? new Set(RESULTS.map((t) => t.uri)) : new Set();

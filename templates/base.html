@@ -40,12 +40,14 @@
       {% block nav %}<p class="nav nav-home"><a href="{{ url_for('home') }}">← Home</a></p>{% endblock %}
       {% if show_menu %}
         <div class="page-actions">
-          {% block page_actions %}{% endblock %}
           {% if request.endpoint != 'notifications' %}
+            <div class="action-group">
+            {% block page_actions %}{% endblock %}
             <a class="menu-button bell" href="{{ url_for('notifications') }}" data-panel="notifications" title="Notifications">
               <span class="visually-hidden">Notifications</span>
               <span class="with-badge"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg><span class="badge" data-notification-count{% if not notification_count %} hidden{% endif %}>{{ notification_count }}</span></span>
             </a>
+            </div>
           {% endif %}
           {% if request.endpoint != 'menu' %}<a class="menu-button" href="{{ url_for('menu') }}" data-panel="menu" title="Menu"><span class="visually-hidden">Menu</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16" /><path d="M4 12h16" /><path d="M4 18h16" /></svg></a>{% endif %}
         </div>

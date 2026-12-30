@@ -79,12 +79,13 @@ body { max-width: 75rem; }
     <input type="hidden" id="dest-playlist-id" name="destination_playlist_id" />
     <input type="hidden" id="dest-playlist-name" name="destination_playlist_name" />
 
-    <p class="warning" id="apply-error" style="display: none"></p>
-
-    <p style="margin-top: 1.5rem">
-        <button class="button" type="submit" id="apply-submit">Add to playlist</button>
-        <a class="button secondary" href="{{ url_for('most_played_picker') }}">Back</a>
-    </p>
+    <div class="action-bar">
+        <p class="warning" id="apply-error" style="display: none"></p>
+        <div class="buttons">
+            <button class="button" type="submit" id="apply-submit">Add to playlist</button>
+            <a class="button secondary" href="{{ url_for('most_played_picker') }}">Back</a>
+        </div>
+    </div>
     {% else %}
     <p style="margin-top: 1.5rem">
         <a class="button secondary" href="{{ url_for('most_played_picker') }}">Back</a>
@@ -96,6 +97,7 @@ body { max-width: 75rem; }
 <script src="{{ url_for('static', filename='resizable_columns.js') }}"></script>
 <script src="{{ url_for('static', filename='stacked_rows.js') }}"></script>
 <script src="{{ url_for('static', filename='track_count.js') }}"></script>
+{% if entity_type == "track" %}<script src="{{ url_for('static', filename='action_bar.js') }}"></script>{% endif %}
 <script>
     const ENTITY_TYPE = {{ entity_type | tojson }};
     const RESULTS = {{ results | tojson }};
@@ -211,7 +213,7 @@ body { max-width: 75rem; }
         selectAll.checked = selectableCount > 0 && selectedUris.size === selectableCount;
         selectAll.indeterminate = selectedUris.size > 0 && selectedUris.size < selectableCount;
         document.getElementById("apply-submit").textContent = selectedUris.size
-            ? `Add ${trackCount(selectedUris.size)}`
+            ? `Add ${trackCount(selectedUris.size)}${actionBar.destination()}`
             : "Add to playlist";
     }
 
@@ -262,6 +264,7 @@ body { max-width: 75rem; }
     renderRows();
     updateSortArrows();
     stackOnPhones(document.getElementById("results-table"));
+    if (ENTITY_TYPE === "track") actionBar.onDestination(updateSelectAll);
 
     if (ENTITY_TYPE === "track") {
         document.getElementById("select-all").addEventListener("change", (e) => {

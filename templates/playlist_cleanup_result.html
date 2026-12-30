@@ -56,18 +56,21 @@ endblock %} {% block content %}
         {% endfor %}
     </div>
 
-    <p style="margin-top: 1.5rem">
-        <button class="button" type="submit" id="apply-submit">
-            Remove selected
-        </button>
-        <a
-            class="button secondary"
-            href="{{ cancel_url or url_for('playlist_cleanup_picker') }}"
-            >Cancel</a
-        >
-    </p>
+    <div class="action-bar">
+        <div class="buttons">
+            <button class="button" type="submit" id="apply-submit">
+                Remove selected
+            </button>
+            <a
+                class="button secondary"
+                href="{{ cancel_url or url_for('playlist_cleanup_picker') }}"
+                >Cancel</a
+            >
+        </div>
+    </div>
 </form>
 <script src="{{ url_for('static', filename='track_count.js') }}"></script>
+<script src="{{ url_for('static', filename='action_bar.js') }}"></script>
 <script>
     (function () {
         const submitButton = document.getElementById("apply-submit");

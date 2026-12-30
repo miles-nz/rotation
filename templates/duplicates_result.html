@@ -107,19 +107,22 @@ release.occurrences|selectattr("playlist_id", "equalto", occ.playlist_id)|list %
         {% endfor %} {{ not_duplicate_row(dup) }}
     </div>
     {% endfor %} {% endif %}
-    <p style="margin-top: 1.5rem">
-        <button class="button" type="submit" id="apply-submit">
-            Continue without removing
-        </button>
-        <a
-            class="button secondary"
-            href="{{ cancel_url or url_for('duplicates_picker') }}"
-            >Cancel</a
-        >
-    </p>
+    <div class="action-bar">
+        <div class="buttons">
+            <button class="button" type="submit" id="apply-submit">
+                Continue without removing
+            </button>
+            <a
+                class="button secondary"
+                href="{{ cancel_url or url_for('duplicates_picker') }}"
+                >Cancel</a
+            >
+        </div>
+    </div>
 </form>
 <script src="{{ url_for('static', filename='spotify_embeds.js') }}"></script>
 <script src="{{ url_for('static', filename='track_count.js') }}"></script>
+<script src="{{ url_for('static', filename='action_bar.js') }}"></script>
 <script>
     (function () {
         const submitButton = document.getElementById("apply-submit");

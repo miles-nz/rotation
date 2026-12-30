@@ -104,9 +104,10 @@
   position: absolute; top: calc(52 * var(--u)); right: calc(64 * var(--u)); width: max(44px, calc(80 * var(--u))); aspect-ratio: 1; padding: 0;
   border: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; cursor: pointer; background: rgb(20 20 26 / 0.42);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 10px 34px rgb(0 0 0 / 0.35);
-  -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); transition: opacity 0.5s ease;
+  -webkit-backdrop-filter: var(--float-blur); backdrop-filter: var(--float-blur); transition: opacity 0.5s ease, background-color 0.15s ease;
 }
 .fs-close svg { width: 45%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+@media (hover: hover) { .fs-close:hover { background: rgb(70 70 80 / 0.6); } }
 .fs.still .fs-close { opacity: 0; }
 .using-keys .fs button:focus-visible { outline: max(2px, calc(4 * var(--u))) solid #fff; outline-offset: 2px; }
 
@@ -150,6 +151,7 @@
   .fs-facts { height: calc(290 * var(--u)); }
 }
 
+@media (prefers-reduced-transparency: reduce) { .fs-close { background: #1e1e1e; } }
 @media (prefers-reduced-motion: reduce) {
   .fs-back *, .fs-item > * { animation: none; }
   .fs-back > div, .fs-close { transition: none; }

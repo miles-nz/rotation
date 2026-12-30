@@ -72,18 +72,20 @@ body { max-width: 75rem; }
     <input type="hidden" id="dest-playlist-id" name="destination_playlist_id" />
     <input type="hidden" id="dest-playlist-name" name="destination_playlist_name" />
 
-    <p class="warning" id="apply-error" style="display: none"></p>
-
-    <p style="margin-top: 1.5rem">
-        <button class="button" type="submit" id="apply-submit">Add to playlist</button>
-        <a class="button secondary" href="{{ url_for('playlist_search_picker') }}">Cancel</a>
-    </p>
+    <div class="action-bar">
+        <p class="warning" id="apply-error" style="display: none"></p>
+        <div class="buttons">
+            <button class="button" type="submit" id="apply-submit">Add to playlist</button>
+            <a class="button secondary" href="{{ url_for('playlist_search_picker') }}">Cancel</a>
+        </div>
+    </div>
 </form>
 
 <script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>
 <script src="{{ url_for('static', filename='resizable_columns.js') }}"></script>
 <script src="{{ url_for('static', filename='stacked_rows.js') }}"></script>
 <script src="{{ url_for('static', filename='track_count.js') }}"></script>
+<script src="{{ url_for('static', filename='action_bar.js') }}"></script>
 <script>
     const RESULTS = {{ results | tojson }};
     let selectedUris = new Set(RESULTS.map((t) => t.uri));
@@ -128,7 +130,7 @@ body { max-width: 75rem; }
         selectAll.indeterminate =
             selectedUris.size > 0 && selectedUris.size < RESULTS.length;
         document.getElementById("apply-submit").textContent = selectedUris.size
-            ? `Add ${trackCount(selectedUris.size)}`
+            ? `Add ${trackCount(selectedUris.size)}${actionBar.destination()}`
             : "Add to playlist";
     }
 
@@ -191,6 +193,7 @@ body { max-width: 75rem; }
     });
     renderRows();
     stackOnPhones(document.getElementById("results-table"));
+    actionBar.onDestination(updateSelectAll);
 
     let destCombo = null;
 

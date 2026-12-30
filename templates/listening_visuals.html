@@ -11,13 +11,6 @@
 .visual-wrap { position: relative; width: 100%; max-width: 40rem; margin: 0 auto; touch-action: manipulation; }
 .visual-wrap canvas { display: block; width: 100%; height: auto; }
 .visual-wrap canvas.overlay { position: absolute; inset: 0; pointer-events: none; }
-.visual-tooltip {
-  position: absolute; pointer-events: none; display: none; z-index: 1;
-  background: var(--panel-bg); color: var(--text); border: 1px solid var(--border);
-  border-radius: var(--radius-md); padding: 0.4rem 0.6rem; font-size: var(--size-sm); line-height: 1.35;
-  max-width: 16rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-.visual-tooltip .when { color: var(--muted); }
 {% endblock %}
 {% block content %}
 <h1>Listening Visuals</h1>
@@ -74,7 +67,7 @@
 <div class="visual-wrap" id="shape-wrap">
     <canvas id="shape-canvas" role="img" aria-label="Listening Shape"></canvas>
     <canvas id="shape-overlay" class="overlay" aria-hidden="true"></canvas>
-    <div class="visual-tooltip" id="shape-tooltip"></div>
+    <div class="tooltip" id="shape-tooltip"></div>
 </div>
 <p>
     <button class="button secondary" type="button" id="shape-download">Download PNG</button>
@@ -123,7 +116,7 @@
 <div class="visual-wrap" id="river-wrap">
     <canvas id="river-canvas" role="img" aria-label="Artist river"></canvas>
     <canvas id="river-overlay" class="overlay" aria-hidden="true"></canvas>
-    <div class="visual-tooltip" id="river-tooltip"></div>
+    <div class="tooltip" id="river-tooltip"></div>
 </div>
 <p>
     <button class="button secondary" type="button" id="river-download">Download PNG</button>
@@ -162,7 +155,7 @@
 <div class="visual-wrap" id="month-wrap">
     <canvas id="month-canvas" role="img" aria-label="Colour of your month"></canvas>
     <canvas id="month-overlay" class="overlay" aria-hidden="true"></canvas>
-    <div class="visual-tooltip" id="month-tooltip"></div>
+    <div class="tooltip" id="month-tooltip"></div>
 </div>
 <p>
     <button class="button secondary" type="button" id="month-download">Download PNG</button>

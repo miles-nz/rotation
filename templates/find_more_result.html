@@ -254,12 +254,13 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
     <input type="hidden" id="dest-playlist-id" name="destination_playlist_id" />
     <input type="hidden" id="dest-playlist-name" name="destination_playlist_name" />
 
-    <p class="warning" id="apply-error" style="display: none"></p>
-
-    <p style="margin-top: 1.5rem">
-        <button class="button" type="submit" id="apply-btn">Apply</button>
-        <a class="button secondary" href="{{ url_for('find_more_picker') }}">Back</a>
-    </p>
+    <div class="action-bar">
+        <p class="warning" id="apply-error" style="display: none"></p>
+        <div class="buttons">
+            <button class="button" type="submit" id="apply-btn">Apply</button>
+            <a class="button secondary" href="{{ url_for('find_more_picker') }}">Back</a>
+        </div>
+    </div>
 </form>
 
 <details style="margin-top: 1.5rem">
@@ -298,6 +299,8 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
 
 <script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>
 <script src="{{ url_for('static', filename='stacked_rows.js') }}"></script>
+<script src="{{ url_for('static', filename='track_count.js') }}"></script>
+<script src="{{ url_for('static', filename='action_bar.js') }}"></script>
 <script>
     document.querySelectorAll(".results-table").forEach(stackOnPhones);
     const MODE = {{ result.mode | tojson }};
@@ -335,6 +338,9 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
         const checked = enabled.filter((c) => c.checked).length;
         selectAll.checked = enabled.length > 0 && checked === enabled.length;
         selectAll.indeterminate = checked > 0 && checked < enabled.length;
+        const adding = MODE === "albums" ? `${checked} album${checked === 1 ? "" : "s"}` : trackCount(checked);
+        const hiding = document.querySelector(".snooze-check:checked, .block-check:checked");
+        document.getElementById("apply-btn").textContent = checked ? `Add ${adding}${actionBar.destination()}` : hiding ? "Save" : "Add to playlist";
     }
 
     rows.forEach((row) => {
@@ -356,6 +362,7 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
     });
     rows.forEach(syncRow);
     updateSelectAll();
+    actionBar.onDestination(updateSelectAll);
 
     // ▶ opens an embed under the row (or inside the card); one at a time.
     function closePreviews() {
