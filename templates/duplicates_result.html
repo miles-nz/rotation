@@ -5,7 +5,8 @@
 .dup-embed iframe { display: block; border: none; }
 .occurrence { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; cursor: pointer; }
 .occurrence .playlist-name { flex: 1; }
-.occurrence .added-date { color: var(--muted); font-size: 0.85rem; }
+.occurrence .added-date { color: var(--muted); font-size: 0.85rem; text-align: right; white-space: nowrap; }
+.copies-note { display: block; color: var(--muted); font-size: 0.85rem; }
 .release + .release { margin-top: 1rem; }
 .release-title { color: var(--muted); font-size: 0.9rem; margin-bottom: 0.4rem; }
 .not-duplicate { color: var(--muted); }
@@ -27,7 +28,11 @@
 {% endif %} {% else %}
 {% set exact = duplicates|selectattr("kind", "equalto", "exact")|list %} {%
 set releases = duplicates|selectattr("kind", "equalto", "release")|list %} {%
-macro occurrence_rows(release) %} {% for occ in release.occurrences %}
+macro occurrence_rows(release) %} {% for occ in release.occurrences %} {# One
+row per playlist: Spotify removes every copy of a track from a playlist at once.
+#} {% set earlier = release.occurrences[:loop.index0]|map(attribute="playlist_id")|list %}
+{% if occ.playlist_id not in earlier %} {% set copies =
+release.occurrences|selectattr("playlist_id", "equalto", occ.playlist_id)|list %}
 <label class="occurrence">
     <input
         type="checkbox"
@@ -40,12 +45,20 @@ macro occurrence_rows(release) %} {% for occ in release.occurrences %}
         name="shown"
         value="{{ occ.playlist_id }}::{{ release.uri }}"
     />
-    <span class="playlist-name">{{ occ.playlist_name }}</span>
+    <span class="playlist-name"
+        >{{ occ.playlist_name }}{% if copies|length > 1 %}
+        <span class="copies-note"
+            >In this playlist {{ 'twice' if copies|length == 2 else
+            copies|length ~ ' times' }}. Unticking removes {{ 'both' if
+            copies|length == 2 else 'all ' ~ copies|length }} copies.</span
+        >{% endif %}</span
+    >
     <span class="added-date"
-        >added {{ occ.added_at[:10] if occ.added_at else 'unknown date' }}</span
+        >added {% for copy in copies %}{{ copy.added_at[:10] if copy.added_at
+        else 'unknown date' }}{% if not loop.last %}<br />{% endif %}{% endfor %}</span
     >
 </label>
-{% endfor %} {% endmacro %} {% macro not_duplicate_row(dup) %}
+{% endif %} {% endfor %} {% endmacro %} {% macro not_duplicate_row(dup) %}
 <label class="occurrence not-duplicate">
     <input type="checkbox" name="not_duplicate" value="{{ dup.key }}" />
     <span>Not a duplicate - don't show again</span>
@@ -53,8 +66,8 @@ macro occurrence_rows(release) %} {% for occ in release.occurrences %}
 {% endmacro %}
 <p>
     {% if exact %}Found {{ exact|length }} track{{ 's' if exact|length != 1
-    else '' }} that {{ 'appear' if exact|length != 1 else 'appears' }} in more
-    than one playlist{% endif %}{% if exact and releases %}, and {% elif
+    else '' }} that {{ 'appear' if exact|length != 1 else 'appears' }} more
+    than once{% endif %}{% if exact and releases %}, and {% elif
     releases %}Found {% endif %}{% if releases %}{{ releases|length }}
     song{{ 's' if releases|length != 1 else '' }} on more than one
     release{% endif %}. Untick the playlists you want to remove each from, or
@@ -120,15 +133,7 @@ macro occurrence_rows(release) %} {% for occ in release.occurrences %}
                   ? "Save"
                   : "Continue without removing";
         }
-        checkboxes.forEach((c) =>
-            c.addEventListener("change", () => {
-                // A track twice in one playlist is removed or kept as one.
-                checkboxes
-                    .filter((other) => other.value === c.value)
-                    .forEach((other) => (other.checked = c.checked));
-                updateLabel();
-            }),
-        );
+        checkboxes.forEach((c) => c.addEventListener("change", updateLabel));
         // A song that's not a duplicate keeps every copy.
         marks.forEach((mark) => {
             mark.addEventListener("change", () => {

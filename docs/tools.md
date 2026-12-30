@@ -375,7 +375,9 @@ tracks that are no longer in either playlist.
 
 Pick two or more playlists and find tracks that appear in more than one of them,
 with the date each copy was added. Untick the playlist(s) to remove each
-duplicate from; a tick means the song stays there.
+duplicate from; a tick means the song stays there. A song that's in one playlist
+twice is listed once for it, and unticking it removes both copies: Spotify can't
+remove just one.
 
 It also catches the same song on different releases (e.g. the single and the
 album cut): same artists, same title once version suffixes like "- Remastered

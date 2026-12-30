@@ -263,3 +263,6 @@ def test_a_track_twice_in_one_playlist_is_removed_once():
     assert removals(result, shown=["p::1", "p::1"], keep=["p::1"]) == [("p", "1")]
     assert removals(result, shown=["p::1", "p::1"], keep=[]) == [("p", "1")]
     assert removals(result, shown=["p::1", "p::1"], keep=["p::1", "p::1"]) == []
+    # The page lists it once, as unticking it removes both copies.
+    assert removals(result, shown=["p::1"], keep=[]) == [("p", "1")]
+    assert removals(result, shown=["p::1"], keep=["p::1"]) == []
