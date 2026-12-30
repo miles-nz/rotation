@@ -259,6 +259,8 @@
         const { button = {} } = colours || {};
         const dot = (found && found.dot) || {};
         const onDot = (found && found.onDot) || {};
+        // The menu's sheet, in two different colours if the cover has them. The last dark one is its main colour.
+        const { light = [], dark = [] } = colours || {};
         const onBody = {
             "--pick-light": button.light,
             "--pick-dark": button.dark,
@@ -266,6 +268,9 @@
             "--dot-dark": dot.dark,
             "--on-dot-light": onDot.light,
             "--on-dot-dark": onDot.dark,
+            "--sheet-light-1": light[0],
+            "--sheet-light-2": light[2] === light[0] ? light[1] : light[2],
+            "--sheet-dark": dark[2],
         };
         for (const [name, colour] of Object.entries(onBody)) {
             if (colour) document.body.style.setProperty(name, colour);

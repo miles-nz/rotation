@@ -70,8 +70,11 @@
      colour so it can fade with the page. */
   @property --pick { syntax: "<color>"; inherits: true; initial-value: #1a1a1a; }
   @property --badge { syntax: "<color>"; inherits: true; initial-value: #1a1a1a; }
+  /* The top and bottom of the menu's sheet, below. Registered so they fade too. */
+  @property --sheet-1 { syntax: "<color>"; inherits: true; initial-value: #fff; }
+  @property --sheet-2 { syntax: "<color>"; inherits: true; initial-value: #fff; }
   body { --pick: var(--accent); --badge: var(--accent-fill); --on-dot: var(--on-accent); }
-  body:has(.np-glow) { --pick: var(--pick-light, var(--text)); --accent: var(--pick); --accent-fill: var(--pick); --on-accent: var(--bg); --badge: var(--dot-light, var(--text)); --float-icon: var(--pick); --float-hover: var(--text); --icon-hover: var(--pick); --dot: var(--dot-light, var(--logo-dot)); --on-dot: var(--on-dot-light, var(--bg)); transition: --pick 1.2s ease, --dot 1.2s ease, --badge 1.2s ease; }
+  body:has(.np-glow) { --pick: var(--pick-light, var(--text)); --accent: var(--pick); --accent-fill: var(--pick); --on-accent: var(--bg); --badge: var(--dot-light, var(--text)); --float-icon: var(--pick); --float-hover: var(--text); --icon-hover: var(--pick); --dot: var(--dot-light, var(--logo-dot)); --on-dot: var(--on-dot-light, var(--bg)); --sheet-1: color-mix(in srgb, var(--sheet-light-1, var(--bg)) 55%, var(--bg)); --sheet-2: color-mix(in srgb, var(--sheet-light-2, var(--bg)) 75%, var(--bg)); transition: --pick 1.2s ease, --dot 1.2s ease, --badge 1.2s ease, --sheet-1 1.2s ease, --sheet-2 1.2s ease; }
   .bell .badge { background: var(--badge); color: var(--on-dot); }
   body:has(.np-glow) :focus-visible { outline-color: var(--pick); }
   .np-page:has(> .np-glow) .np-bar div { background: var(--text); }
@@ -140,14 +143,30 @@
   }
   .tinted .np-bar { background: var(--border); }
   .tinted .np-art { box-shadow: 0 8px 30px rgb(0 0 0 / 0.18); }
-  /* The menu and notifications are on the same colours: the page under them is
-     hidden, all but its background. A dropdown is
-     frosted glass instead, in style.css. */
+  /* The menu, and notifications on a phone, are on a sheet over the same
+     background: the page under them is hidden, all but that. The sheet is a plain
+     gradient of the cover's colours, so there's no pattern behind the text. A
+     dropdown is frosted glass instead, in style.css. */
   .menu-open .tinted #page { visibility: hidden; }
   .menu-open .tinted .np-glow, .menu-open .tinted .np-page::after { visibility: visible; }
   .menu-open .tinted .panel { background: none; }
+  .tinted .panel:not(.dropdown) .menu-body { background: linear-gradient(165deg, var(--sheet-1), var(--sheet-2)); box-shadow: var(--float-shadow); }
+  /* There's nothing behind these to frost. */
+  .tinted .panel:not(.dropdown) .page-head :is(.menu-account, .close-panel) { background: var(--secondary-bg); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  @media (min-width: 601px) {
+    /* It goes past the page's edges, so everything on it is where it would be without it. */
+    .tinted .panel:not(.dropdown) .menu-body {
+      --edge: 20px; margin: calc(var(--page-top) - var(--edge)) auto var(--edge); padding: var(--edge) clamp(1rem, calc((100vw - 40rem) / 2), var(--edge)); border-radius: 20px;
+      transform-origin: calc(100% - 43px) 43px; animation: sheet-grow 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    /* As tall as it's likely to be, so it doesn't jump when the rest arrives. */
+    .tinted .panel:not(.dropdown) .menu-body.loading { box-sizing: border-box; min-height: calc(100vh - var(--page-top)); max-width: calc(40rem + 2 * var(--edge)); }
+  }
+  @media (min-width: 1000px) { .tinted .panel:not(.dropdown) .menu-body.loading { max-width: calc(56rem + 2 * var(--edge)); } }
+  @keyframes sheet-grow { from { opacity: 0; transform: scale(0.97); } }
+  @keyframes sheet-rise { from { top: 100vh; } }
   .np-glow::after { --wide: 34%; --tall: 45%; } /* the corner's glow, only in the dark */
-  @media (prefers-reduced-motion: reduce) { .np-glow, body:has(.np-glow), .np-thumb { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .np-glow, body:has(.np-glow), .np-thumb { transition: none; } .tinted .panel .menu-body { animation: none !important; } }
 
   /* With room for it, the cover and everything beside it is bigger. The page is wider then too, in style.css. */
   @media (min-width: 1000px) {
@@ -159,6 +178,12 @@
   @media (min-width: 601px) and (max-width: 950px), (min-width: 1000px) and (max-width: 1200px) { .np-glow::after { --tall: 5rem; opacity: 0.65; } }
   @media (max-width: 600px) {
     .np-glow::after { --wide: 60%; }
+    /* The menu's sheet comes up from its button, to just under the clock. It's
+       moved by its top, as a transform would take the floating buttons with it. */
+    .tinted .panel:not(.dropdown) .menu-body {
+      position: relative; box-sizing: border-box; min-height: calc(100dvh - 3rem); margin-top: 3rem; padding-top: 20px;
+      border-radius: 20px 20px 0 0; animation: sheet-rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
     /* iOS paints the status bar in the page's plain colour, so the cover's
        colours fade into that at the top instead of stopping at a line, and the
        same at the bottom. It starts and ends off the screen because Safari
@@ -229,7 +254,9 @@
   }
 {% endblock %}
 {% block dark_style %}
-  body:has(.np-glow) { --pick: var(--pick-dark, var(--text)); --dot: var(--dot-dark, var(--logo-dot)); --badge: var(--dot-dark, #fff); --on-dot: var(--on-dot-dark, #000); }
+  body:has(.np-glow) { --pick: var(--pick-dark, var(--text)); --dot: var(--dot-dark, var(--logo-dot)); --badge: var(--dot-dark, #fff); --on-dot: var(--on-dot-dark, #000);
+    /* Shades of one colour: two different ones can clash with the background when they're dark. */
+    --sheet-1: color-mix(in srgb, var(--sheet-dark, var(--bg)) 66%, var(--bg)); --sheet-2: color-mix(in srgb, var(--sheet-dark, var(--bg)) 36%, var(--bg)); }
   /* The corners are brighter than text can be read on, so they scroll away
      with the top of the page. The rest stays. */
   .np-glow, .np-glow.shaped-light { position: absolute; height: 100vh; overflow: visible; background: none; -webkit-mask-image: none; mask-image: none; }
@@ -253,9 +280,6 @@
     --muted: #d8d8d8; --error: #fecaca; --secondary-text: #fff; --border: rgb(255 255 255 / 0.16); --border-light: rgb(255 255 255 / 0.26);
     --secondary-bg: rgb(255 255 255 / 0.14); --glass: rgb(255 255 255 / 0.07);
   }
-  /* The menu scrolls over the corners instead of with them, so they're dim
-     enough to read on, without the yellow. */
-  .menu-open .np-glow::after { position: fixed; --glow-1: transparent; --glow-2: transparent; opacity: 0.65; }
 {% endblock %}
 {% block content %}
   {% if needs_credentials %}

@@ -16,7 +16,7 @@
         const url = links[0].href;
 
         const body = document.createElement("div");
-        body.className = "menu-body";
+        body.className = "menu-body loading";
         body.innerHTML = `<header class="page-head"><a class="logo-link" href="${document.body.dataset.homeUrl}" title="Home" aria-label="rotation home"><span class="logo" aria-hidden="true"></span></a><h1>${title}</h1><button type="button" class="menu-button close-panel"><span>Close</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12" /><path d="M18 6 6 18" /></svg></button></header><div><p class="hint">Loading…</p></div>`;
         body.querySelector("button").addEventListener("click", close);
         element.replaceChildren(body);
@@ -39,6 +39,7 @@
                 if (!resp.ok || resp.redirected) throw new Error();
                 body.lastElementChild.innerHTML = await resp.text();
                 loaded = true;
+                body.classList.remove("loading");
                 onLoad(body);
             } catch {
                 location.href = url;

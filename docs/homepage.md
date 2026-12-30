@@ -95,7 +95,10 @@ The background is the first of these that fits:
 - The rule and its numbers are at the top of `static/art_background.js`. They were
   set by eye on 17 covers.
 
-The menu and notifications take the same colours when opened over the homepage.
+The menu opens over the homepage on a sheet with a plain gradient of the cover's
+colours, so there's no pattern behind its text, and the background shows around
+it. In dark mode it's two shades of the main colour. A cover with too little
+colour gets a plain sheet. Notifications have the same sheet on a phone.
 The tools' own pages stay neutral. To make the homepage neutral too, turn off
 **Settings > Album art colours**.
 
