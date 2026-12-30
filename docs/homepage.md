@@ -97,7 +97,8 @@ The background is the first of these that fits:
 
 Only the homepage changes with the song. Every other page opens in the colours the
 homepage last had, in that tab or in the last one that had it open, and keeps them
-while you're on it. They're remembered in each browser, so pages are plain until
+while you're on it, with everything on it on one mostly solid sheet, so that it's
+easy to read. They're remembered in each browser, so pages are plain until
 the homepage has shown a cover there.
 
 The menu opens over the page on a sheet with a plain gradient of the cover's

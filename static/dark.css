@@ -51,3 +51,5 @@ body:has(.cover-glow) { --pick: var(--pick-dark, var(--text)); --dot: var(--dot-
   --muted: #d8d8d8; --error: #fecaca; --secondary-text: #fff; --border: rgb(255 255 255 / 0.16); --border-light: rgb(255 255 255 / 0.26);
   --secondary-bg: rgb(255 255 255 / 0.14); --glass: rgb(255 255 255 / 0.07); --warning: #fcd34d;
 }
+.tinted .sheet { --field: rgb(255 255 255 / 0.1); }
+.tinted { --sheet-bg: rgb(18 17 22 / 0.5); --sheet-edge: inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 0 0 1px rgb(255 255 255 / 0.07), 0 2px 10px rgb(0 0 0 / 0.15); }

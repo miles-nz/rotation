@@ -71,6 +71,7 @@ def test_the_homepage_only_loads_the_cover_scripts_it_needs(client, monkeypatch,
     assert set(re.findall(r"/static/(art_\w+\.js)", html)) == scripts
     assert ('class="cover-glow"' in html) == on
     assert ("follow_mouse.js" in html) == on
+    assert 'class="sheet"' not in html
 
 
 def test_every_other_page_has_the_cover_background_too(client):
@@ -80,6 +81,7 @@ def test_every_other_page_has_the_cover_background_too(client):
         scripts = re.findall(r"/static/((?:art|cover)_\w+\.js)", html)
         assert scripts == (["art_colours.js", "art_background.js", "cover_background.js"] if on else [])
         assert ('class="cover-glow"' in html) == on
+        assert 'class="sheet"' in html  # so that its text is readable on it
         assert "now_playing.js" not in html  # which is what changes it with the song
 
 

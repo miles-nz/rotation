@@ -80,7 +80,7 @@ body {
 button { font-family: inherit; letter-spacing: inherit; }
 input, select, textarea {
   font-size: var(--size-base); font-family: inherit; letter-spacing: inherit;
-  background: var(--glass, var(--bg)); color: var(--text);
+  background: var(--field, var(--glass, var(--bg))); color: var(--text);
 }
 /* Boxes for typing or choosing in. :where() lets any page's own rule win. */
 :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"]), select, textarea) {
@@ -90,7 +90,7 @@ input, select, textarea {
 /* With its own arrow, as Safari ignores the height above on its usual ones. */
 select {
   -webkit-appearance: none; appearance: none; padding-right: 2rem;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.6rem center / 1rem, var(--glass, var(--bg));
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.6rem center / 1rem, var(--field, var(--glass, var(--bg)));
 }
 @media (max-width: 600px) {
   /* Once a page is scrolled, iOS 26 fades whatever is within about 40px of the
@@ -369,7 +369,7 @@ html:has(.action-bar) { scroll-padding-bottom: 6rem; }
 @media (max-width: 600px) {
   /* Level with the menu button, on the other side. The main button is on the
      right, so it stays put when the other one appears beside it. */
-  .action-bar { --edge: 6px; --gap: var(--float-gap, 1.25rem); max-width: calc(100% + 1rem - var(--gap)); margin-left: auto; margin-right: calc(var(--gap) - 1rem); }
+  .action-bar { --edge: 6px; --gap: var(--float-gap, 1.25rem); max-width: calc(100% + var(--inset, 1rem) - var(--gap)); margin-left: auto; margin-right: calc(var(--gap) - var(--inset, 1rem)); }
   .action-bar .buttons { flex-direction: row-reverse; }
   .action-bar .button.secondary { padding: 0.6rem 1rem; }
   .action-bar.floating { max-width: calc(100vw - 2 * var(--gap) - var(--float-size, 0px) - 0.75rem); }
@@ -569,6 +569,23 @@ body:has(.cover-glow) :focus-visible { outline-color: var(--pick); }
   --hover-bg: color-mix(in srgb, var(--text) 8%, transparent);
   --banner-bg: color-mix(in srgb, var(--accent) 14%, transparent); --banner-text: color-mix(in srgb, var(--accent) 75%, var(--text));
 }
+
+/* Everything under the header of every page but the homepage, on one mostly solid
+   sheet, so that no text is straight on the cover's colours. It isn't blurred, as
+   that would hold anything fixed to the screen inside it. Sections are divided by
+   lines rather than boxed, with their titles under the line, and boxes to type in
+   are more solid than the sheet. --inset is from the screen's edge to the text. */
+.tinted .sheet {
+  --field: rgb(255 255 255 / 0.8); --inset: 1.5rem;
+  margin: 0 -0.5rem; padding: 1.5rem 1.5rem 1rem; border-radius: var(--radius-xl); background: var(--sheet-bg); box-shadow: var(--sheet-edge);
+}
+.tinted { --sheet-bg: rgb(255 255 255 / 0.58); --sheet-edge: inset 0 1px 0 rgb(255 255 255 / 0.8), 0 0 0 1px rgb(0 0 0 / 0.05), 0 2px 10px rgb(0 0 0 / 0.05); }
+.tinted .sheet > h1:first-child { margin-top: 0; }
+.tinted .sheet fieldset { border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 1.1rem 0 0.4rem; }
+.tinted .sheet legend { float: left; width: 100%; margin: 0 0 0.7rem; padding: 0; font-size: var(--size-lg); }
+.tinted .sheet legend ~ * { clear: both; }
+@media (max-width: 600px) { .tinted .sheet { padding: 1.25rem 1rem 0.75rem; } }
+@media (prefers-reduced-transparency: reduce) { .tinted .sheet { --field: var(--bg); background: var(--bg); } }
 
 /* The menu, and notifications on a phone, are on a sheet over the same
    background: the page under them fades out, all but that. The sheet is a plain

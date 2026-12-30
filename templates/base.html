@@ -66,7 +66,10 @@
     <script src="{{ url_for('static', filename='tilt.js') }}"></script>
     <script src="{{ url_for('static', filename='logo.js') }}"></script>
     <script>setUpLogo(document.querySelector(".page-head > :is(.logo-link, .wordmark)"), { mayAsk: {{ (request.endpoint == 'home') | tojson }} });</script>
+    {# What's on the page, on a sheet that keeps it readable over the cover's colours. The homepage is designed to go without. #}
+    {% if request.endpoint != 'home' %}<div class="sheet">{% endif %}
     {% block content %}{% endblock %}
+    {% if request.endpoint != 'home' %}</div>{% endif %}
   </div>
   {% block after_page %}{% endblock %}
   {% if show_menu %}
