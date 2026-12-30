@@ -195,6 +195,7 @@
 </form>
 {% endif %}
 
+<script src="{{ url_for('static', filename='track_count.js') }}"></script>
 {% if swaps %}
 <script>
     (function () {
@@ -211,7 +212,7 @@
             selectAll.indeterminate =
                 checkedCount > 0 && checkedCount < checkboxes.length;
             submitButton.textContent = checkedCount
-                ? "Swap selected"
+                ? `Swap ${trackCount(checkedCount)}`
                 : keeps.some((k) => k.checked)
                   ? "Save"
                   : "Continue without swapping";

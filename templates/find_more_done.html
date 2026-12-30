@@ -1,4 +1,5 @@
-{% extends "base.html" %} {% block title %}Done - rotation{% endblock %} {% block content %}
+{% extends "base.html" %}
+{% from "_open_in_spotify.html" import open_button %} {% block title %}Done - rotation{% endblock %} {% block content %}
 <h1>Done</h1>
 {% if playlist_name %}
 <p>
@@ -26,5 +27,5 @@
 {% if snoozed or blocked %}
 <p class="hint">You can undo these on the Find More Like This page.</p>
 {% endif %}
-<p><a class="button" href="{{ url_for('find_more_picker') }}">Back</a></p>
+<p><a class="button" href="{{ url_for('find_more_picker') }}">Back</a>{% if added %} {{ open_button(playlist_id) }}{% endif %}</p>
 {% endblock %}

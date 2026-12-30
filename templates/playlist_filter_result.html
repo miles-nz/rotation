@@ -105,16 +105,17 @@ content %}
         >
     </p>
 </form>
+<script src="{{ url_for('static', filename='track_count.js') }}"></script>
 <script>
     (function () {
         const submitButton = document.getElementById("apply-submit");
         const checkboxes = document.querySelectorAll('input[name="track"]');
         const ignores = document.querySelectorAll('input[name="ignore"]');
         function updateLabel() {
-            const anyChecked = Array.from(checkboxes).some((c) => c.checked);
+            const checkedCount = Array.from(checkboxes).filter((c) => c.checked).length;
             const anyIgnored = Array.from(ignores).some((c) => c.checked);
-            submitButton.textContent = anyChecked
-                ? "Add to playlist"
+            submitButton.textContent = checkedCount
+                ? `Add ${trackCount(checkedCount)}`
                 : anyIgnored
                   ? "Save"
                   : "Continue without adding";

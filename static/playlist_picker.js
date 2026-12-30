@@ -12,6 +12,8 @@ async function fetchPlaylists(apiUrl, loginUrl) {
         window.location = loginUrl;
         return [];
     }
+    // An error, such as Spotify limiting the app, isn't a list to keep.
+    if (!resp.ok) throw new Error("Couldn't load playlists");
     _playlistsCache = await resp.json();
     return _playlistsCache;
 }
@@ -64,12 +66,20 @@ function setupCombo(input, panel, initial, onPick) {
         });
     }
 
+    function highlight(index) {
+        state.highlighted = index;
+        [...panel.children].forEach((opt, i) => opt.classList.toggle("highlighted", i === index));
+        if (panel.children[index]) panel.children[index].scrollIntoView({ block: "nearest" });
+    }
+
     function filter(query) {
         const all = _playlistsCache || [];
         const q = query.trim().toLowerCase();
         state.filtered = q ? all.filter((p) => p.name.toLowerCase().includes(q)) : all;
-        state.highlighted = -1;
+        // The top match, so Enter picks it.
+        state.highlighted = q && state.filtered.length ? 0 : -1;
         renderPanel();
+        panel.scrollTop = 0;
     }
 
     function open() {
@@ -110,12 +120,10 @@ function setupCombo(input, panel, initial, onPick) {
                 open();
                 return;
             }
-            state.highlighted = Math.min(state.highlighted + 1, state.filtered.length - 1);
-            renderPanel();
+            if (state.filtered.length) highlight(Math.min(state.highlighted + 1, state.filtered.length - 1));
         } else if (e.key === "ArrowUp") {
             e.preventDefault();
-            state.highlighted = Math.max(state.highlighted - 1, 0);
-            renderPanel();
+            if (state.filtered.length) highlight(Math.max(state.highlighted - 1, 0));
         } else if (e.key === "Enter") {
             e.preventDefault();
             if (state.highlighted >= 0 && state.filtered[state.highlighted]) {

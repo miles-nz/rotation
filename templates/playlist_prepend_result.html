@@ -55,14 +55,17 @@
         <a class="button secondary" href="{{ url_for('playlist_prepend_picker') }}">Cancel</a>
     </p>
 </form>
+<script src="{{ url_for('static', filename='track_count.js') }}"></script>
 <script>
     (function () {
         const submitButton = document.getElementById("apply-submit");
-        const addLabel = submitButton.textContent;
+        const destination = {{ destination_name | tojson }};
         const checkboxes = document.querySelectorAll('input[name="track"]');
         function updateLabel() {
-            const anyChecked = Array.from(checkboxes).some((c) => c.checked);
-            submitButton.textContent = anyChecked ? addLabel : "Continue without adding";
+            const checkedCount = Array.from(checkboxes).filter((c) => c.checked).length;
+            submitButton.textContent = checkedCount
+                ? `Add ${trackCount(checkedCount)} to top of "${destination}"`
+                : "Continue without adding";
         }
         checkboxes.forEach((c) => c.addEventListener("change", updateLabel));
         updateLabel();

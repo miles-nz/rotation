@@ -84,7 +84,7 @@ body { max-width: 75rem; }
     <p class="warning" id="apply-error" style="display: none"></p>
 
     <p style="margin-top: 1.5rem">
-        <button class="button" type="submit">Add to playlist</button>
+        <button class="button" type="submit" id="apply-submit">Add to playlist</button>
         <a class="button secondary" href="{{ url_for('forgotten_favourites_picker') }}">Back</a>
     </p>
 </form>
@@ -122,6 +122,7 @@ body { max-width: 75rem; }
 <script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>
 <script src="{{ url_for('static', filename='resizable_columns.js') }}"></script>
 <script src="{{ url_for('static', filename='stacked_rows.js') }}"></script>
+<script src="{{ url_for('static', filename='track_count.js') }}"></script>
 <script>
     function formatDate(ts) {
         return ts ? new Date(ts * 1000).toISOString().slice(0, 10) : "";
@@ -216,6 +217,9 @@ body { max-width: 75rem; }
         const selectAll = document.getElementById("select-all");
         selectAll.checked = RESULTS.length > 0 && selectedUris.size === RESULTS.length;
         selectAll.indeterminate = selectedUris.size > 0 && selectedUris.size < RESULTS.length;
+        document.getElementById("apply-submit").textContent = selectedUris.size
+            ? `Add ${trackCount(selectedUris.size)}`
+            : "Add to playlist";
     }
 
     function previewRow(uri) {

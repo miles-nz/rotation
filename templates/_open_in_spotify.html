@@ -1,0 +1,7 @@
+{# A playlist on Spotify, for the Done pages: a button, or its quoted name as a link. #}
+{% macro open_button(playlist_id) -%}
+<a class="button secondary" href="https://open.spotify.com/playlist/{{ playlist_id }}" target="_blank" rel="noopener">Open in Spotify</a>
+{%- endmacro %}
+{% macro name_link(playlist_id, name) -%}
+"<a href="https://open.spotify.com/playlist/{{ playlist_id }}" target="_blank" rel="noopener">{{ name }}</a>"
+{%- endmacro %}

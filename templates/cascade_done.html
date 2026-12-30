@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_open_in_spotify.html" import name_link %}
 {% block title %}Cascade Complete - rotation{% endblock %}
 {% block content %}
 <h1>Cascade Complete</h1>
@@ -14,17 +15,16 @@
         s.removed != 1 else '' }}{% if s.marked %}, marked {{ s.marked }}
         song{{ 's' if s.marked != 1 else '' }} as not a duplicate{% endif %} {% elif s.type == 'playlist_filter' %} {% if not s.added
         and not s.skipped and not s.local_skipped %} nothing added {% else %}
-        added {{ s.added }} track{{ 's' if s.added != 1 else '' }} to "{{
-        s.playlist_name }}"{% if s.skipped %} ({{ s.skipped }} already
+        added {{ s.added }} track{{ 's' if s.added != 1 else '' }} to {{ name_link(s.playlist_id, s.playlist_name) }}{% if s.skipped %} ({{ s.skipped }} already
         there){% endif %}{% if s.local_skipped %} ({{ s.local_skipped }} local
         file{{ 's' if s.local_skipped != 1 else '' }} skipped, as
         Spotify can't add them){% endif %}{% endif %}{% if
         s.ignored %}, ignored {{ s.ignored }} track{{ 's' if s.ignored != 1 else
         '' }} for future runs{% endif %} {% elif
         s.type == 'playlist_cleanup' %} removed {{ s.removed }} track{{ 's' if
-        s.removed != 1 else '' }} from "{{ s.playlist_name }}" {% elif s.type
+        s.removed != 1 else '' }} from {{ name_link(s.playlist_id, s.playlist_name) }} {% elif s.type
         == 'playlist_diff' %} {% if s.added_summary %} added tracks to: {% for
-        a in s.added_summary %}{{ a.name }} ({{ a.added }}{% if
+        a in s.added_summary %}{{ name_link(a.id, a.name) }} ({{ a.added }}{% if
         a.local_skipped %}, {{ a.local_skipped }} local skipped{% endif %}){%
         if not loop.last %}, {% endif %}{% endfor %} {% else %} nothing added
         {% endif %}{% if s.snoozed %}, snoozed {{ s.snoozed }} track{{ 's' if

@@ -43,7 +43,21 @@ summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
         const btn = el("cancel-btn");
         btn.disabled = true;
         btn.textContent = "Cancelling…";
-        await fetch(CANCEL_URL, { method: "POST" });
+        try {
+            const resp = await fetch(CANCEL_URL, { method: "POST" });
+            if (!resp.ok) throw new Error();
+        } catch {
+            btn.disabled = false;
+            btn.textContent = "Cancel";
+        }
+    }
+
+    // The tab's title follows the bars on the page: "45% - Scanning playlists…".
+    function showTitle(text, progress) {
+        const going = Object.values(progress || {}).filter((p) => p.current < p.total);
+        const sum = (key) => going.reduce((total, p) => total + p[key], 0);
+        const percent = going.length ? `${Math.floor((sum("current") / sum("total")) * 100)}% - ` : "";
+        document.title = `${percent}${text} - rotation`;
     }
 
     // A job can report a bar for each playlist it reads, so only the ones still
@@ -93,26 +107,50 @@ summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
 
     function end(heading) {
         el("heading").textContent = heading;
+        showTitle(heading);
         ["spinner", "description", "now", "running-actions"].forEach((id) => (el(id).style.display = "none"));
         el("end-actions").style.display = "block";
     }
 
+    function fail(reason) {
+        end("Something went wrong");
+        el("error").textContent = reason;
+        el("error").hidden = false;
+    }
+
     async function poll() {
-        const resp = await fetch(STATUS_URL);
-        const data = await resp.json();
+        let data;
+        try {
+            const resp = await fetch(STATUS_URL, { signal: AbortSignal.timeout(15000) });
+            if (resp.redirected) {
+                // Logged out since: it sends us home, which has the login button.
+                window.location = resp.url;
+                return;
+            }
+            if (!resp.ok) throw new Error();
+            data = await resp.json();
+        } catch {
+            // The scan carries on without this page, so keep looking for it.
+            el("latest").textContent = "Connection lost. Reconnecting…";
+            showTitle("Reconnecting…");
+            setTimeout(poll, 3000);
+            return;
+        }
         renderProgress(data.progress);
         renderLines(data.lines);
 
         if (data.status === "done") {
             window.location = RESULT_URL;
         } else if (data.status === "error") {
-            end("Something went wrong");
-            el("error").textContent = data.error || "No reason was given. The details below may help.";
-            el("error").hidden = false;
+            fail(data.error || "No reason was given. The details below may help.");
         } else if (data.status === "cancelled") {
             end("Cancelled");
+        } else if (data.status === "idle") {
+            // It was running when this page opened, and is only kept in memory.
+            fail("The app restarted, which stopped this. Go back to start it again.");
         } else {
             if (data.status === "cancelling") el("heading").textContent = "Cancelling…";
+            showTitle(el("heading").textContent, data.progress);
             setTimeout(poll, 1000);
         }
     }

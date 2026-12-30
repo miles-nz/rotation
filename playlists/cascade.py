@@ -198,6 +198,7 @@ def apply_step(sp: Spotify, cache: PlaylistCache, step: dict, result: Any, form)
             "skipped": skipped,
             "local_skipped": local_skipped,
             "ignored": ignored_count,
+            "playlist_id": playlist_id,
             "playlist_name": playlist_name,
         }
 
@@ -212,6 +213,7 @@ def apply_step(sp: Spotify, cache: PlaylistCache, step: dict, result: Any, form)
             "type": step_type,
             "label": label,
             "removed": len(selected_uris),
+            "playlist_id": result["playlist_id"],
             "playlist_name": result["playlist_name"],
         }
 
@@ -236,6 +238,7 @@ def apply_step(sp: Spotify, cache: PlaylistCache, step: dict, result: Any, form)
         targets_by_id = {t["id"]: t["name"] for t in result["targets"]}
         added_summary = [
             {
+                "id": pid,
                 "name": targets_by_id[pid],
                 "added": counts["added"],
                 "local_skipped": counts["local_skipped"],

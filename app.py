@@ -663,12 +663,17 @@ def _run_playlist_reorder_apply(result: dict, destination: str, new_name: str):
             done = playlist_reorder_module.reorder_in_place(
                 sp, result["playlist_id"], result["uris"], result["proposal"], cancel_check
             )
-            done = {"destination": "in_place", "name": result["name"], **done}
+            done = {
+                "destination": "in_place",
+                "playlist_id": result["playlist_id"],
+                "name": result["name"],
+                **done,
+            }
         else:
             done = playlist_reorder_module.write_to_new_playlist(
                 sp, new_name, result["tracks"], result["proposal"], cancel_check
             )
-            done = {"destination": "new", **done}
+            done = {"destination": "new", "playlist_id": done["id"], **done}
         _reorder_job.result = None
         return done
 
@@ -1736,6 +1741,7 @@ def playlist_filter_apply():
     if not selected_uris:
         # "Continue without adding" - don't create an empty new playlist.
         added, skipped, local_skipped = 0, 0, 0
+        playlist_id = None
         playlist_name = (
             result["destination_name"]
             if result["destination_mode"] == "new"
@@ -1760,6 +1766,7 @@ def playlist_filter_apply():
         skipped=skipped,
         local_skipped=local_skipped,
         ignored_count=ignored_count,
+        playlist_id=playlist_id,
         playlist_name=playlist_name,
     )
 
@@ -1883,6 +1890,7 @@ def playlist_cleanup_remove():
     return render_template(
         "playlist_cleanup_done.html",
         removed=len(selected_uris),
+        playlist_id=result["playlist_id"],
         playlist_name=playlist_name,
         history_id=history_id,
     )
@@ -2275,7 +2283,7 @@ def playlist_diff_add():
     snoozed = diff_snoozes_module.snooze(playlist_diff_module.snoozes_from_form(result, request.form))
     targets_by_id = {t["id"]: t["name"] for t in result["targets"]}
     added_summary = [
-        {"name": targets_by_id[pid], "added": counts["added"], "local_skipped": counts["local_skipped"]}
+        {"id": pid, "name": targets_by_id[pid], "added": counts["added"], "local_skipped": counts["local_skipped"]}
         for pid, counts in added_counts.items()
     ]
     _diff_job.result = None
@@ -2425,6 +2433,7 @@ def playlist_search_apply():
         added=added,
         skipped=skipped,
         local_skipped=local_skipped,
+        playlist_id=playlist_id,
         playlist_name=playlist_name,
     )
 
@@ -2659,7 +2668,7 @@ def album_swap_apply():
 
     return render_template(
         "album_swap_done.html",
-        summary=list(summary.values()),
+        summary=[{"id": pid, **entry} for pid, entry in summary.items()],
         fixes_added=fixes_added,
         kept_count=len(kept),
     )
@@ -4133,6 +4142,7 @@ def most_played_apply():
         added=added,
         skipped=skipped,
         local_skipped=local_skipped,
+        playlist_id=playlist_id,
         playlist_name=playlist_name,
     )
 
@@ -4262,6 +4272,7 @@ def forgotten_favourites_apply():
         added=added,
         skipped=skipped,
         local_skipped=local_skipped,
+        playlist_id=playlist_id,
         playlist_name=playlist_name,
     )
 
@@ -4424,7 +4435,7 @@ def find_more_apply():
         return redirect(url_for("find_more_scan_result"))
 
     added = skipped = local_skipped = 0
-    playlist_name = None
+    playlist_id = playlist_name = None
     if add_uris:
         destination_mode = request.form.get("destination_mode")
         if destination_mode == "new":
@@ -4465,6 +4476,7 @@ def find_more_apply():
         added=added,
         skipped=skipped,
         local_skipped=local_skipped,
+        playlist_id=playlist_id,
         playlist_name=playlist_name,
         added_albums=len(add_uris) if result["mode"] == "albums" else 0,
         snoozed=snoozed,
@@ -4610,6 +4622,7 @@ def old_songs_apply():
         added=added,
         skipped=skipped,
         local_skipped=local_skipped,
+        playlist_id=playlist_id,
         playlist_name=playlist_name,
     )
 
@@ -5230,6 +5243,7 @@ def playlist_prepend_add():
     return render_template(
         "playlist_prepend_done.html",
         added=added,
+        playlist_id=result["destination_id"],
         destination_name=destination_name,
         source_name=source_name,
         removed=removed,

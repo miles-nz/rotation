@@ -82,7 +82,7 @@ body { max-width: 75rem; }
     <p class="warning" id="apply-error" style="display: none"></p>
 
     <p style="margin-top: 1.5rem">
-        <button class="button" type="submit">Add to playlist</button>
+        <button class="button" type="submit" id="apply-submit">Add to playlist</button>
         <a class="button secondary" href="{{ url_for('most_played_picker') }}">Back</a>
     </p>
     {% else %}
@@ -95,6 +95,7 @@ body { max-width: 75rem; }
 <script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>
 <script src="{{ url_for('static', filename='resizable_columns.js') }}"></script>
 <script src="{{ url_for('static', filename='stacked_rows.js') }}"></script>
+<script src="{{ url_for('static', filename='track_count.js') }}"></script>
 <script>
     const ENTITY_TYPE = {{ entity_type | tojson }};
     const RESULTS = {{ results | tojson }};
@@ -209,6 +210,9 @@ body { max-width: 75rem; }
         if (!selectAll) return;
         selectAll.checked = selectableCount > 0 && selectedUris.size === selectableCount;
         selectAll.indeterminate = selectedUris.size > 0 && selectedUris.size < selectableCount;
+        document.getElementById("apply-submit").textContent = selectedUris.size
+            ? `Add ${trackCount(selectedUris.size)}`
+            : "Add to playlist";
     }
 
     function renderRows() {
@@ -247,6 +251,7 @@ body { max-width: 75rem; }
                     updateSelectAll();
                 });
             });
+            updateSelectAll();
         }
     }
 

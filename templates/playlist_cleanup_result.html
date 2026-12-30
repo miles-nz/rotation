@@ -67,14 +67,15 @@ endblock %} {% block content %}
         >
     </p>
 </form>
+<script src="{{ url_for('static', filename='track_count.js') }}"></script>
 <script>
     (function () {
         const submitButton = document.getElementById("apply-submit");
         const checkboxes = document.querySelectorAll('input[name="track"]');
         function updateLabel() {
-            const anyChecked = Array.from(checkboxes).some((c) => c.checked);
-            submitButton.textContent = anyChecked
-                ? "Remove selected"
+            const checkedCount = Array.from(checkboxes).filter((c) => c.checked).length;
+            submitButton.textContent = checkedCount
+                ? `Remove ${trackCount(checkedCount)}`
                 : "Continue without removing";
         }
         checkboxes.forEach((c) => c.addEventListener("change", updateLabel));

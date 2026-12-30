@@ -1,4 +1,5 @@
-{% extends "base.html" %} {% block title %}Done - rotation{%
+{% extends "base.html" %}
+{% from "_open_in_spotify.html" import open_button %} {% block title %}Done - rotation{%
 endblock %} {% block content %}
 <h1>Done</h1>
 <p>
@@ -11,5 +12,5 @@ endblock %} {% block content %}
     skipped (Spotify can't add them).
 </p>
 {% endif %}
-<p><a class="button" href="{{ url_for('playlist_search_picker') }}">Back</a></p>
+<p><a class="button" href="{{ url_for('playlist_search_picker') }}">Back</a>{% if added %} {{ open_button(playlist_id) }}{% endif %}</p>
 {% endblock %}

@@ -29,9 +29,12 @@ Most tools follow the same pattern:
 
 1. **Configure it**: pick playlist(s) and, where relevant, a condition.
 2. **Run it.** Scanning your library can take a few minutes for large playlists,
-   and shows a progress screen with a **Cancel** option.
+   and shows a progress screen with a **Cancel** option. The tab's title shows how
+   far it's got, and the page reconnects by itself if your connection drops.
 3. **Review it.** You get a preview of the changes (tracks to add or remove).
-   Select what you actually want, then apply to make the change in Spotify.
+   Select what you actually want, then apply to make the change in Spotify. The
+   button says how many tracks it will change, and the page after it links to the
+   playlist in Spotify.
 
 ### Saved defaults
 
@@ -457,4 +460,5 @@ Searches Spotify's catalog, and previews any track with the embedded player.
 
 ### All Playlists
 
-Lists every playlist in your library. Click a name or ID to copy it.
+Lists every playlist in your library, with a box to filter them by name. Click a
+name or ID to copy it.

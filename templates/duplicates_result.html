@@ -119,16 +119,18 @@ release.occurrences|selectattr("playlist_id", "equalto", occ.playlist_id)|list %
     </p>
 </form>
 <script src="{{ url_for('static', filename='spotify_embeds.js') }}"></script>
+<script src="{{ url_for('static', filename='track_count.js') }}"></script>
 <script>
     (function () {
         const submitButton = document.getElementById("apply-submit");
         const checkboxes = Array.from(document.querySelectorAll('input[name="keep"]'));
         const marks = document.querySelectorAll('input[name="not_duplicate"]');
         function updateLabel() {
-            const anyUnticked = checkboxes.some((c) => !c.checked);
+            // A track listed twice for one playlist is removed once.
+            const removing = new Set(checkboxes.filter((c) => !c.checked).map((c) => c.value)).size;
             const anyMarked = Array.from(marks).some((c) => c.checked);
-            submitButton.textContent = anyUnticked
-                ? "Remove unticked"
+            submitButton.textContent = removing
+                ? `Remove ${trackCount(removing)}`
                 : anyMarked
                   ? "Save"
                   : "Continue without removing";
