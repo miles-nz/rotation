@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 import core.local_year as local_year
+import lastfm.forgotten_favourites as forgotten_favourites
 import playlists.playlist_filter as playlist_filter
 from conftest import make_track
 
@@ -278,17 +279,18 @@ def test_find_matches_keeps_what_the_results_page_shows():
     ],
 )
 def test_normalize_title(title, expected):
+    """Used by Find More Like This, where every version counts as the song."""
     assert playlist_filter._normalize_title(title) == expected
 
 
 def test_find_similar_versions():
     match = make_track("Dreams", artists="Fleetwood Mac")
-    live = make_track("Dreams - Live", artists="fleetwood mac, Someone")
-    single = make_track("DREAMS (Single Version)", artists="Fleetwood Mac")
+    remaster = make_track("Dreams - 2004 Remaster", artists="fleetwood mac, Someone")
+    single = make_track("DREAMS (Bonus Track)", artists="Fleetwood Mac")
     destination = [
         match,
-        live,
-        make_track("Dreams (Cover)", artists="Someone, Fleetwood Mac"),
+        remaster,
+        make_track("Dreams (Remastered)", artists="Someone, Fleetwood Mac"),
         make_track("Gypsy", artists="Fleetwood Mac"),
         single,
     ]
@@ -296,4 +298,27 @@ def test_find_similar_versions():
     only_itself = make_track("Gypsy", artists="Fleetwood Mac")
 
     found = playlist_filter.find_similar_versions([match, no_hits, only_itself], destination)
-    assert found == {match["uri"]: [live, single]}
+    assert found == {match["uri"]: [remaster, single]}
+
+
+def similar(name: str, other: str) -> bool:
+    """Whether Playlist Filter and Forgotten Favourites take these for the same
+    song. They have to agree."""
+    a, b = make_track(name, uri="a"), make_track(other, uri="b")
+    in_filter = bool(playlist_filter.find_similar_versions([a], [b]))
+    in_favourites = len({forgotten_favourites._signature(t["artists"], t["name"]) for t in (a, b)}) == 1
+    assert in_filter == in_favourites
+    return in_filter
+
+
+def test_live_versions_edits_and_remixes_are_different_songs():
+    studio = "Song - Remastered 2011"
+    assert similar("Song", studio)
+    for other in ("Song (Live)", "Song - Live", "Song (Live) - Remastered 2011", "Song - Radio Edit", "Song - X Remix"):
+        assert not similar(other, studio), other
+    assert similar("Song - Live", "Song (Live) - Remastered 2011")
+
+
+def test_titles_entirely_in_brackets_are_not_all_the_same_song():
+    assert not similar("(Intro)", "[Outro]")
+    assert similar("(Intro)", "[Intro]")

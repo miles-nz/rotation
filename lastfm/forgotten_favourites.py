@@ -11,6 +11,7 @@ import lastfm.lastfm_client as lastfm_client_module
 import lastfm.most_played as most_played
 import lastfm.resolve_cache as resolve_cache
 import lastfm.scrobble_history as scrobble_history
+import playlists.duplicates as duplicates
 import playlists.playlist_cache as playlist_cache_module
 import playlists.playlist_filter as playlist_filter
 
@@ -89,11 +90,11 @@ def _find_candidates(
 
 
 def _signature(artists: str, name: str) -> tuple[str, str]:
-    # Same "different version of the same song" key as Playlist Filter's
-    # similar-version check, so a Spotify search hit that's a different
-    # release (remaster, compilation, single) of what's in a playlist still
-    # counts as already there.
-    return playlist_filter._primary_artist(artists), playlist_filter._normalize_title(name)
+    # Same key as Playlist Filter's similar-version check, so a Spotify search
+    # hit that's a different release (remaster, compilation, single) of what's
+    # in a playlist still counts as already there, but a live version or remix
+    # doesn't.
+    return playlist_filter._primary_artist(artists), duplicates._release_title(name)
 
 
 def owned_playlists(sp: Spotify) -> dict[str, dict]:

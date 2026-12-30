@@ -399,8 +399,10 @@ songs to it if you don't have it yet. With the condition "Release year is this
 year", a saved default moves on to the new year by itself each January, at
 midnight in [your time zone](homepage.md#time-zone).
 
-It flags tracks already in the destination, and unchecks any that look like a
-different version (remaster, live, single edit, etc.) of a track already there.
+It flags tracks already in the destination, and unchecks any that look like the
+same song on a different release (e.g. a remaster) as a track already there. Live
+versions, edits and remixes count as different songs, as in
+[Duplicate Finder](#duplicate-finder).
 
 Tick **Ignore** on a match to stop it being suggested for that playlist again, in
 any scan, a Cascade or the scheduled auto-scan. Unlike a Playlist Diff snooze, it

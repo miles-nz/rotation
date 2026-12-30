@@ -9,13 +9,15 @@ from spotipy import Spotify
 from core.cancellation import CancelCheck, check_cancelled
 from core.local_year import current_year
 from lastfm import resolve_cache
+import playlists.duplicates as duplicates_module
 import playlists.playlist_cache as playlist_cache_module
 
 ADD_BATCH_SIZE = 100
 
 # Strips trailing version qualifiers like "(Single Version)", "[Live]", or
-# "- Remastered 2011" so title comparisons can tell "same song, different
-# version" from "different song".
+# "- Remastered 2011", for Find More Like This, where any version of a song you
+# know counts as that song. To tell versions apart, use Duplicate Finder's
+# _release_title.
 _BRACKETED_SUFFIX_RE = re.compile(r"\s*[\(\[][^\)\]]*[\)\]]\s*$")
 _DASH_SUFFIX_RE = re.compile(r"\s+-\s+[^-]+$")
 
@@ -279,20 +281,21 @@ def _primary_artist(artists: str) -> str:
 def find_similar_versions(
     matches: list[dict], destination_tracks: list[dict]
 ) -> dict[str, list[dict]]:
-    """For each match, finds tracks already in the destination that share the
-    same primary artist and normalized title (version qualifiers like
-    "(Single Version)"/"- Remastered 2011" stripped) but a different uri -
-    i.e. likely a different version of the same song. Only matches with at
-    least one hit are included: {match_uri: [{"uri", "name", "artists"}, ...]}
+    """For each match, finds tracks already in the destination with the same
+    primary artist and title but a different uri - i.e. likely the same song
+    on a different release. Titles are compared as Duplicate Finder does, so a
+    remaster matches but a live version or remix is a different song. Only
+    matches with at least one hit are included:
+    {match_uri: [{"uri", "name", "artists"}, ...]}
     """
     by_key: dict[tuple[str, str], list[dict]] = {}
     for track in destination_tracks:
-        key = (_primary_artist(track["artists"]), _normalize_title(track["name"]))
+        key = (_primary_artist(track["artists"]), duplicates_module._release_title(track["name"]))
         by_key.setdefault(key, []).append(track)
 
     result: dict[str, list[dict]] = {}
     for match in matches:
-        key = (_primary_artist(match["artists"]), _normalize_title(match["name"]))
+        key = (_primary_artist(match["artists"]), duplicates_module._release_title(match["name"]))
         candidates = [t for t in by_key.get(key, []) if t["uri"] != match["uri"]]
         if candidates:
             result[match["uri"]] = candidates

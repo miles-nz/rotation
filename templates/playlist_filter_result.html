@@ -52,8 +52,8 @@ content %}
 {% if similar_versions %}
 <p id="version-check-summary">
     {{ similar_versions|length }} track{{ 's' if similar_versions|length != 1
-    else '' }} may already exist in "{{ destination_label }}" as a different
-    version and {{ 'have' if similar_versions|length != 1 else 'has' }} been
+    else '' }} may already exist in "{{ destination_label }}" on a different
+    release and {{ 'have' if similar_versions|length != 1 else 'has' }} been
     unchecked - tick {{ 'any' if similar_versions|length != 1 else 'it' }} you
     want to add anyway.
 </p>
@@ -84,8 +84,8 @@ content %}
             </span>
             {% endif %} {% if track.uri in similar_versions %}
             <span class="version-warning">
-                ⚠ possibly already in "{{ destination_label }}" as a different
-                version: {% for candidate in similar_versions[track.uri] %} "{{
+                ⚠ possibly already in "{{ destination_label }}" on a different
+                release: {% for candidate in similar_versions[track.uri] %} "{{
                 candidate.artists }} – {{ candidate.name }}"{% if not loop.last
                 %}, {% endif %} {% endfor %}
             </span>
