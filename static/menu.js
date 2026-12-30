@@ -40,6 +40,7 @@
                 body.lastElementChild.innerHTML = await resp.text();
                 loaded = true;
                 body.classList.remove("loading");
+                body.lastElementChild.animate({ opacity: [0, 1] }, 150);
                 onLoad(body);
             } catch {
                 location.href = url;
@@ -77,6 +78,7 @@
                 element.focus();
             },
             close() {
+                element.style.setProperty("--scrolled", `${element.scrollTop}px`);
                 element.hidden = true;
                 page.inert = false;
                 document.documentElement.classList.remove("menu-open");
@@ -96,11 +98,15 @@
         });
     }
 
-    function close() {
+    async function close() {
         const panel = shown;
         shown = null;
         if (!panel) return;
         panel.close();
+        // Whatever waits for this can start once it's out of sight.
+        const moving = panel.element.getAnimations({ subtree: true }).filter((a) => a instanceof CSSTransition);
+        await Promise.allSettled(moving.map((a) => a.finished));
+        if (shown) return; // opened again
         document.dispatchEvent(new Event("panel-closed"));
     }
 

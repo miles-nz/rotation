@@ -213,6 +213,21 @@ fieldset > :last-child, fieldset > div > :last-child { margin-bottom: 0; }
 .dropdown section:last-child { border-bottom: 0; }
 .panel[hidden], .badge[hidden] { display: none; }
 .menu-open { overflow: hidden; }
+/* The menu grows out of its button and shrinks back into it. What it covers
+   clears first, and comes back after, so their text is never mixed together.
+   [hidden] waits for the end of it: menu.js only sets and removes that. The
+   rules for [hidden] and .menu-open have the timing of going, the others of
+   coming back. */
+.panel:not(.dropdown) { transition: opacity 0.12s ease-out 0.04s, display 0.28s allow-discrete; }
+.panel:not(.dropdown)[hidden] { opacity: 0; pointer-events: none; transition: opacity 0.12s ease-in, display 0.16s allow-discrete; }
+.panel:not(.dropdown) .menu-body { transform-origin: calc(100% - 39px) 24px; transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.panel:not(.dropdown)[hidden] .menu-body { transform: scale(0.94); transition: transform 0.16s cubic-bezier(0.4, 0, 0.8, 0.6); }
+@starting-style {
+  .panel:not(.dropdown) { opacity: 0; }
+  .panel:not(.dropdown) .menu-body { transform: scale(0.94); }
+}
+#page { transition: opacity 0.16s ease-out 0.09s; }
+.menu-open #page { opacity: 0; transition: opacity 0.07s ease-out; }
 .menu-body { max-width: 40rem; margin: var(--page-top) auto 4rem; padding: 0 1rem; }
 .quick-tools section { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
 .quick-tools h2 { font-size: var(--size-base); margin: 0; }
@@ -263,12 +278,27 @@ fieldset > :last-child, fieldset > div > :last-child { margin-bottom: 0; }
   }
   .has-menu .menu-account a { display: flex; align-items: center; height: var(--float-size); padding: 0 0.75rem; }
   .menu-float svg { width: 24px; height: 24px; }
-  .menu-float[aria-expanded="true"] .icon-open, .menu-float:not([aria-expanded="true"]) .icon-close { display: none; }
+  .menu-float svg { position: absolute; transition: opacity 0.18s ease, transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .menu-float[aria-expanded="true"] .icon-open, .menu-float:not([aria-expanded="true"]) .icon-close { opacity: 0; transform: rotate(-45deg) scale(0.7); }
+  /* It rises instead. It's moved by its top, as a transform would take the
+     floating buttons with it. --scrolled is how far down it was, from menu.js. */
+  .panel:not(.dropdown) .menu-body { --from: 1.5rem; position: relative; top: 0; transition: top 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .panel:not(.dropdown)[hidden] .menu-body { top: calc(var(--from) + var(--scrolled, 0px)); transform: none; transition: top 0.24s cubic-bezier(0.4, 0, 0.8, 0.6); }
+  .panel .menu-account { transition: opacity 0.18s ease; }
+  .panel[hidden] .menu-account { opacity: 0; transition-duration: 0.14s; }
+  @starting-style {
+    .panel:not(.dropdown) .menu-body { top: var(--from); transform: none; }
+    .panel .menu-account { opacity: 0; }
+  }
   /* These put the X right where the bell was in the homepage's header. */
   .panel .page-head { min-height: 48px; }
   .panel .close-panel { margin-right: 2px; }
   /* The menu's X is the button that opened it. */
   #menu-panel .close-panel { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #page, .panel, .panel .menu-body, .panel .menu-account, .menu-float svg { transition: none !important; }
 }
 
 /* Rules and scoring behind a page, closed until asked for. */
