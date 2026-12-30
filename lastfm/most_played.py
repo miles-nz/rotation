@@ -197,6 +197,19 @@ def _report_progress(current: int, total: int) -> None:
     )
 
 
+def _needs_lookup(cached: dict | None) -> bool:
+    """Whether a name has to be searched for on Spotify, given what's saved
+    for it: nothing yet, or a "not found" from before the matching changed
+    (see _MATCHING_VERSION)."""
+    return cached is None or not (cached.get("found") or cached.get("matching") == _MATCHING_VERSION)
+
+
+def _not_found() -> dict:
+    """What to save for a name Spotify has no match for. Only for when it
+    answered: a search that failed isn't saved, so it's tried again."""
+    return {"found": False, "matching": _MATCHING_VERSION}
+
+
 def _resolve_generic(
     sp: Spotify,
     top_list: list[dict],
@@ -219,7 +232,8 @@ def _resolve_generic(
     always a dict with a "found" bool - {"found": False} (plus whatever a
     caller later adds to it, e.g. a Last.fm tag fallback - the same dict
     object lives in cache, so mutating it here persists that too) when
-    nothing matched on Spotify, never None.
+    nothing matched on Spotify, never None. A lookup that failed also comes
+    back as not found, but isn't saved in cache.
     """
     total = len(top_list)
     resolved_map: dict[str, dict] = {}
@@ -227,10 +241,10 @@ def _resolve_generic(
     for item in top_list:
         key = key_fn(item)
         cached = cache.get(key)
-        if cached is not None and (cached.get("found") or cached.get("matching") == _MATCHING_VERSION):
-            resolved_map[key] = cached
-        else:
+        if _needs_lookup(cached):
             to_resolve.append((key, item))
+        else:
+            resolved_map[key] = cached
 
     current = total - len(to_resolve)
     _report_progress(current, total)
@@ -245,12 +259,13 @@ def _resolve_generic(
                     result = future.result()
                 except Exception:
                     logger.warning("Spotify lookup failed for %r", key, exc_info=True)
-                    result = None
-                # Keeps any fallback tags from an earlier "not found".
-                normalized = result or {**cache.get(key, {}), "found": False, "matching": _MATCHING_VERSION}
-                cache[key] = normalized
+                    normalized = cache.get(key) or {"found": False}
+                else:
+                    # Keeps any fallback tags from an earlier "not found".
+                    normalized = result or {**cache.get(key, {}), **_not_found()}
+                    cache[key] = normalized
                 resolved_map[key] = normalized
-                if result:
+                if normalized["found"]:
                     newly_found[key] = normalized
                 current += 1
                 _report_progress(current, total)
@@ -688,16 +703,16 @@ def find_recent_released_albums(
                 seen_keys.add(key)
 
                 cached = cache.get(key)
-                if cached is None:
+                if _needs_lookup(cached):
                     try:
                         cached = _search_album(
                             sp, {"artist": scrobble["artist"], "name": album_name}
-                        ) or {"found": False}
+                        ) or _not_found()
                     except Exception:
                         logger.warning(
                             "recent albums scan: Spotify lookup failed for %r", key, exc_info=True
                         )
-                        cached = {"found": False}
+                        continue
                     cache[key] = cached
 
                 if (

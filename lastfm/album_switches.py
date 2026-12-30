@@ -123,11 +123,11 @@ def find_switched_albums(
     try:
         looked_up = 0
         for key, item in to_resolve.items():
-            if key in cache:
+            if not most_played._needs_lookup(cache.get(key)):
                 continue
             check_cancelled(cancel_check)
             try:
-                cache[key] = most_played._search_album(sp, item) or {"found": False}
+                cache[key] = most_played._search_album(sp, item) or most_played._not_found()
             except Exception:
                 logger.warning("detect switched albums: Spotify lookup failed for %r", key, exc_info=True)
                 continue

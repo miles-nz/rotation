@@ -4,10 +4,13 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+import lastfm.album_switches as album_switches
 import lastfm.find_more_hidden as find_more_hidden
 import lastfm.find_more_like_this as find_more_like_this
 import lastfm.most_played as most_played
+import lastfm.resolve_cache as resolve_cache
 import lastfm.scrobble_fixes as scrobble_fixes
+import lastfm.scrobble_history as scrobble_history
 
 # --- Names ----------------------------------------------------------------------
 
@@ -66,13 +69,15 @@ def test_artists_blocked_under_an_older_key_stay_blocked():
 # --- Remembering what wasn't found -------------------------------------------------
 
 
-def resolve(cache: dict, result: dict | None) -> tuple[dict, int]:
-    """Looks "song" up, with Spotify answering result. Returns what it's
+def resolve(cache: dict, result: dict | Exception | None) -> tuple[dict, int]:
+    """Looks "song" up, with Spotify answering result, or failing. Returns what it's
     taken to be and how many searches that took."""
     searches = []
 
     def search(sp, item):
         searches.append(item)
+        if isinstance(result, Exception):
+            raise result
         return result
 
     [(_, resolved)] = most_played._resolve_generic(
@@ -103,6 +108,72 @@ def test_songs_not_found_by_the_old_matching_are_tried_once_more():
     resolved, searches = resolve(cache, None)
     assert (resolved["found"], resolved["tags"], searches) == (False, ["rock"], 1)
     assert resolve(cache, FOUND)[1] == 0
+
+
+def test_a_failed_search_is_tried_again_next_time():
+    cache: dict = {}
+    assert resolve(cache, ConnectionError()) == ({"found": False}, 1)
+    assert cache == {}
+    assert resolve(cache, FOUND) == (FOUND, 1)
+
+
+def test_a_failed_search_leaves_an_older_result_as_it_was():
+    cache = {"song": {"found": False, "tags": ["rock"]}}
+    assert resolve(cache, ConnectionError()) == ({"found": False, "tags": ["rock"]}, 1)
+    assert cache == {"song": {"found": False, "tags": ["rock"]}}
+    assert resolve(cache, FOUND) == (FOUND, 1)
+
+
+class FakeSearch:
+    """Spotify's album search: fails, or finds nothing."""
+
+    def __init__(self) -> None:
+        self.fails = True
+        self.searches = 0
+
+    def search(self, **kwargs) -> dict:
+        self.searches += 1
+        if self.fails:
+            raise ConnectionError()
+        return {"albums": {"items": []}}
+
+
+def check_only_real_answers_are_saved(scan, searches_per_scan: int) -> None:
+    sp = FakeSearch()
+    scan(sp)
+    assert sp.searches == searches_per_scan
+    assert resolve_cache.load("album") == {}
+
+    sp.fails = False
+    scan(sp)
+    assert sp.searches == searches_per_scan * 2
+    scan(sp)
+    assert sp.searches == searches_per_scan * 2
+
+    # Saved by the old matching, so looked up once more.
+    resolve_cache.save("album", {key: {"found": False} for key in resolve_cache.load("album")})
+    scan(sp)
+    scan(sp)
+    assert sp.searches == searches_per_scan * 3
+
+
+def test_recent_albums_only_save_real_answers(monkeypatch):
+    def recent_tracks(limit, page):
+        return ([{"artist": "Artist", "name": "Song", "album": "Album"}] if page == 1 else []), {}
+
+    monkeypatch.setattr(most_played.lastfm_client_module, "get_recent_tracks", recent_tracks)
+    check_only_real_answers_are_saved(most_played.find_recent_released_albums, 1)
+
+
+def test_album_switches_only_save_real_answers(monkeypatch):
+    plays = [("Single", 1), ("Album", 2), ("Album", 3)]
+    monkeypatch.setattr(scrobble_history, "sync", lambda cancel_check=None: None)
+    monkeypatch.setattr(
+        scrobble_history,
+        "scrobbles_between",
+        lambda start, end: [{"timestamp": t, "artist": "Artist", "name": "Song", "album": a} for a, t in plays],
+    )
+    check_only_real_answers_are_saved(lambda sp: album_switches.find_switched_albums(sp, "all"), 2)
 
 
 # --- Criteria -------------------------------------------------------------------
