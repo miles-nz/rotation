@@ -108,6 +108,13 @@ def test_every_moving_part_has_its_animation():
         assert f".{name} {{" in css and f"@keyframes {name} {{" in css
 
 
+def test_moving_parts_have_no_browser_blurs():
+    """They froze a high-resolution screen as it opened. See picture() in the script."""
+    script = (REPO / "static" / "art_background.js").read_text()
+    moving = script[script.index("function movingWaves"):script.index("const MOVING")]
+    assert "blur(" not in moving.replace("blurred(", "") and "feGaussianBlur" not in script
+
+
 def test_an_unknown_theme_is_not_saved(client):
     response = client.post("/settings", data={**FORM, "theme": "purple"})
     assert "Pick a theme." in response.get_data(as_text=True)

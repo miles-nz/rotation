@@ -10,7 +10,7 @@
 // or draw(mode, width, height), which returns an <svg> to fill the page with.
 // draw.kind is which one it is in {light, dark}. If one of those is "glow", which
 // takes a background being turned off, its drawing is empty.
-// draw.moving(width, height) is the dark one for the full-screen view, in HTML: its
+// draw.moving(width, height) is the dark one for the full-screen view, an element: its
 // parts each move on their own, by full_screen.css and follow_mouse.js.
 // Every colour is kept pale enough (light mode) or dark enough (dark mode) for
 // the text colours under .tinted in home.html to be read on it.
@@ -193,7 +193,7 @@ const artBackground = (() => {
     // on it. They run past the edges of the page, or the blur would show it there.
     function blocksOf(main, mode, width, height, pastX, pastY) {
         const share = (i) => (main[i] ? main[i].count / COUNT : 0);
-        const colour = (i) => css(tone((main[i] || main[0]).lab, mode));
+        const colour = (i) => tone((main[i] || main[0]).lab, mode);
         const second = Math.min(0.46, Math.max(0.22, share(1) + 0.08));
         const third = Math.min(0.5, Math.max(0.2, share(2) + 0.14));
         const fourth = main[3] ? colour(3) : colour(1);
@@ -221,7 +221,7 @@ const artBackground = (() => {
     function blocks({ main }, mode, width, height) {
         const blur = blurOf(width, height);
         const past = blur * 3;
-        const shapes = blocksOf(main, mode, width, height, past, past).map((shape) => rect(...shape));
+        const shapes = blocksOf(main, mode, width, height, past, past).map(([x, y, w, h, colour]) => rect(x, y, w, h, css(colour)));
         const [w, h] = [width + 2 * past, height + 2 * past];
         const place = `left: ${n(-past)}px; top: ${n(-past)}px; width: calc(100% + ${n(2 * past)}px); height: calc(100% + ${n(2 * past)}px)`;
         return svg(-past, -past, w, h, shapes.join(""), `${place}; filter: blur(${n(blur)}px)`);
@@ -233,7 +233,7 @@ const artBackground = (() => {
     function squaresOf(labs, mode, width, height) {
         const columns = width >= 700 ? 8 : 4;
         const square = width / columns;
-        const colours = squares(labs, columns, Math.ceil(height / square)).map((row) => row.map((lab) => css(tone(lab, mode, 0.9))));
+        const colours = squares(labs, columns, Math.ceil(height / square)).map((row) => row.map((lab) => tone(lab, mode, 0.9)));
         return { columns, square, colours };
     }
 
@@ -243,7 +243,7 @@ const artBackground = (() => {
         // Each column of squares as a gradient down the page, the first and last twice.
         const gradients = times(columns + 2, (i) => {
             const column = Math.min(columns - 1, Math.max(0, i - 1));
-            const stops = colours.map((row, y) => `<stop offset="${Math.min(1, ((y + 0.5) * square) / height).toFixed(3)}" stop-color="${row[column]}"/>`);
+            const stops = colours.map((row, y) => `<stop offset="${Math.min(1, ((y + 0.5) * square) / height).toFixed(3)}" stop-color="${css(row[column])}"/>`);
             return `<linearGradient id="${id}-${i}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${n(height)}">${stops.join("")}</linearGradient>`;
         });
         const across =
@@ -265,11 +265,42 @@ const artBackground = (() => {
     // Everything that moves is an element of its own, that's only slid about, which
     // even a TV can do smoothly. Distances are in units, as in full_screen.css, of
     // which the shorter side of the screen has 1080. Nothing is drawn much larger
-    // than can come into view, as it all has to be held in memory.
+    // than can come into view, as it all has to be held in memory. Blurs are worked
+    // out once, as small pictures that are stretched: the browser's own blurs are
+    // done again for every frame, which froze a large screen.
 
-    // `extra` is attributes for follow_mouse.js, which moves what it's on as well.
-    const part = (className, x, y, w, h, style, inside = "", extra = "") =>
-        `<div class="${className}" ${extra} style="left: ${n(x)}px; top: ${n(y)}px; width: ${n(w)}px; height: ${n(h)}px; ${style}">${inside}</div>`;
+    // `inside` is HTML or an element. `data` is for follow_mouse.js, which moves
+    // what it's on as well.
+    function part(className, x, y, w, h, style, inside = "", data = {}) {
+        const element = document.createElement("div");
+        element.className = className;
+        element.style.cssText = `left: ${n(x)}px; top: ${n(y)}px; width: ${n(w)}px; height: ${n(h)}px; ${style}`;
+        if (typeof inside === "string") element.innerHTML = inside;
+        else element.append(...[inside].flat());
+        Object.assign(element.dataset, data);
+        return element;
+    }
+
+    // How far through a blurred edge something is, from 0 to 1, when it's `past` it.
+    const blurred = (past, blur) => 0.5 + 0.5 * Math.tanh((1.2 * past) / blur);
+
+    // A picture with a pixel for about every third of its blur, stretched to fill
+    // what it's in. paint(x, y) is [red, green, blue, opacity], each from 0 to 1.
+    function picture(w, h, blurX, blurY, paint) {
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil((w * 3) / blurX);
+        canvas.height = Math.ceil((h * 3) / blurY);
+        const context = canvas.getContext("2d");
+        const image = context.createImageData(canvas.width, canvas.height);
+        for (let i = 0; i < canvas.width * canvas.height; i++) {
+            const across = (i % canvas.width) + 0.5;
+            const down = Math.floor(i / canvas.width) + 0.5;
+            const colour = paint((across * w) / canvas.width, (down * h) / canvas.height);
+            colour.forEach((v, c) => (image.data[i * 4 + c] = Math.round(v * 255)));
+        }
+        context.putImageData(image, 0, 0);
+        return canvas;
+    }
 
     // Each edge rolls sideways at its own speed, every other one to the left.
     function movingWaves({ bands }, width, height, unit) {
@@ -296,20 +327,25 @@ const artBackground = (() => {
                 width,
                 half * 2,
                 `animation-duration: ${BOBS[i]}s; animation-delay: ${-3 * (i + 1)}s`,
-                below + part("fs-roll", 0, 0, across, half * 2, roll, strip, `data-roll="${left ? -PUSHED[i] : PUSHED[i]}"`),
-                `data-lean="0 ${7.5 + 3 * i} 0"`
+                [below, part("fs-roll", 0, 0, across, half * 2, roll, strip, { roll: left ? -PUSHED[i] : PUSHED[i] })],
+                { lean: `0 ${7.5 + 3 * i} 0` }
             );
         });
-        return part("", 0, 0, width, height, `background: ${css(tone(bands[0].lab, "dark"))}`) + edges.join("");
+        return [part("", 0, 0, width, height, `background: ${css(tone(bands[0].lab, "dark"))}`), ...edges];
     }
 
     // Each shape floats on a path of its own.
     function movingBlocks({ main }, width, height, unit) {
         const LEANS = ["42 18 0.14", "105 48 0.3", "72 36 0.22"];
         const blur = blurOf(width, height);
-        const [page, ...shapes] = blocksOf(main, "dark", width, height, blur * 3 + 470 * unit, blur * 3 + 215 * unit);
-        const draw = ([x, y, w, h, colour], i) => part(`fs-float-${i + 1}`, x, y, w, h, `background: ${colour}; filter: blur(${n(blur)}px)`, "", `data-lean="${LEANS[i]}"`);
-        return part("", 0, 0, width, height, `background: ${page[4]}`) + shapes.map(draw).join("");
+        const fade = blur * 3; // how far the blur reaches
+        const [page, ...shapes] = blocksOf(main, "dark", width, height, fade + 470 * unit, fade + 215 * unit);
+        const draw = ([x, y, w, h, colour], i) => {
+            const inside = (at, size) => blurred(at - fade, blur) * blurred(size + fade - at, blur);
+            const shape = picture(w + 2 * fade, h + 2 * fade, blur, blur, (atX, atY) => [...colour, inside(atX, w) * inside(atY, h)]);
+            return part(`fs-float-${i + 1}`, x - fade, y - fade, w + 2 * fade, h + 2 * fade, "", shape, { lean: LEANS[i] });
+        };
+        return [part("", 0, 0, width, height, `background: ${css(page[4])}`), ...shapes.map(draw)];
     }
 
     // The ribs drift, and each is a window on to a narrow copy of the squares that
@@ -320,32 +356,31 @@ const artBackground = (() => {
         const { columns, square, colours } = squaresOf(labs, "dark", w, h);
         const narrow = square / NARROWER;
         const rib = square / 2;
-        // How far the copy can slide, and how far past the squares that can show.
+        const [blurX, blurY] = [narrow * 0.21, square * 0.22];
+        // How far the copy can slide.
         const [reachX, reachY] = [90 * unit, 85 * unit];
-        const past = square * 2;
-        const id = `np-glass-${++drawn}`;
-        const pieces = colours.flatMap((row, y) =>
-            row.map((colour, x) => {
-                const [left, top] = [x ? x * narrow : -past, y ? y * square : -past];
-                const right = x < columns - 1 ? (x + 1) * narrow + 0.5 : columns * narrow + past;
-                const bottom = y < colours.length - 1 ? (y + 1) * square + 0.5 : colours.length * square + past;
-                return rect(left, top, right - left, bottom - top, colour);
-            })
-        );
-        const [fullWidth, fullHeight] = [columns * narrow + 2 * past, colours.length * square + 2 * past];
-        const copy =
-            `<svg width="0" height="0"><defs><filter id="${id}-blur" filterUnits="userSpaceOnUse" x="${n(-past)}" y="${n(-past)}" width="${n(fullWidth)}" height="${n(fullHeight)}" color-interpolation-filters="sRGB">` +
-            `<feGaussianBlur stdDeviation="${n(narrow * 0.21)} ${n(square * 0.22)}"/></filter><g id="${id}"><g filter="url(#${id}-blur)">${pieces.join("")}</g></g></defs></svg>`;
         const [seenWidth, seenHeight] = [rib + 2 * reachX, h + 2 * reachY];
-        const ribs = times(columns * 2, (i) => {
-            const middle = ((i + 0.5) * rib) / NARROWER;
-            const seen = `<svg width="${n(seenWidth)}" height="${n(seenHeight)}" viewBox="${n(middle - seenWidth / 2)} ${n(-reachY)} ${n(seenWidth)} ${n(seenHeight)}"><use href="#${id}"/></svg>`;
-            return part("fs-rib", i * rib, 0, rib + 0.5, h, "", part("fs-slide", -reachX, -reachY, seenWidth, seenHeight, "", seen, 'data-lean="21 18 0.05"'));
+        // The colour at a place in a row, or down some colours: the first and last go on for ever.
+        const along = (list, at, size, blur) =>
+            list.slice(1).reduce((colour, next, i) => blend(colour, next, blurred(at - (i + 1) * size, blur)), list[0]);
+        const rows = new Map(); // each row's colour at x, as every y needs them
+        const copy = picture(columns * narrow + seenWidth, seenHeight, blurX, blurY, (x, y) => {
+            if (!rows.has(x)) rows.set(x, colours.map((row) => along(row, x - seenWidth / 2, narrow, blurX)));
+            return [...along(rows.get(x), y - reachY, square, blurY), 1];
         });
-        return part("fs-drift", (width - w) / 2, (height - h) / 2, w, h, "", copy + ribs.join(""), 'data-lean="-18 -7.5 0"');
+        const scale = copy.width / (columns * narrow + seenWidth);
+        const ribs = times(columns * 2, (i) => {
+            const seen = document.createElement("canvas");
+            seen.width = Math.ceil(seenWidth * scale);
+            seen.height = copy.height;
+            const left = ((i + 0.5) * rib) / NARROWER;
+            seen.getContext("2d").drawImage(copy, left * scale, 0, seenWidth * scale, copy.height, 0, 0, seen.width, seen.height);
+            return part("fs-rib", i * rib, 0, rib + 0.5, h, "", part("fs-slide", -reachX, -reachY, seenWidth, seenHeight, "", seen, { lean: "21 18 0.05" }));
+        });
+        return [part("fs-drift", (width - w) / 2, (height - h) / 2, w, h, "", ribs, { lean: "-18 -7.5 0" })];
     }
 
-    const MOVING = { waves: movingWaves, blocks: movingBlocks, glass: movingGlass, glow: () => "" };
+    const MOVING = { waves: movingWaves, blocks: movingBlocks, glass: movingGlass, glow: () => [] };
 
     const KINDS = { waves, blocks, glass, glow: () => "" };
 
@@ -362,7 +397,11 @@ const artBackground = (() => {
         const draw = (mode, width, height) => KINDS[kind[mode]](cover, mode, width, height);
         const moving = (width, height) => {
             const unit = Math.min(width, height) / 1080;
-            return `<div class="fs-moving" style="--unit: ${unit.toFixed(4)}px">${MOVING[kind.dark](cover, width, height, unit)}</div>`;
+            const element = document.createElement("div");
+            element.className = "fs-moving";
+            element.style.setProperty("--unit", `${unit.toFixed(4)}px`);
+            element.append(...MOVING[kind.dark](cover, width, height, unit));
+            return element;
         };
         return Object.assign(draw, { kind, moving });
     };

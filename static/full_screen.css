@@ -23,6 +23,8 @@
    follow_mouse.js also sets their "translate", which adds to these. --unit is one
    pixel of a screen 1080 on its shorter side. How far they can go is allowed for
    in the drawing, so change it there too. */
+.fs-moving { transform-origin: 0 0; }
+.fs-moving canvas { display: block; width: 100%; height: 100%; }
 .fs-moving div { position: absolute; will-change: transform; }
 .fs-moving svg { display: block; position: absolute; }
 .fs-moving .fs-rib { overflow: hidden; will-change: auto; }

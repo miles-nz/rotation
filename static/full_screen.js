@@ -131,19 +131,41 @@ const fullScreen = (() => {
             drift.className = "fs-drift";
             drift.append(image);
             next.replaceChildren(drift);
-        }
+        } else next.replaceChildren();
         if (draw || image) next.classList.add("on");
         fitDrawing();
         // Once it's faded out there's no need to keep moving it.
         setTimeout(() => shown.classList.contains("on") || shown.replaceChildren(), 1500);
     }
 
-    // Drawn to fit the screen, so again whenever its size changes.
+    // Drawn to fit the screen. While its size is changing, as when the window grows
+    // to fill it, the drawing's only stretched, then drawn again once that's done.
+    let drawnSize = null;
+    let redrawTimer = null;
     function fitDrawing() {
+        clearTimeout(redrawTimer);
         if (view.hidden || !drawing) return follow(null);
         const back = el("back");
         const layer = back.querySelector(".on");
-        layer.innerHTML = drawing.moving(back.offsetWidth, back.offsetHeight);
+        const [width, height] = [back.offsetWidth, back.offsetHeight];
+        const shown = layer.firstElementChild;
+        if (!shown) redraw(layer, width, height);
+        else {
+            const same = width === drawnSize[0] && height === drawnSize[1];
+            shown.style.transform = same ? "" : `scale(${width / drawnSize[0]}, ${height / drawnSize[1]})`;
+            if (!same) redrawTimer = setTimeout(() => view.hidden || redraw(layer, width, height), 250);
+        }
+        follow(layer); // again even if it's the same, as its animations restart when it's hidden
+    }
+
+    function redraw(layer, width, height) {
+        const animations = () => (layer.getAnimations ? layer.getAnimations({ subtree: true }) : []);
+        const times = animations().map((animation) => animation.currentTime);
+        layer.replaceChildren(drawing.moving(width, height));
+        drawnSize = [width, height];
+        // Carries on from where it was.
+        const now = animations();
+        if (now.length === times.length) now.forEach((animation, i) => (animation.currentTime = times[i]));
         follow(layer);
     }
 
