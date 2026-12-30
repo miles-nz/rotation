@@ -14,7 +14,7 @@
   --secondary-text: #ddd;
   --warning: #d9a441;
   --error: #f87171;
-  --float-bg: rgb(44 42 48 / 0.58);
+  --float-bg: rgb(44 42 48 / 0.58); --float-thin: rgb(44 42 48 / 0.38); --float-dense: rgb(255 255 255 / 0.24);
   --dropdown-bg: rgb(44 42 48 / 0.7);
   --dropdown-dim: 0.5;
   --rim: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 2px 8px rgb(0 0 0 / 0.2);

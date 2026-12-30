@@ -96,44 +96,29 @@
   .np-page button:focus-visible { outline: 2px solid var(--pick); outline-offset: 2px; }
   .np-page button:disabled { opacity: 0.6; cursor: default; }
   .np-ranks { display: flex; gap: 0.4rem; }
-  /* Only what's selected has a shape. */
-  .np-ranks button { min-width: 44px; border: 2px solid transparent; background: none; }
-  .np-page .np-ranks button.current, .np-pending button.confirm { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); font-weight: 600; }
+  .np-page .np-ranks button { min-width: 44px; border: 0; padding: 0 calc(0.8rem + 2px); background: var(--thin); }
+  .np-pending button.confirm { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); font-weight: 600; }
+  /* The period and ranking are the same glass at two densities: thin for the
+     choices, dense for what's chosen. No colour, so that's left for the cover. */
+  .np-page { --thin: var(--secondary-bg); }
+  .tinted .np-page { --thin: var(--float-thin); }
   /* One track, with a thumb that slides to the selected period or is dragged
-     there. now_playing.js sets --at, how many segments along it is. The thumb
-     is a second copy of the labels in its own colours, cut to its shape, so a
-     label it's halfway over can still be read. Both are the same weight, so
-     they line up. */
+     there, under the labels. now_playing.js sets --at, how many segments along
+     it is. The track is a layer of its own, as blur on .np-segments itself would
+     stop the thumb's blur from reaching the page behind. */
   .np-segments { position: relative; isolation: isolate; display: flex; padding: 3px; border-radius: 25px; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
-  /* The track is a layer of its own, as blur on .np-segments itself would stop
-     the thumb's blur from reaching the page behind. */
-  .np-segments::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--secondary-bg); }
+  .np-segments::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--thin); }
   .np-page .np-segments button { flex: 1 1 0; min-width: 0; padding: 0; border: 0; background: none; font-weight: 500; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+  .np-page .np-segments button[aria-pressed="true"] { font-weight: 600; }
   .np-thumb {
-    --step: calc(100% / var(--count)); position: absolute; inset: 3px; display: flex; pointer-events: none;
-    background: color-mix(in srgb, var(--accent-fill) 80%, transparent); -webkit-backdrop-filter: var(--float-blur); backdrop-filter: var(--float-blur);
-    color: var(--on-accent); font-size: var(--size-md); font-weight: 500;
-    clip-path: inset(0 calc((var(--count) - 1 - var(--at, 0)) * var(--step)) 0 calc(var(--at, 0) * var(--step)) round 22px);
-    transition: clip-path 0.25s cubic-bezier(0.3, 0.9, 0.3, 1);
-  }
-  /* Its shiny edge, which slides with it. */
-  .np-thumb::after {
-    content: ""; position: absolute; inset: 0 auto 0 0; width: var(--step); border-radius: 22px; box-shadow: var(--fill-edge);
+    position: absolute; z-index: -1; inset: 3px auto 3px 3px; width: calc((100% - 6px) / var(--count)); border-radius: 22px; pointer-events: none;
     transform: translateX(calc(var(--at, 0) * 100%)); transition: transform 0.25s cubic-bezier(0.3, 0.9, 0.3, 1);
   }
-  @media (prefers-reduced-transparency: reduce) { .np-thumb { background: var(--accent-fill); } }
-  .np-thumb span { flex: 1 1 0; display: grid; place-items: center; }
-  .np-segments.dragging .np-thumb, .np-segments.dragging .np-thumb::after { transition: none; }
+  .np-thumb, .np-page .np-ranks button.current:not(.picked) { background: var(--float-dense); box-shadow: var(--rim); -webkit-backdrop-filter: var(--float-blur); backdrop-filter: var(--float-blur); }
+  .np-segments.dragging .np-thumb { transition: none; }
   .np-page .np-segments.dragging button { cursor: grabbing; }
-  /* The current one is dense glass like the selected period. No border, so the
-     shiny edge sits right at its rim, and padding to keep it the same size. */
-  .np-page .np-ranks button.current:not(.picked) {
-    border: 0; padding: 0 calc(0.8rem + 2px); box-shadow: var(--fill-edge);
-    background: color-mix(in srgb, var(--accent-fill) 80%, transparent); -webkit-backdrop-filter: var(--float-blur); backdrop-filter: var(--float-blur);
-  }
-  @media (hover: hover) { .np-page .np-ranks button.current:not(.picked, :disabled):hover { background: var(--accent-fill); transition: background-color 0.15s ease; } }
-  @media (prefers-reduced-transparency: reduce) { .np-page .np-ranks button.current:not(.picked) { background: var(--accent-fill); } }
-  .np-page .np-ranks button.picked { border-style: dashed; border-color: var(--pick); font-weight: 600; }
+  .np-page .np-ranks button.current { font-weight: 600; }
+  .np-page .np-ranks button.picked { border: 2px dashed; padding: 0 0.8rem; font-weight: 600; }
   .np-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.2rem 0.35rem; font-size: 0.95rem; }
   .np-lists { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
   .np-lists .np-label { flex-shrink: 0; }
@@ -174,20 +159,22 @@
     --secondary-bg: rgb(0 0 0 / 0.08); --glass: rgb(255 255 255 / 0.35);
   }
   /* Glass like the menu button's, but lying on the page, so with less shadow.
-     What's selected or confirms something stays solid. */
-  .tinted .np-segments::before, .tinted :is(.np-pending, .np-add, .np-picker > button) {
+     What confirms something stays solid. */
+  .tinted .np-segments::before { box-shadow: var(--rim); -webkit-backdrop-filter: var(--float-blur); backdrop-filter: var(--float-blur); }
+  .tinted :is(.np-pending, .np-add, .np-picker > button) {
     background: var(--float-bg); box-shadow: var(--rim); -webkit-backdrop-filter: var(--float-blur); backdrop-filter: var(--float-blur);
   }
   .tinted :is(.np-pending, .np-picker > button, .np-pending button:not(.confirm)) { border-color: transparent; }
   .tinted .np-pending button:not(.confirm) { background: var(--secondary-bg); }
   /* Those in the accent colour only fade while pointed at: it fades by itself
      when the cover changes, and a second fade would hold them back. */
-  .np-page :is(.np-segments, .np-picker, .np-pending) button:not(.confirm) { transition: background-color 0.15s ease; }
+  .np-page :is(.np-segments, .np-ranks, .np-picker, .np-pending) button:not(.confirm) { transition: background-color 0.15s ease; }
   @media (hover: hover) {
     .tinted .np-fact .np-add:hover, .tinted .np-page .np-picker > button:hover { background: var(--float-hover-bg); }
     .np-page .np-pending button:not(.confirm, :disabled):hover { background: color-mix(in srgb, var(--text) 18%, transparent); }
     .np-page .np-pending button.confirm:not(:disabled):hover { transition: background-color 0.15s ease; background: color-mix(in srgb, var(--accent-fill) 85%, var(--bg)); }
-    .np-page .np-segments:not(.dragging) button:hover { border-radius: 22px; background: color-mix(in srgb, var(--text) 8%, transparent); }
+    .np-page .np-segments:not(.dragging) button:not([aria-pressed="true"]):hover { border-radius: 22px; background: color-mix(in srgb, var(--text) 8%, transparent); }
+    .np-page .np-ranks button:not(.current, :disabled):hover { background: color-mix(in srgb, var(--text) 12%, var(--thin)); }
   }
   .tinted .np-bar { background: var(--border); }
   .tinted .np-art { box-shadow: 0 8px 30px rgb(0 0 0 / 0.18); }
@@ -229,7 +216,7 @@
     .menu-float, .panel.dropdown { -webkit-backdrop-filter: none; backdrop-filter: none; }
     .np-glow, body:has(.np-glow) { transition: none; }
   }
-  @media (prefers-reduced-motion: reduce) { .np-glow, body:has(.np-glow), .np-thumb, .np-thumb::after { transition: none; } .tinted :is(.np-page > *, .page-head) { transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .np-glow, body:has(.np-glow), .np-thumb { transition: none; } .tinted :is(.np-page > *, .page-head) { transition: none !important; } }
 
   /* With room for it, the cover and everything beside it is bigger. The page is wider then too, in style.css. */
   @media (min-width: 1000px) {
@@ -404,7 +391,7 @@
       <section class="np-facts" data-np="facts" aria-label="About this song" hidden>
         <div class="np-periods" data-np="periods"><div class="np-segments" data-np="segments" role="group" aria-label="Period" style="--count: {{ play_periods|length }}">
           {% for value, label in play_periods.items() %}<button type="button" data-period="{{ value }}" aria-label="{{ label }}" title="{{ label }}" aria-pressed="{{ 'true' if value == 'all' else 'false' }}">{{ "All" if value == "all" else value ~ "d" }}</button>{% endfor %}
-          <div class="np-thumb" aria-hidden="true">{% for value in play_periods %}<span>{{ "All" if value == "all" else value ~ "d" }}</span>{% endfor %}</div>
+          <div class="np-thumb"></div>
         </div></div>
         {# In pairs: each is a row on a phone and a column on a wide screen. #}
         <dl class="np-stats" data-np="stats">

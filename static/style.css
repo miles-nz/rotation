@@ -27,6 +27,7 @@
      denser --dropdown for anything with text to read. */
   --float-bg: rgb(255 255 255 / 0.64);
   --float-blur: blur(22px) saturate(1.8);
+  --float-thin: rgb(0 0 0 / 0.07); --float-dense: rgb(255 255 255 / 0.9); /* for choices, and what's chosen */
   --float-hover-bg: color-mix(in srgb, var(--text) 10%, var(--float-bg)); /* darker in light mode, lighter in dark */
   --dropdown-bg: rgb(255 255 255 / 0.8);
   --dropdown-dim: 1.1;
@@ -51,7 +52,7 @@
 }
 /* html:root so that it beats dark.css too. */
 @media (prefers-reduced-transparency: reduce) {
-  html:root { --float-bg: var(--panel-bg); --float-blur: none; --dropdown-bg: var(--panel-bg); --dropdown-blur: none; }
+  html:root { --float-bg: var(--panel-bg); --float-thin: var(--secondary-bg); --float-dense: color-mix(in srgb, var(--text) 22%, var(--bg)); --float-blur: none; --dropdown-bg: var(--panel-bg); --dropdown-blur: none; }
 }
 
 /* The app's main font. The second file has the rarer accented letters, and only
