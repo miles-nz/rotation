@@ -31,20 +31,22 @@
 
         let returnTo = null;
         let loaded = false;
+        let loading = null; // so a click while it's loading doesn't start again
 
-        async function load() {
-            try {
-                const resp = await fetch(url + "?panel=1");
-                // Logged out since: it sends us home, which has the login button.
-                if (!resp.ok || resp.redirected) throw new Error();
-                body.lastElementChild.innerHTML = await resp.text();
-                loaded = true;
-                body.classList.remove("loading");
-                body.lastElementChild.animate({ opacity: [0, 1] }, 150);
-                onLoad(body);
-            } catch {
-                location.href = url;
-            }
+        async function fetchContents() {
+            const resp = await fetch(url + "?panel=1");
+            // Logged out since: it sends us home, which has the login button.
+            if (!resp.ok || resp.redirected) throw new Error();
+            body.lastElementChild.innerHTML = await resp.text();
+            loaded = true;
+            body.classList.remove("loading");
+            body.lastElementChild.animate({ opacity: [0, 1] }, 150);
+            onLoad(body);
+        }
+
+        function load() {
+            loading ??= fetchContents().finally(() => (loading = null));
+            return loading;
         }
 
         function place() {
@@ -74,7 +76,7 @@
                     document.documentElement.classList.add("menu-open");
                 }
                 links.forEach((l) => l.setAttribute("aria-expanded", "true"));
-                if (!loaded || !keep) load();
+                if (!loaded || !keep) load().catch(() => (location.href = url));
                 element.focus();
             },
             close() {
@@ -90,6 +92,8 @@
 
         links.forEach((link) => {
             link.setAttribute("aria-expanded", "false");
+            // A head start on the click. If it fails, the click tries again.
+            if (keep) link.addEventListener("pointerenter", () => loaded || load().catch(() => {}));
             link.addEventListener("click", (e) => {
                 if (e.metaKey || e.ctrlKey || e.shiftKey) return;
                 e.preventDefault();
