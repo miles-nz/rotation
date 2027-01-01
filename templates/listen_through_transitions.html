@@ -7,22 +7,18 @@
 .album-head { margin-bottom: 0.75rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; }
 .album-head .title { font-weight: 600; flex: 1; min-width: 12rem; line-height: 1.3; }
 .album-head .title span { font-weight: 400; color: var(--muted); }
-.album-head button { font: inherit; font-size: var(--size-sm); padding: 0.25rem 0.65rem; border: 1px solid var(--border-light); border-radius: 999px; background: var(--glass, var(--bg)); color: inherit; cursor: pointer; }
 .pair { padding: 0.75rem 0; }
 .pair .songs { line-height: 1.35; }
 .pair .arrow { color: var(--muted); }
 .pair .meta { color: var(--muted); font-size: var(--size-sm); margin-top: 0.15rem; }
 .pair .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1rem; margin-top: 0.45rem; }
 .pair .controls label { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
-.pair .controls input { width: 1.1rem; height: 1.1rem; }
-.pair .play { font: inherit; font-size: var(--size-sm); padding: 0.3rem 0.8rem; border: 1px solid var(--accent); border-radius: 999px; background: var(--glass, var(--bg)); color: inherit; cursor: pointer; }
 .pair .play:disabled { opacity: 0.6; cursor: default; }
 .add-song { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.6rem 0.8rem; margin: 0.8rem 0; }
 .add-song summary { cursor: pointer; font-weight: 600; }
 .added-list { list-style: none; padding: 0; margin: 0.3rem 0 0; }
 .added-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.35rem 0; border-top: 1px solid var(--border); }
 .added-list .muted { color: var(--muted); }
-.added-list button { font: inherit; font-size: var(--size-sm); padding: 0.25rem 0.65rem; border: 1px solid var(--border-light); border-radius: 999px; background: var(--glass, var(--bg)); color: inherit; cursor: pointer; flex-shrink: 0; }
 {% endblock %}
 {% block content %}
 <h1>Transitions</h1>
@@ -48,7 +44,7 @@
             <span>{{ t.name }} <span class="muted">· {{ t.artists }} · {{ t.album }}</span></span>
             <form method="post" action="{{ url_for('listen_through_transitions_remove_added') }}">
                 <input type="hidden" name="uri" value="{{ t.uri }}" />
-                <button type="submit">Remove</button>
+                <button class="pill" type="submit">Remove</button>
             </form>
         </li>
         {% endfor %}
@@ -93,9 +89,9 @@
     <div class="album">
         <div class="album-head">
             <div class="title">{{ group.album }} <span>· {{ group.artists }}</span></div>
-            <button type="button" data-set="join">Join all</button>
-            <button type="button" data-set="split">Don't join any</button>
-            <button type="button" data-set="">Clear</button>
+            <button class="pill" type="button" data-set="join">Join all</button>
+            <button class="pill" type="button" data-set="split">Don't join any</button>
+            <button class="pill" type="button" data-set="">Clear</button>
         </div>
         {% for p in group.pairs %}
         <div class="pair list-row">
@@ -109,7 +105,7 @@
                 {% if p.together %}Played back to back {{ p.together }} time{{ "s" if p.together != 1 }}{% if p.plays %} of {{ p.plays }} play{{ "s" if p.plays != 1 }} of the first{% endif %}{% else %}Not played back to back{% endif %}
             </div>
             <div class="controls">
-                <button class="play" type="button" data-pair="{{ p.id }}">▶ Play the join</button>
+                <button class="play pill" type="button" data-pair="{{ p.id }}">▶ Play the join</button>
                 <label><input type="radio" name="answer:{{ p.id }}" value="join" {% if p.answer == "join" %}checked{% endif %} /> Join</label>
                 <label><input type="radio" name="answer:{{ p.id }}" value="split" {% if p.answer == "split" %}checked{% endif %} /> Don't join</label>
                 <label><input type="radio" name="answer:{{ p.id }}" value="" {% if not p.answer %}checked{% endif %} /> Decide later</label>

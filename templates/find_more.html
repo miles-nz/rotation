@@ -62,14 +62,14 @@
 
     <fieldset>
         <legend>Released in the last</legend>
-        <input class="number-input" type="number" name="years" id="years" min="1" value="{{ default_years }}" />
+        <input class="number-input" type="number" name="years" id="years" min="1" data-start="{{ default_years }}" value="{{ default_years }}" />
         years
         <p class="hint">Clear it to include releases of any age.</p>
     </fieldset>
 
     <fieldset>
         <legend>At most</legend>
-        <input class="number-input" type="number" name="max_listeners" id="max-listeners" min="1" placeholder="No limit" />
+        <input class="number-input" type="number" name="max_listeners" id="max-listeners" min="1" data-start="100000" data-step="10000" placeholder="No limit" />
         Last.fm listeners
         <p class="hint">
             100,000 is well known in a scene; 2 million is mainstream. Leave blank for no

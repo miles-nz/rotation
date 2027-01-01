@@ -16,15 +16,11 @@
 {% else %}
 <fieldset>
     <legend>Show my most played</legend>
-    <label style="display: inline-block; margin-right: 1.5rem">
-        <input type="radio" name="entity_type" value="track" checked /> Tracks
-    </label>
-    <label style="display: inline-block; margin-right: 1.5rem">
-        <input type="radio" name="entity_type" value="artist" /> Artists
-    </label>
-    <label style="display: inline-block">
-        <input type="radio" name="entity_type" value="album" /> Albums
-    </label>
+    <div class="segments" style="--count: 3">
+        <label><input type="radio" name="entity_type" value="track" checked /> Tracks</label>
+        <label><input type="radio" name="entity_type" value="artist" /> Artists</label>
+        <label><input type="radio" name="entity_type" value="album" /> Albums</label>
+    </div>
 </fieldset>
 
 <fieldset>

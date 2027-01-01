@@ -11,8 +11,6 @@
 .song-results li { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.45rem 0; border-top: 1px solid var(--border); }
 .song-results .name { font-weight: 600; }
 .song-results .meta { color: var(--muted); font-size: var(--size-sm); }
-.song-results button { font: inherit; font-size: var(--size-sm); padding: 0.3rem 0.8rem; border: 1px solid var(--accent); border-radius: 999px; background: var(--glass, var(--bg)); color: inherit; cursor: pointer; flex-shrink: 0; }
-.song-results button:disabled { border-color: var(--border-light); color: var(--muted); cursor: default; }
 </style>
 <form class="song-search" method="post" action="{{ action }}" data-kind="{{ kind }}" data-search-url="{{ url_for('api_listen_through_search') }}?for={{ kind }}">
     <div class="song-search-row">
@@ -69,6 +67,7 @@
                 text.append(name, meta);
                 const button = document.createElement("button");
                 button.type = "button";
+                button.className = "pill";
                 // In the song list, picking a song that's in already still shows its
                 // pairs; in a listen-through under way there's nothing to do.
                 const showsPairs = form.dataset.kind === "list";

@@ -112,6 +112,7 @@ function buildCriteriaBuilder(container, fieldOperators, fieldOrder, initial) {
     });
     const operatorSelect = document.createElement("select");
     const valueInputs = document.createElement("span");
+    valueInputs.className = "criteria-values";
     row.append(fieldSelect, operatorSelect, valueInputs);
     container.appendChild(row);
 
@@ -140,9 +141,8 @@ function buildCriteriaBuilder(container, fieldOperators, fieldOrder, initial) {
             input1.type = "number";
             input1.min = "1";
             input1.value = value || "1";
-            input1.style.width = "5rem";
             input1.className = "value-input";
-            valueInputs.appendChild(input1);
+            valueInputs.appendChild(addStepper(input1));
             const select = document.createElement("select");
             select.className = "value-input-2";
             [
@@ -226,7 +226,16 @@ function buildCriteriaBuilder(container, fieldOperators, fieldOrder, initial) {
                       ? "e.g. 50"
                       : "text to match";
         if (value) input1.value = value;
-        valueInputs.appendChild(input1);
+        // Where the − and + buttons start from, and how far they go.
+        const numberBox = (input) => {
+            input.min = "0";
+            if (field === "popularity") input.max = "100";
+            if (field === "duration") input.dataset.step = "10";
+            input.dataset.start = { release_year: new Date().getFullYear(), popularity: 50, duration: 180 }[field] || 1;
+            input.style.width = "6rem";
+            return addStepper(input);
+        };
+        valueInputs.appendChild(input1.type === "number" ? numberBox(input1) : input1);
 
         if (field === "release_year" && operator === "between") {
             const and = document.createElement("span");
@@ -237,7 +246,7 @@ function buildCriteriaBuilder(container, fieldOperators, fieldOrder, initial) {
             input2.className = "value-input-2";
             input2.placeholder = "e.g. 2027";
             if (value2) input2.value = value2;
-            valueInputs.appendChild(input2);
+            valueInputs.appendChild(numberBox(input2));
         }
     }
 

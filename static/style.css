@@ -28,6 +28,8 @@
   --float-bg: rgb(255 255 255 / 0.64);
   --float-blur: blur(22px) saturate(1.8);
   --float-thin: rgb(0 0 0 / 0.07); --float-dense: rgb(255 255 255 / 0.9); /* for choices, and what's chosen */
+  /* Sunk into the page, for boxes to type or choose in. */
+  --sunk-bg: rgb(0 0 0 / 0.06); --sunk-edge: inset 0 1px 3px rgb(0 0 0 / 0.1), inset 0 0 0 1px rgb(0 0 0 / 0.07); --tick-line: rgb(0 0 0 / 0.38);
   --float-hover-bg: color-mix(in srgb, var(--text) 10%, var(--float-bg)); /* darker in light mode, lighter in dark */
   --dropdown-bg: rgb(255 255 255 / 0.8);
   --dropdown-dim: 1.1;
@@ -52,7 +54,7 @@
 }
 /* html:root so that it beats dark.css too. */
 @media (prefers-reduced-transparency: reduce) {
-  html:root { --float-bg: var(--panel-bg); --float-thin: var(--secondary-bg); --float-dense: color-mix(in srgb, var(--text) 22%, var(--bg)); --float-blur: none; --dropdown-bg: var(--panel-bg); --dropdown-blur: none; }
+  html:root { --sunk-bg: var(--secondary-bg); --float-bg: var(--panel-bg); --float-thin: var(--secondary-bg); --float-dense: color-mix(in srgb, var(--text) 22%, var(--bg)); --float-blur: none; --dropdown-bg: var(--panel-bg); --dropdown-blur: none; }
 }
 
 /* The app's main font. The second file has the rarer accented letters, and only
@@ -78,20 +80,107 @@ body {
   background: var(--bg); color: var(--text);
 }
 button { font-family: inherit; letter-spacing: inherit; }
-input, select, textarea {
-  font-size: var(--size-base); font-family: inherit; letter-spacing: inherit;
-  background: var(--field, var(--glass, var(--bg))); color: var(--text);
+input, select, textarea { font-size: var(--size-base); font-family: inherit; letter-spacing: inherit; color: var(--text); background-color: var(--sunk-bg); }
+
+/* Form controls. What's typed or chosen in is thin glass sunk into the page,
+   what's pressed is raised like the buttons, and what's ticked is dense. None
+   have blur: a page can have hundreds, and they scroll with what's behind them.
+   :where() lets any page's own rule win. */
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"]), textarea) {
+  box-sizing: border-box; max-width: 100%; min-height: 2.6rem; padding: 0.5rem 0.9rem;
+  border: 0; border-radius: var(--radius-lg); box-shadow: var(--sunk-edge); transition: background-color 0.15s ease;
 }
-/* Boxes for typing or choosing in. :where() lets any page's own rule win. */
-:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"]), select, textarea) {
-  box-sizing: border-box; max-width: 100%; min-height: 2.6rem; padding: 0.5rem 0.6rem;
-  border: 1px solid var(--border-light); border-radius: var(--radius-md);
+:where(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea):focus { background-color: var(--float-dense); outline: 2px solid var(--accent); outline-offset: -1px; }
+input[type="search"] {
+  -webkit-appearance: none; appearance: none; border-radius: 999px; padding-left: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M15.5 15.5 21 21'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: left 0.85rem center; background-size: 1.1rem;
 }
-/* With its own arrow, as Safari ignores the height above on its usual ones. */
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none; appearance: none; width: 1.1rem; height: 1.1rem; cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+/* With its own arrow, as Safari ignores the height on its usual ones. */
 select {
-  -webkit-appearance: none; appearance: none; padding-right: 2rem;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.6rem center / 1rem, var(--field, var(--glass, var(--bg)));
+  -webkit-appearance: none; appearance: none; box-sizing: border-box; max-width: 100%; min-height: 2.6rem; padding: 0.5rem 2.4rem 0.5rem 1rem;
+  border: 0; border-radius: 999px; box-shadow: var(--rim); cursor: pointer; text-overflow: ellipsis; transition: background-color 0.15s ease;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.9rem center / 1rem, var(--float-bg);
 }
+@media (hover: hover) { select:not(:disabled):hover { background-color: var(--float-hover-bg); } }
+:is(input, select, textarea):disabled { opacity: 0.5; cursor: default; }
+
+input:is([type="checkbox"], [type="radio"]) {
+  -webkit-appearance: none; appearance: none; display: inline-grid; place-items: center; box-sizing: border-box; flex-shrink: 0; width: 1.25rem; height: 1.25rem; vertical-align: middle;
+  border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--tick-line); cursor: pointer; transition: background-color 0.15s ease;
+}
+input[type="radio"] { border-radius: 50%; }
+:where(input:is([type="checkbox"], [type="radio"])) { margin: 3px; }
+input:is([type="checkbox"], [type="radio"])::before { content: ""; width: 60%; height: 60%; background: currentColor; transform: scale(0); transition: transform 0.15s ease; }
+input[type="checkbox"]::before { clip-path: polygon(14% 47%, 3% 59%, 38% 92%, 98% 22%, 86% 11%, 37% 68%); }
+input[type="checkbox"]:indeterminate::before { clip-path: inset(41% 6% round 2px); }
+input[type="radio"]::before { width: 42%; height: 42%; border-radius: 50%; }
+input:is([type="checkbox"], [type="radio"]):is(:checked, :indeterminate:not([type="radio"])) { background-color: var(--float-dense); box-shadow: var(--rim), inset 0 0 0 1.5px var(--tick-line); }
+input:is([type="checkbox"], [type="radio"]):is(:checked, :indeterminate:not([type="radio"]))::before { transform: none; }
+@media (hover: hover) { input:is([type="checkbox"], [type="radio"]):not(:checked, :indeterminate, :disabled):hover { background-color: color-mix(in srgb, var(--text) 12%, transparent); } }
+/* For a setting that's on or off, rather than something picked from a list. */
+input.switch[type="checkbox"] { position: relative; display: inline-block; width: 3.25rem; height: 1.9rem; border-radius: 999px; box-shadow: var(--sunk-edge); }
+input.switch[type="checkbox"]::before {
+  position: absolute; inset: 3px auto 3px 3px; width: 1.75rem; height: auto; border-radius: 999px; clip-path: none; background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25), 0 0 0 0.5px rgb(0 0 0 / 0.1); transform: none; transition: transform 0.2s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+input.switch[type="checkbox"]:checked { background-color: color-mix(in srgb, var(--text) 58%, transparent); box-shadow: var(--sunk-edge); }
+input.switch[type="checkbox"]:checked::before { background: var(--bg); transform: translateX(calc(1.5rem - 6px)); }
+
+/* A number with − and + beside it, made by controls.js. */
+.stepper { display: inline-flex; align-items: center; box-sizing: border-box; max-width: 100%; height: 2.6rem; padding: 3px; border-radius: 999px; background: var(--sunk-bg); box-shadow: var(--sunk-edge); vertical-align: middle; }
+.stepper button {
+  flex-shrink: 0; width: calc(2.6rem - 6px); height: calc(2.6rem - 6px); padding: 0; border: 0; border-radius: 50%; background: var(--float-bg); color: var(--text); box-shadow: var(--rim);
+  font-size: 1.3rem; line-height: 1; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: background-color 0.15s ease;
+}
+@media (hover: hover) { .stepper button:not(:disabled):hover { background: var(--float-hover-bg); } }
+.stepper button:disabled { opacity: 0.45; cursor: default; }
+.stepper input[type="number"] {
+  -moz-appearance: textfield; appearance: textfield; flex: 0 1 auto; min-width: 0; min-height: 0; height: 100%; padding: 0 0.3rem; border-radius: 999px;
+  background: none; box-shadow: none; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+:where(.stepper input) { width: 4rem; }
+.stepper input[type="number"]::-webkit-inner-spin-button { display: none; }
+.stepper input[type="number"]::placeholder { font-weight: 400; }
+
+/* Radio buttons as one track, for a few short choices. Up to four. */
+.segments { position: relative; isolation: isolate; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; max-width: 100%; box-sizing: border-box; padding: 3px; border-radius: 999px; background: var(--sunk-bg); box-shadow: var(--sunk-edge); }
+.segments::before {
+  content: ""; position: absolute; z-index: -1; inset: 3px auto 3px 3px; width: calc((100% - 6px) / var(--count)); border-radius: 999px; background: var(--float-dense); box-shadow: var(--rim);
+  transform: translateX(calc(var(--at, 0) * 100%)); transition: transform 0.25s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+.segments:has(:nth-child(2) > :checked) { --at: 1; }
+.segments:has(:nth-child(3) > :checked) { --at: 2; }
+.segments:has(:nth-child(4) > :checked) { --at: 3; }
+.segments label { position: relative; display: grid; place-items: center; min-height: calc(2.6rem - 6px); padding: 0 1.1rem; border-radius: 999px; font-size: var(--size-md); font-weight: 500; cursor: pointer; }
+.segments label:has(:checked) { font-weight: 600; }
+.segments label:has(:focus-visible) { outline: 2px solid var(--accent); }
+html:not(.using-keys) .segments label { outline: none; }
+.segments input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+
+input[type="file"] { max-width: 100%; background: none; font-size: var(--size-md); }
+input[type="file"]::file-selector-button, .pill {
+  font: inherit; font-size: var(--size-sm); padding: 0.35rem 0.8rem; border: 0; border-radius: 999px; background: var(--float-bg); box-shadow: var(--rim); color: var(--text); cursor: pointer; flex-shrink: 0; transition: background-color 0.15s ease;
+}
+input[type="file"]::file-selector-button { margin: 4px 0.8rem 10px 1px; font-size: var(--size-md); padding: 0.55rem 1.1rem; }
+@media (hover: hover) { input[type="file"]::file-selector-button:hover, .pill:not(:disabled):hover { background: var(--float-hover-bg); } }
+.pill:disabled { opacity: 0.6; cursor: default; }
+
+/* The arrow on what opens to show more, which turns as it does. */
+summary { list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary::before {
+  content: ""; display: inline-block; box-sizing: border-box; width: 0.5em; height: 0.5em; margin: 0 0.65em 0 0.15em; vertical-align: 0.12em;
+  border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 0.2s ease;
+}
+details[open] > summary::before { transform: translateY(-0.12em) rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { :is(input, summary, .segments)::before { transition: none !important; } }
+/* The system's own, for colours picked by whoever is using it. */
+@media (forced-colors: active) { input:is([type="checkbox"], [type="radio"]) { -webkit-appearance: auto; appearance: auto; } }
 @media (max-width: 600px) {
   /* Once a page is scrolled, iOS 26 fades whatever is within about 40px of the
      clock, in front of the page. This starts pages below that. */
@@ -144,7 +233,6 @@ a.button, button.button { transition: background-color 0.15s ease; }
 .combo-row { display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.5rem; }
 .combo { position: relative; flex: 1; }
 .combo-input { width: 100%; }
-.combo-input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .combo-panel {
   display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 10; box-sizing: border-box;
   border-radius: var(--radius-xl); margin-top: 0.4rem; padding: 8px; scroll-padding: 8px;
@@ -165,7 +253,7 @@ legend { font-weight: bold; padding: 0 0.4rem; }
 /* The box's own padding is enough space at its top and bottom. */
 fieldset > legend + *, fieldset > legend + div > :first-child { margin-top: 0; }
 fieldset > :last-child, fieldset > div > :last-child { margin-bottom: 0; }
-.criteria-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.criteria-row, .criteria-values { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .criteria-list-row { display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.5rem; }
 .criteria-list-row .criteria-row { flex: 1; }
 
@@ -338,8 +426,8 @@ fieldset > :last-child, fieldset > div > :last-child { margin-bottom: 0; }
 }
 
 /* Rules and scoring behind a page, closed until asked for. */
-details.how { margin: 0.5rem 0 1rem; color: var(--muted); font-size: var(--size-md); }
-details.how summary { cursor: pointer; }
+details.how { margin: 0.5rem 0 1rem; padding: 0 1rem; border-radius: var(--radius-lg); background: var(--sunk-bg); box-shadow: var(--sunk-edge); color: var(--muted); font-size: var(--size-md); }
+details.how summary { padding: 0.6rem 0; }
 
 /* A message about what just happened, or something to act on. */
 .notice { border: 1px solid var(--accent); border-radius: var(--radius-md); padding: 0.6rem 0.8rem; margin: 0.75rem 0; }
@@ -446,7 +534,7 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: var(--s
   .stacks th.checkbox-col { display: block; width: auto; padding: 0; border: none; }
   .stacks .checkbox-col label { display: inline-flex; align-items: center; min-height: 2.6rem; }
   .stacks .checkbox-col label span { display: inline; margin-left: 0.6rem; }
-  .stacks input[type="checkbox"] { width: 1.15rem; height: 1.15rem; margin: 0; vertical-align: middle; }
+  .stacks input[type="checkbox"] { margin: 0; }
   .stacks tbody tr:not(.preview-row) { display: flex; flex-wrap: wrap; gap: 0.15rem 0.8rem; position: relative; min-height: 4rem; align-content: center; padding: 0.7rem 3rem 0.7rem 0; border-top: 1px solid var(--border); }
   .stacks tbody tr:has(.cell-pick) { padding-left: 1.8rem; }
   .stacks tbody tr:has(.thumb) { padding-left: 5.3rem; }
@@ -462,7 +550,7 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: var(--s
   /* Their whole side of the row, so they're easy to tap. */
   .stacks tbody :is(.cell-pick, .cell-preview) { position: absolute; top: 0; }
   .stacks .cell-pick { left: 0; }
-  .stacks tbody .cell-pick input { margin: 0.85rem 0.6rem 0.85rem 0; }
+  .stacks tbody .cell-pick input { margin: 0.8rem 0.55rem 0.8rem 0; }
   .stacks .cell-preview { right: 0; }
   .stacks .cell-preview .preview-btn { width: 2.4rem; height: 2.4rem; margin-top: 0.7rem; font-size: var(--size-sm); }
   .stacks .cell-image { position: absolute; top: 0.8rem; left: 1.8rem; }
@@ -576,7 +664,7 @@ body:has(.cover-glow) :focus-visible { outline-color: var(--pick); }
    lines rather than boxed, with their titles under the line, and boxes to type in
    are more solid than the sheet. --inset is from the screen's edge to the text. */
 .tinted .sheet {
-  --field: rgb(255 255 255 / 0.8); --inset: 1.5rem;
+  --inset: 1.5rem;
   margin: 0 -0.5rem; padding: 1.5rem 1.5rem 1rem; border-radius: var(--radius-xl); background: var(--sheet-bg); box-shadow: var(--sheet-edge);
 }
 .tinted { --sheet-bg: rgb(255 255 255 / 0.58); --sheet-edge: inset 0 1px 0 rgb(255 255 255 / 0.8), 0 0 0 1px rgb(0 0 0 / 0.05), 0 2px 10px rgb(0 0 0 / 0.05); }
@@ -585,7 +673,7 @@ body:has(.cover-glow) :focus-visible { outline-color: var(--pick); }
 .tinted .sheet legend { float: left; width: 100%; margin: 0 0 0.7rem; padding: 0; font-size: var(--size-lg); }
 .tinted .sheet legend ~ * { clear: both; }
 @media (max-width: 600px) { .tinted .sheet { padding: 1.25rem 1rem 0.75rem; } }
-@media (prefers-reduced-transparency: reduce) { .tinted .sheet { --field: var(--bg); background: var(--bg); } }
+@media (prefers-reduced-transparency: reduce) { .tinted .sheet { background: var(--bg); } }
 
 /* The menu, and notifications on a phone, are on a sheet over the same
    background: the page under them fades out, all but that. The sheet is a plain

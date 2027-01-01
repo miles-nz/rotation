@@ -31,6 +31,7 @@
   <style media="{{ theme.dark_media }}" data-dark>
     {% block dark_style %}{% endblock %}
   </style>
+  <script src="{{ url_for('static', filename='controls.js') }}"></script>
   {% if theme.name == "cover" %}<script src="{{ url_for('static', filename='cover_theme.js') }}"></script>{% endif %}
   {% if cover_background %}
   <script src="{{ url_for('static', filename='art_colours.js') }}"></script>

@@ -1,7 +1,4 @@
-{% extends "base.html" %} {% block title %}Track Search - rotation{% endblock %} {% block extra_style %} .search-input { font-size: var(--size-lg);
-padding: 0.6rem 0.8rem; width: 100%; max-width: 30rem; box-sizing: border-box;
-} .search-input:focus { outline: 2px
-solid var(--accent); outline-offset: -1px; } .result-title { display:
+{% extends "base.html" %} {% block title %}Track Search - rotation{% endblock %} {% block extra_style %} .search-input { font-size: var(--size-lg); min-height: 3rem; width: 100%; max-width: 30rem; } .result-title { display:
 flex; align-items: center; gap: 0.6rem; font-weight: bold; margin-bottom:
 0.5rem; } .result-thumb { width: 2.5rem; height: 2.5rem; border-radius: var(--radius-sm);
 object-fit: cover; background: var(--thumb-bg); flex-shrink: 0; } .result-embed {
@@ -19,8 +16,9 @@ content %}
 <p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
 {% else %}
 <input
-    type="text"
+    type="search"
     id="search-input"
+    aria-label="Search for a song or artist"
     class="search-input"
     placeholder="Search for a song or artist…"
     autocomplete="off"

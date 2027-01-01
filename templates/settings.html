@@ -26,7 +26,7 @@
 .setting strong { display: block; font-weight: 600; }
 .setting .hint, .setting .warning { display: block; margin-top: 0.2rem; font-size: var(--size-md); line-height: 1.4; }
 .setting select { max-width: 100%; }
-.settings input:is([type="checkbox"], [type="radio"]) { width: 1.2rem; height: 1.2rem; flex-shrink: 0; margin: 0; }
+.settings input:is([type="checkbox"], [type="radio"]) { margin: 0; }
 .when { flex: 0 0 100%; min-width: 0; display: flex; flex-direction: column; gap: 0.4rem; }
 .when > div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.6rem; }
 .when label { display: flex; align-items: center; gap: 0.6rem; flex: 1 0 auto; min-height: 2.6rem; }
@@ -99,7 +99,7 @@
             </span>
             {% endif %}
         </div>
-        <input type="checkbox" id="cascade-auto" name="cascade_auto_enabled" {% if cascade.enabled %}checked{% endif %}>
+        <input type="checkbox" role="switch" class="switch" id="cascade-auto" name="cascade_auto_enabled" {% if cascade.enabled %}checked{% endif %}>
         <div class="when" role="group" aria-label="When the Cascade scan runs">
             <div>
                 <label>
@@ -139,7 +139,7 @@
             <strong>Album art colours</strong>
             <span class="hint">Colours the homepage and its full-screen view to match the song that's playing. Other pages open in the homepage's colours and stay that way.</span>
         </label>
-        <input type="checkbox" id="cover-background" name="cover_background" {% if cover_background %}checked{% endif %}>
+        <input type="checkbox" role="switch" class="switch" id="cover-background" name="cover_background" {% if cover_background %}checked{% endif %}>
         <div class="when backgrounds" role="group" aria-labelledby="backgrounds-about">
             <span class="hint" id="backgrounds-about">
                 Each cover gets the background that suits it. Turn one off and
@@ -175,7 +175,7 @@
             </label>
             <a class="hint" href="{{ url_for('song_facts_page') }}">Song Facts</a>
         </div>
-        <input type="checkbox" id="full-screen-facts" name="full_screen_facts" {% if full_screen.facts %}checked{% endif %}>
+        <input type="checkbox" role="switch" class="switch" id="full-screen-facts" name="full_screen_facts" {% if full_screen.facts %}checked{% endif %}>
     </div>
 
     <div class="setting list-row">

@@ -7,10 +7,10 @@
 
 {% macro copy_buttons(item) -%}
   <div class="fix-copy">
-    <button type="button" data-copy="{{ item.artist }}">Copy artist</button>
-    <button type="button" data-copy="{{ item.name }}">Copy track</button>
-    <button type="button" data-copy="{{ item.to_album.name }}">Copy album</button>
-    {% if item.to_track != item.name %}<button type="button" data-copy="{{ item.to_track }}">Copy album’s track name</button>{% endif %}
+    <button class="pill" type="button" data-copy="{{ item.artist }}">Copy artist</button>
+    <button class="pill" type="button" data-copy="{{ item.name }}">Copy track</button>
+    <button class="pill" type="button" data-copy="{{ item.to_album.name }}">Copy album</button>
+    {% if item.to_track != item.name %}<button class="pill" type="button" data-copy="{{ item.to_track }}">Copy album’s track name</button>{% endif %}
   </div>
 {%- endmacro %}
 
