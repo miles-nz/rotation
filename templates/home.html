@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}rotation{% endblock %}
-{% block logo %}<h1 class="wordmark"><span class="logo" aria-hidden="true"></span>rotation</h1>{% endblock %}
+{% block logo %}<h1 class="wordmark"><span class="logo" aria-hidden="true"></span><span class="name">rotat<span>i</span>on</span></h1>{% endblock %}
 {% block nav %}{% endblock %}
 {% block page_actions %}<button class="menu-button full-screen-button" id="full-screen-open" type="button" title="Full screen"><span class="visually-hidden">Full screen</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3" /></svg></button>{% endblock %}
 {% block extra_style %}
@@ -13,6 +13,16 @@
     display: flex; align-items: center; gap: 0.5rem; -webkit-tap-highlight-color: transparent;
     font: 700 31px/1 "Wordmark", sans-serif; letter-spacing: -0.4px; -webkit-text-stroke: 1px currentColor;
   }
+  /* While the logo's shine goes round, the i's dot fades to the colour of the
+     logo's dot and back. --lit is how far it's got, and 9px is between the dot and its stem. */
+  @property --lit { syntax: "<number>"; inherits: true; initial-value: 0; }
+  @keyframes lit { 0%, 100% { --lit: 0; } 18%, 55% { --lit: 1; } }
+  .logo.turning + .name span {
+    animation: lit 1.3s ease-in-out; color: transparent; -webkit-text-stroke-color: transparent;
+    background: linear-gradient(color-mix(in srgb, var(--dot) calc(var(--lit) * 100%), var(--text)) 9px, var(--text) 9px);
+    -webkit-background-clip: text; background-clip: text;
+  }
+  @media (prefers-reduced-motion: reduce) { .logo.turning + .name span { animation: none; } }
   /* Beside the bell, on one piece of glass. Only where there's a large screen to fill. */
   .menu-button.full-screen-button { color: var(--text); background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .full-screen-button svg { width: 28px; height: 28px; stroke-width: 2.4; }

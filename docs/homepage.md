@@ -120,9 +120,12 @@ that way.
 The logo is at the top left of every page. Away from the homepage it's a link
 back to it.
 
-The shine on the logo goes round when you hover over it or tap it. It can also
-follow your phone as you tilt it: turn that on under **Settings > Logo tilt**, on
-the phone itself. It's saved in that browser, and needs the app to be on https.
+The shine on the logo goes round when you hover over it or tap it. On the homepage
+it also goes round once as the page opens, and the dot of the i in the name fades to
+the colour of the logo's dot and back.
+
+The shine can also follow your phone as you tilt it: turn that on under
+**Settings > Logo tilt**, on the phone itself. It's saved in that browser, and needs the app to be on https.
 An iPhone asks for permission, and may forget it once the app is closed; tapping
 the logo on the homepage asks again.
 

@@ -10,5 +10,7 @@ function setUpLogo(around, { mayAsk = false } = {}) {
     around.addEventListener("pointerenter", (event) => { if (event.pointerType !== "touch") turn(); });
     around.addEventListener("click", turn);
     logo.addEventListener("animationend", () => logo.classList.remove("turning"));
+    // The homepage's also goes round once as the page opens, along with the name (see home.html).
+    if (around.matches(".wordmark")) turn();
     tilt.follow(logo, mayAsk ? around : null);
 }
