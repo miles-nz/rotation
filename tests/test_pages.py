@@ -1,0 +1,187 @@
+"""Every address in the app: that it's only for the owner, and that pages
+open, or go back to their tool, when there's nothing to show yet.
+
+These go through the app's own list of addresses, so new ones are included."""
+
+from __future__ import annotations
+
+import time
+
+import pytest
+
+import app as app_module
+
+PUBLIC = {"login", "callback", "logout", "static"}
+RULES = sorted(app_module.app.url_map.iter_rules(), key=lambda rule: rule.rule)
+NOW = int(time.time())
+
+
+def _address(rule) -> str:
+    with app_module.app.test_request_context():
+        return app_module.url_for(rule.endpoint, **{name: "x" for name in rule.arguments})
+
+
+# --- Logging in ---
+
+
+@pytest.mark.parametrize("user_id", [None, "someone-else"])
+def test_only_the_owner_gets_in(demo_app, monkeypatch, user_id):
+    with demo_app.browser.session_transaction() as session:
+        session.clear()
+    if user_id:
+        demo_app.log_in(user_id)
+    reached = []
+    for endpoint in app_module.app.view_functions:
+        monkeypatch.setitem(app_module.app.view_functions, endpoint, lambda endpoint=endpoint, **_: reached.append(endpoint) or "")
+
+    for rule in RULES:
+        if rule.endpoint in PUBLIC:
+            continue
+        for method in rule.methods - {"HEAD", "OPTIONS"}:
+            response = demo_app.browser.open(_address(rule), method=method)
+            what = f"{method} {rule.rule}"
+            if rule.endpoint == "home":
+                assert response.status_code == 200 and 'href="/login"' in response.text
+            elif method == "GET" and not rule.rule.startswith("/api/"):
+                assert (response.status_code, response.location) == (302, "/"), what
+            else:
+                assert response.status_code == 401, what
+    assert reached == []
+
+
+# --- Pages ---
+
+PAGES = [
+    rule.rule for rule in RULES
+    if "GET" in rule.methods and not rule.arguments and rule.endpoint not in PUBLIC and not rule.rule.startswith("/api/")
+]
+
+
+@pytest.mark.parametrize("path", PAGES)
+def test_pages_open_with_nothing_saved(demo_app, path):
+    response = demo_app.browser.get(path, follow_redirects=True)
+    assert response.status_code == 200
+    assert response.request.path == path or response.request.path in PAGES
+
+
+@pytest.mark.parametrize("path", PAGES)
+def test_pages_open_before_anything_is_set_up(path):
+    assert app_module.app.test_client().get(path, follow_redirects=True).status_code == 200
+
+
+# --- Results, before there are any ---
+
+RESULTS = {
+    "/liked-songs-sync/diff/result": "/liked-songs-sync",
+    "/duplicates/scan/result": "/duplicates",
+    "/playlist-filter/scan/result": "/playlist-filter",
+    "/playlist-cleanup/scan/result": "/playlist-cleanup",
+    "/playlist-diff/scan/result": "/playlist-diff",
+    "/playlist-search/scan/result": "/playlist-search",
+    "/album-swap/scan/result": "/album-swap",
+    "/scrobble-fixes/job/result": "/scrobble-fixes",
+    "/listen-through/job/result": "/listen-through",
+    "/most-played/scan/result": "/most-played",
+    "/forgotten-favourites/scan/result": "/forgotten-favourites",
+    "/find-more/scan/result": "/find-more",
+    "/old-songs/scan/result": "/old-songs",
+    "/ranking-check/scan/result": "/ranking-check",
+    "/playlist-overlap/scan/result": "/playlist-overlap",
+    "/listening-visuals/shape": "/listening-visuals",
+    "/listening-visuals/river": "/listening-visuals",
+    "/listening-visuals/month": "/listening-visuals",
+    "/playlist-prepend/scan/result": "/playlist-prepend",
+    "/playlist-reorder/scan/result": "/playlist-reorder",
+    "/playlist-reorder/apply/result": "/playlist-reorder",
+    "/snapshots/run/result": "/snapshots",
+    "/snapshots/applied": "/snapshots",
+    "/cascade/step": "/cascade",
+    "/cascade/done": "/cascade",
+}
+
+
+def test_every_result_page_is_listed():
+    assert {path for path in PAGES if path.endswith("/result")} <= set(RESULTS)
+
+
+@pytest.mark.parametrize("path, tool", RESULTS.items())
+def test_a_result_page_with_no_result_goes_back(demo_app, path, tool):
+    response = demo_app.browser.get(path, follow_redirects=True)
+    assert (response.status_code, response.request.path) == (200, tool)
+
+
+# --- Scans, with something missing ---
+
+CRITERION = {"field": "release_year", "operator": "is", "value": "2020", "value2": ""}
+# What each scan needs, and the page to go back to without it. test_demo.py
+# and test_forms.py run them with everything there.
+SCANS = {
+    "/liked-songs-sync/diff": ("/liked-songs-sync", {"playlist_id_1": "a", "playlist_id_2": "b"}),
+    "/duplicates/scan": ("/duplicates", {"playlist_id": ["a", "b"]}),
+    "/playlist-filter/scan": ("/playlist-filter", {
+        "playlist_id": "a", **CRITERION, "destination_mode": "existing", "destination_playlist_id": "b"}),
+    "/playlist-cleanup/scan": ("/playlist-cleanup", {"playlist_id": "a", "field": "added_date", "operator": "before", "value": "2020"}),
+    "/playlist-diff/scan": ("/playlist-diff", {"source_id": "a", "target_id": "b"}),
+    "/playlist-search/scan": ("/playlist-search", {"playlist_id": "a", **CRITERION}),
+    "/album-swap/scan": ("/album-swap", {"album_id": "a", "playlist_id": "b"}),
+    "/album-swap/detect": ("/album-swap", {"playlist_id": "a"}),
+    "/most-played/scan": ("/most-played", {"entity_type": "track", "count": 5}),
+    "/forgotten-favourites/scan": ("/forgotten-favourites", {"min_plays": 5, "months": 5}),
+    "/find-more/scan": ("/find-more", {"playlist_id": "a", "mode": "tracks"}),
+    "/old-songs/scan": ("/old-songs", {"year": 2020, "count": 5}),
+    "/ranking-check/scan": ("/ranking-check", {"tier_id": ["a", "b"], "year_id": "c"}),
+    "/playlist-overlap/scan": ("/playlist-overlap", {"main_id": "a", "colour_id": "b"}),
+    "/listening-visuals/shape/prepare": ("/listening-visuals", {"from_ts": NOW - 86400, "to_ts": NOW}),
+    "/listening-visuals/river/prepare": ("/listening-visuals", {"from_ts": NOW - 86400, "to_ts": NOW}),
+    "/listening-visuals/month/prepare": ("/listening-visuals", {"from_ts": NOW - 86400, "to_ts": NOW, "month": "2020-01"}),
+    "/playlist-prepend/scan": ("/playlist-prepend", {"source_id": "a", "destination_id": "b"}),
+    "/playlist-reorder/scan": ("/playlist-reorder", {"playlist_id": "a", "mode": "sort", "sort_field": "title", "sort_dir": "asc"}),
+}
+OPTIONAL = {"value2", "destination_mode", "month"}
+NEEDS_NOTHING = {"/scrobble-fixes/scan"}
+
+
+def test_every_scan_is_listed():
+    scans = {path for path in PAGES if path.endswith(("/scan", "/diff", "/detect", "/prepare"))}
+    assert scans - NEEDS_NOTHING == set(SCANS)
+
+
+@pytest.fixture
+def started(monkeypatch) -> list:
+    """The jobs that were asked for, which aren't run."""
+    jobs = []
+    monkeypatch.setattr(app_module, "_start_job", lambda job, target, **page: jobs.append(job) or "started")
+    return jobs
+
+
+@pytest.mark.parametrize("path", SCANS)
+def test_a_scan_with_something_missing_goes_back(demo_app, started, path):
+    tool, params = SCANS[path]
+    assert demo_app.get(path, params).text == "started"
+    started.clear()
+    for name in params:
+        if name in OPTIONAL:
+            continue
+        response = demo_app.get(path, {k: v for k, v in params.items() if k != name})
+        assert (response.status_code, response.location) == (302, tool), f"without {name}"
+    assert started == []
+
+
+@pytest.mark.parametrize("path, params", [
+    ("/duplicates/scan", {"playlist_id": "a"}),
+    ("/ranking-check/scan", {"tier_id": "a", "year_id": "b"}),
+    ("/playlist-prepend/scan", {"source_id": "a", "destination_id": "a"}),
+    ("/playlist-overlap/scan", {"main_id": "a", "colour_id": "a"}),
+    ("/playlist-filter/scan", {"playlist_id": "a", **CRITERION, "destination_mode": "new"}),
+    ("/playlist-search/scan", {"playlist_id": "a", **CRITERION, "value": ""}),
+])
+def test_a_scan_that_makes_no_sense_goes_back(demo_app, started, path, params):
+    assert demo_app.get(path, params).location == SCANS[path][0]
+    assert started == []
+
+
+@pytest.mark.parametrize("steps", ["", "[]", "not json"])
+def test_a_cascade_with_no_steps_goes_back(demo_app, started, steps):
+    assert demo_app.post("/cascade/start", {"steps": steps}).location == "/cascade"
+    assert demo_app.post("/cascade/start-default").location == "/cascade"
+    assert started == []

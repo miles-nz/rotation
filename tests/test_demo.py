@@ -237,6 +237,7 @@ def test_prepend(demo):
 
 
 def test_snapshot_and_rollback(demo):
+    demo.finish(demo.post("/snapshots/run").text, "taking snapshots")
     ids, before = demo.ids(), demo.playlists()
     listing = demo.get("/snapshots").text
     snapshots = re.findall(rf"/snapshots/{ids['Running']}/(\w+)", listing)
@@ -261,6 +262,7 @@ def test_snapshot_and_rollback(demo):
             "playlist_id": ids["Everything"], "field": "release_year", "operator": "is", "value": YEAR - 1, "value2": ""}),
         ("/playlist-reorder/scan", lambda ids: {"playlist_id": ids["Everything"], "mode": "sort", "sort_field": "title", "sort_dir": "asc"}),
         ("/playlist-overlap/scan", lambda ids: {"main_id": ids["Everything"], "colour_id": [ids["Running"], ids["Late Night"]]}),
+        ("/album-swap/scan", lambda ids: {"playlist_id": ids["Everything"], "album_id": "demoalbum0000000000001"}),
         ("/album-swap/detect", lambda ids: {"playlist_id": ids["Everything"], "window": "all"}),
         ("/most-played/scan", lambda ids: {"entity_type": "track", "period": "overall", "count": 20}),
         ("/most-played/scan", lambda ids: {"entity_type": "album", "period": "12month", "count": 20}),
@@ -286,6 +288,8 @@ def test_listen_through(demo):
     demo.run("/listen-through/build")
     demo.run("/listen-through/swaps/find")
     demo.run("/listen-through/transitions/find")
+    demo.post("/listen-through/start")  # without ticking the box to confirm
+    assert len(demo.playlists()) == len(ids)
     demo.finish(demo.post("/listen-through/start", {"confirm": "1"}).text, "starting a listen-through")
     assert len(demo.playlists()) == len(ids) + 1
 

@@ -45,6 +45,9 @@ _start_cascade_scheduler = cascade_scheduler.start_scheduler
 for _scheduler in (cascade_scheduler, listen_through_scheduler, snapshot_scheduler):
     _scheduler.start_scheduler = lambda *args, **kwargs: None
 
+# The demo_app fixture. It imports app.py, so it comes after that.
+from app_on_demo import demo_app  # noqa: E402,F401
+
 
 @pytest.fixture(autouse=True)
 def data_dir(monkeypatch) -> Path:
