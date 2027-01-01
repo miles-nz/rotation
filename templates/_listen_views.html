@@ -19,9 +19,9 @@
 {% macro pager(endpoint, page, pages, args) %}
 {% if pages > 1 %}
 <div class="lt-pager">
-    {% if page > 1 %}<a href="{{ url_for(endpoint, page=page - 1, **args) }}">← Previous</a>{% endif %}
+    {% if page > 1 %}<a class="back-link" href="{{ url_for(endpoint, page=page - 1, **args) }}">Previous</a>{% endif %}
     <span>Page {{ page }} of {{ pages }}</span>
-    {% if page < pages %}<a href="{{ url_for(endpoint, page=page + 1, **args) }}">Next →</a>{% endif %}
+    {% if page < pages %}<a class="next-link" href="{{ url_for(endpoint, page=page + 1, **args) }}">Next</a>{% endif %}
 </div>
 {% endif %}
 {% endmacro %}

@@ -218,8 +218,14 @@ a.button, button.button { transition: background-color 0.15s ease; }
 .default-note { color: var(--muted); font-size: var(--size-md); }
 .hint { color: var(--muted); }
 .nav { margin-bottom: 1.5rem; }
-.nav a { color: var(--muted); text-decoration: none; font-size: var(--size-md); }
-.nav a:hover { text-decoration: underline; }
+/* A link back to another page, or to the page before or after in a long list. */
+.back-link, .next-link {
+  display: inline-flex; align-items: center; gap: 0.55rem; box-sizing: border-box; min-height: 2.6rem; padding: 0 1.1rem; border-radius: 999px;
+  background: var(--float-bg); box-shadow: var(--rim); color: var(--text); font-size: var(--size-md); text-decoration: none; transition: background-color 0.15s ease;
+}
+.back-link::before, .next-link::after { content: ""; flex-shrink: 0; box-sizing: border-box; width: 0.55em; height: 0.55em; border: solid currentColor; border-width: 0 0 2px 2px; transform: translateX(15%) rotate(45deg); }
+.next-link::after { transform: translateX(-15%) rotate(-135deg); }
+@media (hover: hover) { :is(.back-link, .next-link):hover { background: var(--float-hover-bg); } }
 .spinner {
   display: inline-block; width: 1em; height: 1em; border: 2px solid var(--border-light);
   border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite;
@@ -385,7 +391,6 @@ fieldset > :last-child, fieldset > div > :last-child { margin-bottom: 0; }
   .has-menu { --float-gap: 21px; --float-size: 54px; --float-room: calc(var(--float-gap) + var(--float-size)); margin-bottom: calc(1.5rem + var(--float-room)); }
   /* The menu has its own button and the bell is only on the homepage. */
   .has-menu .page-actions a:not(.bell), .has-menu:not(.on-home) .page-actions { display: none; }
-  .nav a { display: inline-block; margin: -0.8rem 0; padding: 0.8rem 0; }
   .menu-body { margin: var(--page-top) auto 0; padding-bottom: calc(1.5rem + var(--float-room)); }
   .quick-actions { flex-direction: column-reverse; }
   .menu-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -499,7 +504,6 @@ html:has(.action-bar) { scroll-padding-bottom: 6rem; }
 .lt-row { padding: 0.5rem 0; border-bottom: 1px solid var(--border); line-height: 1.35; }
 .lt-row .meta { color: var(--muted); font-size: var(--size-sm); }
 .lt-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0; }
-.lt-pager a { color: inherit; }
 
 /* Results tables, and the choice under them of which playlist to add songs to. */
 .results-table-wrap { overflow-x: auto; margin: 1rem 0; }

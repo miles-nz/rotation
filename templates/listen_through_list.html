@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ title }} - Listen Through - rotation{% endblock %}
-{% block nav %}<p class="nav"><a href="{{ url_for('listen_through_page') }}">← Listen Through</a></p>{% endblock %}
+{% block nav %}<p class="nav"><a class="back-link" href="{{ url_for('listen_through_page') }}">Listen Through</a></p>{% endblock %}
 {% block extra_style %}
 .lt-row .dropped { color: var(--muted); font-size: var(--size-sm); margin-top: 0.15rem; }
 {% endblock %}
@@ -44,9 +44,9 @@
 
 {% if pages > 1 %}
 <div class="lt-pager">
-    {% if page > 1 %}<a href="{{ url_for('listen_through_list', kind=kind, q=q or None, page=page - 1) }}">← Previous</a>{% endif %}
+    {% if page > 1 %}<a class="back-link" href="{{ url_for('listen_through_list', kind=kind, q=q or None, page=page - 1) }}">Previous</a>{% endif %}
     <span>Page {{ page }} of {{ pages }}</span>
-    {% if page < pages %}<a href="{{ url_for('listen_through_list', kind=kind, q=q or None, page=page + 1) }}">Next →</a>{% endif %}
+    {% if page < pages %}<a class="next-link" href="{{ url_for('listen_through_list', kind=kind, q=q or None, page=page + 1) }}">Next</a>{% endif %}
 </div>
 {% endif %}
 {% endblock %}

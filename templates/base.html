@@ -48,7 +48,7 @@
   <div id="page">
     <header class="page-head">
       {% block logo %}<a class="logo-link" href="{{ url_for('home') }}" title="Home" aria-label="rotation home"><span class="logo" aria-hidden="true"></span></a>{% endblock %}
-      {% block nav %}<p class="nav nav-home"><a href="{{ url_for('home') }}">← Home</a></p>{% endblock %}
+      {% block nav %}<p class="nav nav-home"><a class="back-link" href="{{ url_for('home') }}">Home</a></p>{% endblock %}
       {% if show_menu %}
         <div class="page-actions">
           {% if request.endpoint != 'notifications' %}

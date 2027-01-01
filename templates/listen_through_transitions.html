@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_song_search.html" import song_search %}
 {% block title %}Transitions - Listen Through - rotation{% endblock %}
-{% block nav %}<p class="nav"><a href="{{ url_for('listen_through_page') }}#transitions">← Listen Through</a></p>{% endblock %}
+{% block nav %}<p class="nav"><a class="back-link" href="{{ url_for('listen_through_page') }}#transitions">Listen Through</a></p>{% endblock %}
 {% block extra_style %}
 .album { margin: 1.75rem 0; }
 .album-head { margin-bottom: 0.75rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; }
@@ -122,9 +122,9 @@
 
 {% if pages > 1 %}
 <div class="lt-pager">
-    {% if page > 1 %}<a href="{{ url_for('listen_through_transitions', status=status, evidence=evidence, q=q or None, page=page - 1) }}">← Previous</a>{% endif %}
+    {% if page > 1 %}<a class="back-link" href="{{ url_for('listen_through_transitions', status=status, evidence=evidence, q=q or None, page=page - 1) }}">Previous</a>{% endif %}
     <span>Page {{ page }} of {{ pages }}</span>
-    {% if page < pages %}<a href="{{ url_for('listen_through_transitions', status=status, evidence=evidence, q=q or None, page=page + 1) }}">Next →</a>{% endif %}
+    {% if page < pages %}<a class="next-link" href="{{ url_for('listen_through_transitions', status=status, evidence=evidence, q=q or None, page=page + 1) }}">Next</a>{% endif %}
 </div>
 {% endif %}
 <p class="hint">Save before moving to another page - answers you haven't saved are dropped.</p>

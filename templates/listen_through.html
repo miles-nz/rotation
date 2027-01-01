@@ -47,11 +47,11 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
 {% endfor %}
 
 {% if run_counts %}
-<p class="notice">
+<div class="notice">
     Changes to the song list take effect when you
     <a href="#start">apply them</a> below.
-    <a href="{{ url_for('listen_through_page', setup=0) }}">← Back to the listen-through</a>
-</p>
+    <p style="margin: 0.6rem 0 0.2rem"><a class="back-link" href="{{ url_for('listen_through_page', setup=0) }}">Back to the listen-through</a></p>
+</div>
 {% endif %}
 
 <p>
