@@ -100,7 +100,10 @@ def demo_app(monkeypatch):
     monkeypatch.setattr(now_playing, "_last_played", None)
     monkeypatch.setattr(app_module, "_cascade_run", None)
     for job in app_module._JOBS.values():
+        # Also puts them back afterwards, so later tests find jobs that haven't run.
         monkeypatch.setattr(job, "result", None)
+        monkeypatch.setattr(job, "page", None)
+        monkeypatch.setitem(job._state, "status", "idle")
 
     demo = AppOnDemo(library, spotify)
     demo.log_in()
