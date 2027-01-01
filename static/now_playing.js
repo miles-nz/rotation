@@ -131,6 +131,7 @@
         const songBefore = state && state.track && state.track.uri;
         state = next;
         stateAt = arrived;
+        currentSong.show(state); // in the menu
         const track = state.track;
 
         el("empty").hidden = !!track;

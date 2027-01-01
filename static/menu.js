@@ -18,17 +18,20 @@
 
         const body = document.createElement("div");
         body.className = "menu-body loading";
-        body.innerHTML = `<header class="page-head"><a class="logo-link" href="${document.body.dataset.homeUrl}" title="Home" aria-label="rotation home"><span class="logo" aria-hidden="true"></span></a><h1${hideTitle ? ' class="visually-hidden"' : ""}>${title}</h1><button type="button" class="menu-button close-panel"><span>Close</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12" /><path d="M18 6 6 18" /></svg></button></header><div><p class="hint">Loading…</p></div>`;
+        body.innerHTML = `<header class="page-head"><a class="logo-link" href="${document.body.dataset.homeUrl}" title="Home" aria-label="rotation home"><span class="logo" aria-hidden="true"></span></a><h1${hideTitle ? ' class="visually-hidden"' : ""}>${title}</h1>${name === "menu" ? '<div class="current-song-slot"></div>' : ""}<button type="button" class="menu-button close-panel"><span>Close</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12" /><path d="M18 6 6 18" /></svg></button></header><div><p class="hint">Loading…</p></div>`;
         body.querySelector("button").addEventListener("click", close);
         element.replaceChildren(body);
         const logo = body.querySelector(".logo-link");
         setUpLogo(logo);
-        logo.addEventListener("click", (e) => {
-            // Already home, under this panel.
-            if (!document.body.classList.contains("on-home") || e.metaKey || e.ctrlKey || e.shiftKey) return;
-            e.preventDefault();
-            close();
-        });
+        const slot = body.querySelector(".current-song-slot");
+        for (const link of slot ? [logo, currentSong.add(slot)] : [logo]) {
+            link.addEventListener("click", (e) => {
+                // Already home, under this panel.
+                if (!document.body.classList.contains("on-home") || e.metaKey || e.ctrlKey || e.shiftKey) return;
+                e.preventDefault();
+                close();
+            });
+        }
 
         let returnTo = null;
         let loaded = false;

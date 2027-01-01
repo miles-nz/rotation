@@ -64,7 +64,7 @@ background it checks a third to half as often, and only updates the tab's title.
 ## Colours and logo
 
 The app's own colours are neutral, apart from the near-coral dot in the logo. Every
-page takes its colours from the cover on the homepage instead:
+page takes its colours from the cover of the song that's playing instead:
 
 - **Background** - one of four designs, whichever suits the cover (see below).
   The browser works the colours out from the image itself, and keeps them pale
@@ -95,11 +95,9 @@ The background is the first of these that fits:
 - The rule and its numbers are at the top of `static/art_background.js`. They were
   set by eye on 17 covers.
 
-Only the homepage changes with the song. Every other page opens in the colours the
-homepage last had, in that tab or in the last one that had it open, and keeps them
-while you're on it, with everything on it on one mostly solid sheet, so that it's
-easy to read. They're remembered in each browser, so pages are plain until
-the homepage has shown a cover there.
+The colours change with the song on every page. Away from the homepage, everything
+is on one mostly solid sheet, so that it's easy to read. The last colours are
+remembered in each browser, for pages to open in.
 
 The menu opens over the page on a sheet with a plain gradient of the cover's
 colours, so there's no pattern behind its text, and the background shows around
@@ -114,7 +112,7 @@ is always dark.
 **Album cover** makes the homepage light for a light cover and dark for a dark
 one, changing with the song. A cover that's neither uses the device's mode. Only
 the homepage changes while you're looking at it: the menu waits until it's
-closed, and every other page opens the way the homepage last looked and stays
+closed, and every other page opens in the one for the last cover and stays
 that way.
 
 The logo is at the top left of every page. Away from the homepage it's a link
@@ -140,6 +138,14 @@ The menu's round button is at the top right of every page, with an X in the same
 place to close it. On a phone it floats at the bottom left instead, and turns
 into the X. **Settings** and **Log out** are at the top of the menu, or at the
 bottom right on a phone.
+
+## The current song on other pages
+
+The song that's playing is in the header of the menu and every page but the
+homepage, on the right. Click it to go to the homepage. It's just the cover when
+there isn't room to read the title, dimmed when the song's paused, and hidden when
+nothing's playing. It can be up to 30 seconds behind if you skip a song, and
+doesn't update in the background.
 
 ## Notifications
 

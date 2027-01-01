@@ -39,7 +39,7 @@
   <script src="{{ url_for('static', filename='cover_background.js') }}"></script>
   {% endif %}
 </head>
-<body{% if show_menu %} class="has-menu{% if request.endpoint == 'home' %} on-home{% endif %}" data-home-url="{{ url_for('home') }}" data-count-url="{{ url_for('notifications_count') }}"{% endif %}>
+<body{% if show_menu %} class="has-menu{% if request.endpoint == 'home' %} on-home{% endif %}" data-home-url="{{ url_for('home') }}" data-count-url="{{ url_for('notifications_count') }}" data-state-url="{{ url_for('now_playing_state') }}"{% endif %}>
   {% if cover_background %}
     {# Two, so one cover's colours can fade into the next's. #}
     <div class="cover-background" aria-hidden="true"><div class="cover-glow"></div><div class="cover-glow"></div></div>
@@ -50,6 +50,7 @@
       {% block logo %}<a class="logo-link" href="{{ url_for('home') }}" title="Home" aria-label="rotation home"><span class="logo" aria-hidden="true"></span></a>{% endblock %}
       {% block nav %}<p class="nav nav-home"><a class="back-link" href="{{ url_for('home') }}">Home</a></p>{% endblock %}
       {% if show_menu %}
+        {% if request.endpoint != 'home' %}<div class="current-song-slot"></div>{% endif %}
         <div class="page-actions">
           {% if request.endpoint != 'notifications' %}
             <div class="action-group">
@@ -72,6 +73,8 @@
     {% block content %}{% endblock %}
     {% if request.endpoint != 'home' %}</div>{% endif %}
   </div>
+  {# Before the homepage's own scripts, which use it. #}
+  {% if show_menu %}<script src="{{ url_for('static', filename='current_song.js') }}"></script>{% endif %}
   {% block after_page %}{% endblock %}
   {% if show_menu %}
     <div id="menu-panel" class="panel" role="dialog" aria-label="Menu" tabindex="-1" hidden></div>

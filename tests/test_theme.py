@@ -82,7 +82,8 @@ def test_every_other_page_has_the_cover_background_too(client):
         assert scripts == (["art_colours.js", "art_background.js", "cover_background.js"] if on else [])
         assert ('class="cover-glow"' in html) == on
         assert 'class="sheet"' in html  # so that its text is readable on it
-        assert "now_playing.js" not in html  # which is what changes it with the song
+        assert "current_song.js" in html  # which changes it with the song
+        assert "now_playing.js" not in html
 
 
 def _homepage_backgrounds_off(client, monkeypatch) -> str:

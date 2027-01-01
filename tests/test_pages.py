@@ -185,3 +185,24 @@ def test_a_cascade_with_no_steps_goes_back(demo_app, started, steps):
     assert demo_app.post("/cascade/start", {"steps": steps}).location == "/cascade"
     assert demo_app.post("/cascade/start-default").location == "/cascade"
     assert started == []
+
+
+# --- The song that's playing, in the header ---
+
+
+@pytest.mark.parametrize("path, in_header", [("/", False), ("/menu", True), ("/duplicates", True), ("/settings", True)])
+def test_every_page_but_the_homepage_has_the_current_song(demo_app, path, in_header):
+    html = demo_app.get(path).text
+    assert ('class="current-song-slot"' in html) == in_header
+    assert 'data-state-url="/api/now-playing"' in html
+    # The homepage has it in the menu, and its own script fills that in.
+    assert html.count("/static/current_song.js") == 1
+    if path == "/":
+        assert html.index("/static/current_song.js") < html.index("/static/now_playing.js")
+
+
+def test_nothing_asks_for_the_current_song_when_logged_out(demo_app):
+    with demo_app.browser.session_transaction() as session:
+        session.clear()
+    html = demo_app.get("/").text
+    assert "current_song.js" not in html and "current-song-slot" not in html

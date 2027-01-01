@@ -302,6 +302,33 @@ fieldset, .criteria-list-row > span { min-width: 0; }
 .page-head .nav, .page-head h1 { margin: 0 auto 0 0; }
 .action-group { display: flex; }
 .page-actions { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; }
+/* The song that's playing, from current_song.js, next to the buttons on the right. */
+.current-song-slot { display: flex; justify-content: flex-end; flex: 1; min-width: 38px; container-type: inline-size; }
+.current-song {
+  display: flex; align-items: center; gap: 0.6rem; position: relative; isolation: isolate; min-width: 0; max-width: 22rem; height: 46px; border-radius: 999px;
+  color: var(--text); line-height: 1.25; text-decoration: none; -webkit-tap-highlight-color: transparent;
+}
+.current-song[hidden], .current-song img:not([src]) { display: none; }
+.current-song img { flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px var(--border); }
+.current-song > span { min-width: 0; }
+.current-song span span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.current-song-title { font-size: var(--size-md); font-weight: 600; }
+.current-song-artists { font-size: var(--size-sm); color: var(--muted); }
+.current-song.paused img { opacity: 0.5; }
+.current-song.paused .current-song-title { color: var(--muted); }
+/* It isn't in a pill like the buttons, as it's there to read, but gets one while it's pointed at. */
+@media (hover: hover) {
+  .current-song::before { content: ""; position: absolute; z-index: -1; inset: 0 -0.75rem 0 -4px; border-radius: 999px; background: var(--hover-bg); opacity: 0; transition: opacity 0.15s ease; }
+  .current-song:has(img:not([src]))::before { left: -0.75rem; }
+  .current-song:hover::before { opacity: 1; }
+}
+/* As far from Settings in the menu as it looks from the bell, which has space around its icon. */
+@media (min-width: 601px) { .panel .current-song-slot { margin-right: 0.5rem; } }
+/* Just the cover when there's less than 7rem for the title. */
+@container (max-width: 10rem) {
+  .current-song img[src] + span { display: none; }
+  .current-song:has(img[src])::before { right: -4px; }
+}
 /* The bell, the menu's button and the X that closes them: round, and all but the bell on frosted glass. */
 .menu-button, .round-button {
   display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; box-sizing: border-box; width: 46px; height: 46px; padding: 0;
@@ -711,6 +738,8 @@ body:has(.cover-glow) :focus-visible { outline-color: var(--pick); }
 body:has(.results-table) .cover-glow::after { --tall: 5rem; opacity: 0.65; }
 @media (max-width: 600px) {
   .cover-glow::after { --wide: 60%; }
+  /* Away from the homepage, the song that's playing is in that corner. */
+  .has-menu:not(.on-home) .cover-glow::after { --tall: 5rem; opacity: 0.65; }
   /* The menu's sheet comes all the way up, to just under the clock, without fading. */
   .tinted .panel:not(.dropdown) { opacity: 1; transition: display 0.24s allow-discrete; }
   @starting-style { .tinted .panel:not(.dropdown) { opacity: 1; } }

@@ -1,9 +1,9 @@
 // The cover's colours behind every page, on selected buttons and in the logo.
 //
-// Only the homepage changes them (now_playing.js calls show). Every other page
-// opens with the ones the homepage last had in this tab, or in the last one that
-// had it open, and keeps them, like the theme in cover_theme.js. base.html calls
-// restore before the page is drawn, so it's never seen without them.
+// They change with the song: now_playing.js calls show on the homepage, and
+// current_song.js on every other page. A page opens with the last ones in this
+// tab, or in the last one that had any. base.html calls restore before the page
+// is drawn, so it's never seen without them.
 //
 // What's kept is what artColours() found, not the drawing, so that it's drawn to
 // fit the window and by what's turned on in Settings now.
@@ -22,7 +22,7 @@ const coverBackground = (() => {
                 if (kept.found) kept.found.pixels = Uint8ClampedArray.from(atob(kept.found.pixels), (c) => c.charCodeAt(0));
                 return kept;
             } catch {
-                // Blocked or broken: the page is plain until the homepage has a cover.
+                // Blocked or broken: the page is plain until there's been a cover.
             }
         }
         return null;
@@ -114,6 +114,7 @@ const coverBackground = (() => {
 
     return {
         restore,
+        isShowing: (url) => url === shownUrl,
         // found: from artColours(url), or null for a plain page.
         show(url, found) {
             paint(url, found);

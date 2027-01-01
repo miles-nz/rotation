@@ -1,9 +1,10 @@
 // The Album cover theme: light or dark to match the cover on the homepage.
 //
 // Only the homepage changes while you're looking at it (now_playing.js calls
-// show). Every other page opens the way the homepage last looked in this tab,
-// or in the last one that had it open, and stays that way. This runs in the
-// head, before the page is drawn, so it's never seen in the wrong theme.
+// show). Every other page opens in the theme for the last cover in this tab, or
+// in the last one that had any, and stays that way: current_song.js calls keep
+// for the next page. This runs in the head, before the page is drawn, so it's
+// never seen in the wrong theme.
 const coverTheme = (() => {
     const KEY = "rotation:cover-theme";
     // The media query for the dark styles in each. "system" is for covers that
@@ -86,5 +87,5 @@ const coverTheme = (() => {
         if (e.persisted && saved() !== current) apply(saved());
     });
 
-    return { show };
+    return { show, keep: save };
 })();
