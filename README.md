@@ -153,4 +153,22 @@ The tests use a temporary data folder and can't reach the network, so they never
 touch your playlists or the app's saved files, and they don't need a `.env`.
 GitHub Actions runs them on every push and pull request.
 
+## Trying things out safely
+
+```bash
+python demo/serve.py
+```
+
+This runs the whole app at http://127.0.0.1:8889/ on made-up songs, playlists and
+plays. Everything works, including the tools that change playlists, but it can't
+reach Spotify, Last.fm or the app's saved files, so it needs no `.env` and can run
+beside the real app. It starts afresh each time, and whenever the code changes.
+
+http://127.0.0.1:8889/demo sets what's playing (including covers that are hard to
+take colours from), shows each notification, makes Spotify slow or fail, and resets
+everything. Spotify's embedded previews don't work, as the songs aren't real.
+
+If the app starts using another Spotify call, add it to `demo/fake_spotify.py`; a
+test fails until it's there.
+
 `.python-version` sets the Python version for both Railway and GitHub Actions.
