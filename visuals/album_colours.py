@@ -4,13 +4,14 @@ import colorsys
 import json
 import logging
 import re
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import as_completed
 from io import BytesIO
 
 import requests
 from PIL import Image
 from spotipy import Spotify
 
+from core.background_job import JobThreadPool
 from core.cancellation import CancelCheck, check_cancelled
 from core.paths import DATA_DIR
 import lastfm.most_played as most_played
@@ -163,7 +164,7 @@ def colours_for(urls: set[str], cancel_check: CancelCheck | None = None, kind: s
     total = len(missing)
     if total:
         logger.info("album colours: extracting %d album colour(s)", total)
-    pool = ThreadPoolExecutor(max_workers=_MAX_WORKERS)
+    pool = JobThreadPool(max_workers=_MAX_WORKERS)
     futures = {pool.submit(_fetch_palette, url): url for url in missing}
     try:
         for done, future in enumerate(as_completed(futures), start=1):
@@ -190,7 +191,7 @@ def colours_for(urls: set[str], cancel_check: CancelCheck | None = None, kind: s
             )
             check_cancelled(cancel_check)
     finally:
-        # Not `with ThreadPoolExecutor(...)`: on cancel that would wait for
+        # Not `with JobThreadPool(...)`: on cancel that would wait for
         # every queued download. Cancelling the not-yet-started ones
         # (shutdown's cancel_futures needs Python 3.9) means only the few
         # in flight finish.

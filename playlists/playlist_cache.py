@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import json
 import logging
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 
 from spotipy import Spotify
 
+from core.background_job import JobThreadPool
 from core.cancellation import CancelCheck, check_cancelled
 from core.paths import DATA_DIR
 
@@ -250,7 +251,7 @@ def get_playlists(
         return {pid: get_playlist(sp, pid, cancel_check, known.get(pid))}
 
     results: dict[str, dict] = {}
-    with ThreadPoolExecutor(max_workers=min(MAX_CONCURRENT_FETCHES, len(playlist_ids))) as pool:
+    with JobThreadPool(max_workers=min(MAX_CONCURRENT_FETCHES, len(playlist_ids))) as pool:
         future_to_id = {
             pool.submit(get_playlist, sp, playlist_id, cancel_check, known.get(playlist_id)): playlist_id
             for playlist_id in playlist_ids

@@ -6,11 +6,12 @@ import math
 import re
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import as_completed
 from datetime import date
 
 from spotipy import Spotify
 
+from core.background_job import JobThreadPool
 from core.cancellation import CancelCheck, check_cancelled
 import lastfm.find_more_hidden as find_more_hidden
 import lastfm.forgotten_favourites as forgotten_favourites
@@ -381,7 +382,7 @@ def _gather_seed_data(
             ),
         )
 
-    with ThreadPoolExecutor(max_workers=_LASTFM_WORKERS) as pool:
+    with JobThreadPool(max_workers=_LASTFM_WORKERS) as pool:
         futures = {pool.submit(lastfm_task, seed): seed for seed in seeds}
         for future in as_completed(futures):
             seed = futures[future]
@@ -427,7 +428,7 @@ def _gather_seed_data(
 
     done = 0
     _report("listenbrainz", "Looking up similar artists on ListenBrainz", 0, len(with_mbid))
-    with ThreadPoolExecutor(max_workers=_LISTENBRAINZ_WORKERS) as pool:
+    with JobThreadPool(max_workers=_LISTENBRAINZ_WORKERS) as pool:
         futures = [pool.submit(listenbrainz_task, seed) for seed in with_mbid]
         for future in as_completed(futures):
             future.result()
@@ -907,7 +908,7 @@ def find_more_like_this(
         # Spotify answers a burst of lookups with 429s; this waits them out.
         candidate_sp = spotify_rate_limit.throttled(sp, cancel_check)
         _report("candidates", "Checking similar artists for recent releases", 0, len(to_check))
-        with ThreadPoolExecutor(max_workers=_CANDIDATE_WORKERS) as pool:
+        with JobThreadPool(max_workers=_CANDIDATE_WORKERS) as pool:
             for start in range(0, len(to_check), batch_size):
                 if len(results) >= TARGET_ARTISTS:
                     break

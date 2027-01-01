@@ -3,11 +3,12 @@ from __future__ import annotations
 import logging
 import re
 import unicodedata
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import as_completed
 from datetime import datetime, timezone
 
 from spotipy import Spotify
 
+from core.background_job import JobThreadPool
 from core.cancellation import CancelCheck, check_cancelled
 import lastfm.lastfm_client as lastfm_client_module
 import lastfm.resolve_cache as resolve_cache
@@ -251,7 +252,7 @@ def _resolve_generic(
 
     if to_resolve:
         newly_found: dict[str, dict] = {}
-        with ThreadPoolExecutor(max_workers=min(MAX_CONCURRENT_RESOLVES, len(to_resolve))) as pool:
+        with JobThreadPool(max_workers=min(MAX_CONCURRENT_RESOLVES, len(to_resolve))) as pool:
             future_to_key = {pool.submit(search_fn, sp, item): key for key, item in to_resolve}
             for future in as_completed(future_to_key):
                 key = future_to_key[future]

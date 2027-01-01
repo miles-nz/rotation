@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import logging
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from spotipy import Spotify
 
+from core.background_job import JobThreadPool
 from core.cancellation import CancelCheck
 from playlists.playlist_cache import PlaylistCache
 import playlists.diff_snoozes as diff_snoozes_module
@@ -303,7 +303,7 @@ class CascadeRun:
         if len(tasks) == 1:
             tasks[0]()
         else:
-            with ThreadPoolExecutor(max_workers=len(tasks)) as pool:
+            with JobThreadPool(max_workers=len(tasks)) as pool:
                 futures = [pool.submit(task) for task in tasks]
                 for future in futures:
                     future.result()
