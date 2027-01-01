@@ -216,7 +216,7 @@ def _write_pending_review(steps: list[dict], summaries: list[dict]) -> None:
 # names matching each tool's own DEFAULT_* env var, used by the JS builder
 # in templates/cascade.html to pre-fill a step card) into the real `steps`
 # shape CascadeRun/scan_step expect - mirroring each step type's
-# cascadeGetConfig() in templates/cascade.html exactly.
+# runStep() in templates/cascade.html exactly.
 
 def _canonicalize_step(ui_step: dict) -> dict | None:
     step_type = ui_step["type"]

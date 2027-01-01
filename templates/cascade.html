@@ -22,8 +22,10 @@ block content %}
         <button class="button secondary" id="edit-btn" type="button">Edit steps</button>
     </p>
     <p class="default-note">
-        Each step uses the playlists saved as that function's own default - change
-        those on the function's page.
+        {% if uses_tool_defaults %}
+        These steps use the playlists saved on each function's own page. To give
+        the Cascade its own, edit the steps and save them as default again.
+        {% endif %}
         <a href="#" id="clear-default-link">Clear default</a>
     </p>
 </div>
@@ -47,8 +49,8 @@ block content %}
     </button>
 </form>
 <p class="default-note" id="save-default-note">
-    Saving as default keeps which steps run and in what order. Each step's
-    playlists come from that function's own default.
+    Saving as default keeps the steps, their order and their settings. The daily
+    scan uses them too.
 </p>
 </div>
 
@@ -57,8 +59,8 @@ block content %}
 <script src="{{ url_for('static', filename='saved_defaults.js') }}"></script>
 <script>
     // DEFAULT_CASCADE_TYPES is the saved step order; DEFAULT_CASCADE is
-    // each of those steps expanded with its tool's default (steps whose tool
-    // has no default are missing from it, and get skipped).
+    // each of those steps with its settings. A step saved without any uses
+    // its tool's default, and is missing from it (so skipped) if there's none.
     const DEFAULT_CASCADE = {{ default_cascade | tojson }};
     const DEFAULT_CASCADE_TYPES = {{ default_cascade_types | tojson }};
 
@@ -81,6 +83,15 @@ block content %}
         btn.type = "button";
         btn.className = "button secondary";
         btn.textContent = text;
+        return btn;
+    }
+
+    // In a paragraph, which spaces it from the list above as on other pages.
+    function addButton(parent, text) {
+        const p = document.createElement("p");
+        const btn = secondaryButton(text);
+        p.appendChild(btn);
+        parent.appendChild(p);
         return btn;
     }
 
@@ -108,8 +119,7 @@ block content %}
         const fs = fieldset(parent, legendText);
         const list = document.createElement("div");
         fs.appendChild(list);
-        const addBtn = secondaryButton("+ Add another playlist");
-        fs.appendChild(addBtn);
+        const addBtn = addButton(fs, "+ Add another playlist");
         const rows = createComboRowManager(list, 1);
         rows.reset(initial && initial.length ? initial : [null]);
         addBtn.addEventListener("click", () => rows.addRow(null));
@@ -126,14 +136,14 @@ block content %}
             "Playlists to check for duplicates",
             playlists,
         );
-        card.cascadeGetConfig = () => {
+        card.cascadeGetSettings = () => {
             const values = rows.getValues();
             if (values.some((v) => !v.id))
                 throw new Error("Duplicate Finder: pick a playlist for every slot.");
             const ids = values.map((v) => v.id);
             if (new Set(ids).size !== ids.length)
                 throw new Error("Duplicate Finder: pick different playlists.");
-            return { type: "duplicates", playlist_ids: ids };
+            return { playlists: values };
         };
     }
 
@@ -145,11 +155,12 @@ block content %}
         );
 
         const criteriaFs = fieldset(card, "Find tracks where (all conditions must match)");
-        const criteriaList = buildCriteriaListBuilder(criteriaFs, FIELD_OPERATORS, FIELD_ORDER);
+        const criteriaRows = document.createElement("div");
+        criteriaFs.appendChild(criteriaRows);
+        const criteriaList = buildCriteriaListBuilder(criteriaRows, FIELD_OPERATORS, FIELD_ORDER);
         criteriaList.reset(initial && initial.criteria);
-        const addCriteriaBtn = secondaryButton("+ Add another condition");
+        const addCriteriaBtn = addButton(criteriaFs, "+ Add another condition");
         addCriteriaBtn.addEventListener("click", () => criteriaList.addRow(null));
-        criteriaFs.appendChild(addCriteriaBtn);
 
         const destFs = fieldset(card, "Add matches to");
         const groupName = "dest-mode-" + Math.random().toString(36).slice(2);
@@ -215,37 +226,29 @@ block content %}
             });
         });
 
-        card.cascadeGetConfig = () => {
+        card.cascadeGetSettings = () => {
             const sources = sourceRows.getValues();
             if (sources.some((s) => !s.id))
                 throw new Error("Playlist Filter: pick a playlist for every source slot.");
             const criteria = criteriaList.getValues();
 
-            const destinationMode = [existingRadio, yearRadio, newRadio].find((r) => r.checked).value;
-            let destinationPlaylistId = null,
-                destinationPlaylistName = null,
-                destinationName = null;
-            if (destinationMode === "existing") {
+            const destMode = [existingRadio, yearRadio, newRadio].find((r) => r.checked).value;
+            let destPlaylistId = null,
+                destPlaylistName = null,
+                destNewName = null;
+            if (destMode === "existing") {
                 const dest = destCombo.getValue();
                 if (!dest.id)
                     throw new Error("Playlist Filter: pick a destination playlist.");
-                destinationPlaylistId = dest.id;
-                destinationPlaylistName = dest.name;
-            } else if (destinationMode === "new") {
-                destinationName = newNameInput.value.trim();
-                if (!destinationName)
+                destPlaylistId = dest.id;
+                destPlaylistName = dest.name;
+            } else if (destMode === "new") {
+                destNewName = newNameInput.value.trim();
+                if (!destNewName)
                     throw new Error("Playlist Filter: enter a name for the new playlist.");
             }
 
-            return {
-                type: "playlist_filter",
-                playlist_ids: sources.map((s) => s.id),
-                criteria,
-                destination_mode: destinationMode,
-                destination_playlist_id: destinationPlaylistId,
-                destination_playlist_name: destinationPlaylistName,
-                destination_name: destinationName,
-            };
+            return { sources, criteria, destMode, destPlaylistId, destPlaylistName, destNewName };
         };
     }
 
@@ -266,18 +269,10 @@ block content %}
         hint.textContent = "Everything that doesn't match will be removed.";
         criteriaFs.appendChild(hint);
 
-        card.cascadeGetConfig = () => {
+        card.cascadeGetSettings = () => {
             const playlist = combo.getValue();
             if (!playlist.id) throw new Error("Playlist Cleanup: pick a playlist.");
-            const { field, operator, value, value2 } = criteria.getValues();
-            return {
-                type: "playlist_cleanup",
-                playlist_id: playlist.id,
-                field,
-                operator,
-                value,
-                value2,
-            };
+            return { playlistId: playlist.id, playlistName: playlist.name, ...criteria.getValues() };
         };
     }
 
@@ -293,18 +288,14 @@ block content %}
             initial && initial.targets,
         );
 
-        card.cascadeGetConfig = () => {
+        card.cascadeGetSettings = () => {
             const sources = sourceRows.getValues();
             const targets = targetRows.getValues();
             if (sources.some((s) => !s.id))
                 throw new Error("Playlist Diff: pick a playlist for every source slot.");
             if (targets.some((t) => !t.id))
                 throw new Error("Playlist Diff: pick a playlist for every target slot.");
-            return {
-                type: "playlist_diff",
-                source_ids: sources.map((s) => s.id),
-                target_ids: targets.map((t) => t.id),
-            };
+            return { sources, targets };
         };
     }
 
@@ -321,14 +312,14 @@ block content %}
             initial && initial.id2 ? { id: initial.id2, name: initial.name2 } : null,
         );
 
-        card.cascadeGetConfig = () => {
+        card.cascadeGetSettings = () => {
             const a = comboA.getValue();
             const b = comboB.getValue();
             if (!a.id || !b.id)
                 throw new Error("Liked Songs Sync: pick both playlists.");
             if (a.id === b.id)
                 throw new Error("Liked Songs Sync: pick two different playlists.");
-            return { type: "sync", playlist_id_1: a.id, playlist_id_2: b.id };
+            return { id1: a.id, name1: a.name, id2: b.id, name2: b.name };
         };
     }
 
@@ -477,24 +468,57 @@ block content %}
         palette.appendChild(btn);
     });
 
-    document.getElementById("start-btn").addEventListener("click", () => {
+    // Every step with its settings, as a default keeps them, or null after
+    // showing what's missing.
+    function collectSteps() {
         const errorEl = document.getElementById("builder-error");
-        const cards = stepList.querySelectorAll(".cascade-step-card");
-        const steps = [];
+        const cards = [...stepList.querySelectorAll(".cascade-step-card")];
         try {
-            cards.forEach((card) => steps.push(card.cascadeGetConfig()));
+            if (!cards.length) throw new Error("Add at least one step.");
+            const steps = cards.map((card) => ({ type: card.dataset.stepType, ...card.cascadeGetSettings() }));
+            errorEl.style.display = "none";
+            return steps;
         } catch (e) {
             errorEl.textContent = e.message;
             errorEl.style.display = "block";
-            return;
+            return null;
         }
-        if (steps.length === 0) {
-            errorEl.textContent = "Add at least one step.";
-            errorEl.style.display = "block";
-            return;
+    }
+
+    // A step as /cascade/start takes it. The same conversion as
+    // _canonicalize_step in core/cascade_scheduler.py, which a saved default
+    // goes through instead.
+    function runStep(step) {
+        const ids = (playlists) => playlists.map((p) => p.id);
+        const type = step.type;
+        switch (type) {
+            case "duplicates":
+                return { type, playlist_ids: ids(step.playlists) };
+            case "playlist_filter":
+                return {
+                    type,
+                    playlist_ids: ids(step.sources),
+                    criteria: step.criteria,
+                    destination_mode: step.destMode,
+                    destination_playlist_id: step.destPlaylistId,
+                    destination_playlist_name: step.destPlaylistName,
+                    destination_name: step.destNewName,
+                };
+            case "playlist_cleanup": {
+                const { playlistId, field, operator, value, value2 } = step;
+                return { type, playlist_id: playlistId, field, operator, value, value2 };
+            }
+            case "playlist_diff":
+                return { type, source_ids: ids(step.sources), target_ids: ids(step.targets) };
+            case "sync":
+                return { type, playlist_id_1: step.id1, playlist_id_2: step.id2 };
         }
-        errorEl.style.display = "none";
-        document.getElementById("steps-json").value = JSON.stringify(steps);
+    }
+
+    document.getElementById("start-btn").addEventListener("click", () => {
+        const steps = collectSteps();
+        if (!steps) return;
+        document.getElementById("steps-json").value = JSON.stringify(steps.map(runStep));
         document.getElementById("cascade-form").submit();
     });
 
@@ -581,12 +605,12 @@ block content %}
     document.getElementById("save-default-btn").addEventListener("click", async () => {
         const btn = document.getElementById("save-default-btn");
         const note = document.getElementById("save-default-note");
-        const types = [...stepList.querySelectorAll(".cascade-step-card")].map((c) => c.dataset.stepType);
+        const steps = collectSteps();
+        if (!steps) return;
         btn.disabled = true;
         try {
-            await postToolDefault("{{ url_for('save_default', tool='cascade') }}", types);
-            note.textContent =
-                "Saved as your default. Each step's playlists still come from that function's own default.";
+            await postToolDefault("{{ url_for('save_default', tool='cascade') }}", steps);
+            note.textContent = "Saved as your default, with each step's settings.";
         } catch (e) {
             note.textContent = e.message;
         } finally {

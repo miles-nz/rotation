@@ -59,6 +59,11 @@ Chains the [Cascade steps](#cascade-steps) together, fetching each playlist only
 once no matter how many steps use it, then walks through each step's review
 screen in order.
 
+**Save as default** keeps the steps, their order and each step's settings.
+Changing a tool's own default doesn't change a Cascade saved this way. One saved
+before Cascade kept settings still uses each tool's own default, until you edit
+its steps and save it again.
+
 Optionally, turn on the daily scan on the **Settings** page to run the Cascade's
 default steps automatically as a read-only scan, every day at one time or on
 specific days and times. It needs a saved default Cascade to run. It never

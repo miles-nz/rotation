@@ -138,17 +138,6 @@ def _default_preferences(tool: str, sp):
     return _stored_default(tool)
 
 
-# Maps a cascade step type to the tool whose default holds that step's
-# settings, so the Cascade default only has to name which steps to
-# pre-populate and in what order - not repeat their settings.
-_CASCADE_STEP_PREF_KEYS = {
-    "duplicates": "duplicates",
-    "playlist_filter": "playlist_filter",
-    "playlist_cleanup": "playlist_cleanup",
-    "playlist_diff": "playlist_diff",
-    "sync": "liked_songs_sync",
-}
-
 # Short names for cascade step types, for the homepage's one-line summary
 # of the default Cascade (cascade.html's STEP_DEFS has the full names).
 _CASCADE_STEP_LABELS = {
@@ -161,24 +150,18 @@ _CASCADE_STEP_LABELS = {
 
 
 def _default_cascade_steps(sp):
-    """The Cascade default is just an ordered list of step types, e.g.
-    ["playlist_diff", "duplicates"]. Each step's actual config comes from
-    that tool's own default, so there's one source of truth per playlist
-    selection. A step whose tool has no default is skipped."""
-    step_types = _default_preferences("cascade", sp)
-    if not step_types:
-        return None
-
+    """The default Cascade's steps, each with its settings. A step saved as
+    just its type (see tool_defaults._cascade_step) gets them from that
+    tool's own default, and is skipped if there isn't one."""
     steps = []
-    for step_type in step_types:
-        pref_key = _CASCADE_STEP_PREF_KEYS.get(step_type)
-        base = _stored_default(pref_key) if pref_key else None
-        if not base:
+    for step in _default_preferences("cascade", sp) or []:
+        if isinstance(step, dict):
+            steps.append(step)
             continue
-        if step_type == "duplicates":
-            steps.append({"type": step_type, "playlists": base})
-        else:
-            steps.append({"type": step_type, **base})
+        tool = tool_defaults.CASCADE_STEP_TOOLS.get(step)
+        settings = _stored_default(tool) if tool else None
+        if settings:
+            steps.append(tool_defaults.cascade_step(step, settings))
     return steps or None
 
 
@@ -5486,12 +5469,14 @@ def cascade_picker():
         return render_template("cascade.html", needs_credentials=True)
 
     sp = get_authenticated_client()
+    saved_steps = _default_preferences("cascade", sp) or []
     return render_template(
         "cascade.html",
         needs_credentials=False,
         logged_in=sp is not None,
         default_cascade=_default_cascade_steps(sp),
-        default_cascade_types=_default_preferences("cascade", sp),
+        default_cascade_types=[s["type"] if isinstance(s, dict) else s for s in saved_steps],
+        uses_tool_defaults=any(isinstance(s, str) for s in saved_steps),
         field_operators=playlist_filter_module.FIELD_OPERATORS,
         current_year=local_year.current_year(),
     )

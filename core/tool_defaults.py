@@ -17,9 +17,15 @@ TOOL_ENV_VARS = {
     "ranking_check": "DEFAULT_RANKING_CHECK",
 }
 
-# Step types a saved Cascade default may list (see _CASCADE_STEP_PREF_KEYS
-# in app.py, which maps each to the tool default holding its settings).
-CASCADE_STEP_TYPES = {"duplicates", "playlist_filter", "playlist_cleanup", "playlist_diff", "sync"}
+# Step types a saved Cascade default may list, each with the tool whose
+# default has the same settings.
+CASCADE_STEP_TOOLS = {
+    "duplicates": "duplicates",
+    "playlist_filter": "playlist_filter",
+    "playlist_cleanup": "playlist_cleanup",
+    "playlist_diff": "playlist_diff",
+    "sync": "liked_songs_sync",
+}
 
 
 # Each validator returns a cleaned copy holding only the keys that tool's
@@ -123,15 +129,35 @@ def _playlist_search(v: Any) -> dict:
     }
 
 
-def _cascade(v: Any) -> list[str]:
+def cascade_step(step_type: str, settings: Any) -> dict:
+    """A step with its settings, given in the shape its tool's default has.
+    Duplicates' default is a bare list, so it gets a key here."""
+    if step_type == "duplicates":
+        return {"type": step_type, "playlists": settings}
+    return {"type": step_type, **settings}
+
+
+def _cascade_step(v: Any) -> str | dict:
+    """A step is an object holding its own settings or, as they were all
+    saved before and still are in DEFAULT_CASCADE, just its type, which means
+    "use that tool's own default"."""
+    step_type = v.get("type") if isinstance(v, dict) else v
+    if not isinstance(step_type, str) or step_type not in CASCADE_STEP_TOOLS:
+        raise ValueError(f"unknown cascade step {step_type!r}")
+    if not isinstance(v, dict):
+        return step_type
+    settings = v.get("playlists") if step_type == "duplicates" else v
+    return cascade_step(step_type, _VALIDATORS[CASCADE_STEP_TOOLS[step_type]](settings))
+
+
+def _cascade(v: Any) -> list[str | dict]:
     if not isinstance(v, list) or not v:
         raise ValueError("cascade needs at least one step")
-    for step in v:
-        if step not in CASCADE_STEP_TYPES:
-            raise ValueError(f"unknown cascade step {step!r}")
-    if len(set(v)) != len(v):
+    steps = [_cascade_step(step) for step in v]
+    types = [s if isinstance(s, str) else s["type"] for s in steps]
+    if len(set(types)) != len(types):
         raise ValueError("each cascade step type can only appear once")
-    return list(v)
+    return steps
 
 
 _VALIDATORS: dict[str, Callable[[Any], Any]] = {
