@@ -250,7 +250,7 @@ a.button, button.button { transition: background-color 0.15s ease; }
 .combo-thumb { width: 2rem; height: 2rem; border-radius: var(--radius-sm); object-fit: cover; background: var(--thumb-bg); flex-shrink: 0; }
 .combo-thumb.placeholder { display: flex; align-items: center; justify-content: center; font-size: var(--size-base); }
 .combo-empty { padding: 0.5rem 0.6rem; color: var(--muted); }
-.remove-slot-btn { min-height: 2.6rem; padding: 0.5rem 0.75rem !important; margin-right: 0 !important; }
+.remove-slot-btn { flex-shrink: 0; width: 2.6rem; height: 2.6rem; padding: 0 !important; margin-right: 0 !important; }
 
 /* Field/operator/value condition builder, shared by Playlist Filter and
    Playlist Cleanup. */
@@ -262,6 +262,9 @@ fieldset > :last-child, fieldset > div > :last-child { margin-bottom: 0; }
 .criteria-row, .criteria-values { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .criteria-list-row { display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.5rem; }
 .criteria-list-row .criteria-row { flex: 1; }
+/* On a phone, long menus shrink to fit, rather than pushing the × off the side. */
+fieldset, .criteria-list-row > span { min-width: 0; }
+.criteria-row select { max-width: 100%; }
 
 /* Track list row (checkbox + label), shared by Playlist Filter and
    Playlist Cleanup result screens. */
@@ -284,6 +287,7 @@ fieldset > :last-child, fieldset > div > :last-child { margin-bottom: 0; }
 .cascade-step-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
 .cascade-step-header .drag-handle { cursor: grab; color: var(--muted); font-size: var(--size-lg); }
 .cascade-step-header .step-title { font-weight: bold; flex: 1; }
+.cascade-step-header .button { margin-right: 0; }
 .cascade-step-header .step-number {
   background: var(--accent-fill); color: var(--on-accent); border-radius: 50%; width: 1.6rem; height: 1.6rem;
   display: flex; align-items: center; justify-content: center; font-size: var(--size-sm); flex-shrink: 0;
