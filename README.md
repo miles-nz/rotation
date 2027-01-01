@@ -153,6 +153,20 @@ The tests use a temporary data folder and can't reach the network, so they never
 touch your playlists or the app's saved files, and they don't need a `.env`.
 GitHub Actions runs them on every push and pull request.
 
+It also runs [Ruff](https://docs.astral.sh/ruff/), which looks for mistakes such as
+unused imports and undefined names. It doesn't check formatting. To run it yourself:
+
+```bash
+ruff check
+```
+
+## Dependencies
+
+The requirements files give exact versions, so a deploy gets what the tests ran with.
+Dependabot opens one pull request a month with all the updates. Before merging one
+that updates `spotipy`, try the app by hand: `spotify/spotify_client.py` changes a
+private part of it.
+
 ## Trying things out safely
 
 ```bash

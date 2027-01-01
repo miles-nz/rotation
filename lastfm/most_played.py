@@ -453,7 +453,7 @@ def _paginated_scan(
         # equivalent line in scrobble_history.sync().
         logger.info("most played scan: fetching Last.fm page %d/%d", page, max_pages)
         top = lastfm_client_module.call_with_retry(
-            lambda: fetch_page(period=period, limit=count, page=page),
+            lambda page=page: fetch_page(period=period, limit=count, page=page),
             description=f"most played scan: page {page}",
             cancel_check=cancel_check,
         )

@@ -162,7 +162,7 @@ def _fetch_album_tracks(sp: Spotify, album: dict, cancel_check: CancelCheck | No
                     songs_module.compact(playlist_cache_module.track_dict({**item, "album": album}, None))
                 )
         check_cancelled(cancel_check)
-        results = songs_module.retry_network(lambda: sp.next(results)) if results.get("next") else None
+        results = songs_module.retry_network(lambda results=results: sp.next(results)) if results.get("next") else None
     return tracks
 
 

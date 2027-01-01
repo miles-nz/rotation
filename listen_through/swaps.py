@@ -211,7 +211,7 @@ def propose(sp: Spotify, local: dict, plays_index: dict) -> list[dict]:
     first, each with its Last.fm play count."""
     found: dict[str, dict] = {}
     for query in _queries(local):
-        results = songs_module.retry_network(lambda: sp.search(q=query, type="track", limit=SEARCH_LIMIT))
+        results = songs_module.retry_network(lambda query=query: sp.search(q=query, type="track", limit=SEARCH_LIMIT))
         for item in (results.get("tracks") or {}).get("items") or []:
             if item and item.get("uri") and not item.get("is_local"):
                 track = songs_module.compact(playlist_cache_module.track_dict(item, None))

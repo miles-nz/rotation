@@ -60,7 +60,7 @@ def _find_candidates(
     while True:
         logger.info("forgotten favourites: fetching top tracks page %d", page)
         top = lastfm_client_module.call_with_retry(
-            lambda: lastfm_client_module.get_top_tracks(period="overall", limit=_TOP_PAGE_LIMIT, page=page),
+            lambda page=page: lastfm_client_module.get_top_tracks(period="overall", limit=_TOP_PAGE_LIMIT, page=page),
             description=f"forgotten favourites: top tracks page {page}",
             cancel_check=cancel_check,
         )

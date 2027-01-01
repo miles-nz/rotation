@@ -1,0 +1,7 @@
+# Mistakes only, not formatting: unused or undefined names (F), syntax errors
+# (E9) and likely bugs (B).
+[lint]
+select = ["F", "E9", "B"]
+# zip() without strict=. The lists given to it here are always the same length,
+# or cut short on purpose.
+ignore = ["B905"]

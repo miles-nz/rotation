@@ -1215,7 +1215,7 @@ def _parse_hour(raw) -> int:
     try:
         hour = int(raw)
     except (TypeError, ValueError):
-        raise ValueError("Pick an hour for every time.")
+        raise ValueError("Pick an hour for every time.") from None
     if not 0 <= hour <= 23:
         raise ValueError("Hours must be between 0 and 23.")
     return hour
@@ -3796,7 +3796,7 @@ def listen_through_outside():
         if scrobble["timestamp"] >= row["timestamp"]:
             row.update(timestamp=scrobble["timestamp"], artist=scrobble["artist"], name=scrobble["name"])
     rows = []
-    for key, row in grouped.items():
+    for row in grouped.values():
         if query and query not in f"{row['artist']} {row['name']}".casefold():
             continue
         # The same title in the list under another artist: a likely spelling difference.
