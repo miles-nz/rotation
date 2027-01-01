@@ -9,7 +9,8 @@
 
     // `name` is the panel's id and its links' data-panel. A dropdown hangs
     // from its button on a wide screen; anything else covers the page.
-    function setUp(name, title, { dropdown = false, keep = false, onLoad = () => {} } = {}) {
+    // `hideTitle` leaves the title for screen readers only.
+    function setUp(name, title, { dropdown = false, keep = false, hideTitle = false, onLoad = () => {} } = {}) {
         const element = document.getElementById(name + "-panel");
         const links = document.querySelectorAll(`a[data-panel="${name}"]`);
         if (!links.length) return; // already its own page
@@ -17,7 +18,7 @@
 
         const body = document.createElement("div");
         body.className = "menu-body loading";
-        body.innerHTML = `<header class="page-head"><a class="logo-link" href="${document.body.dataset.homeUrl}" title="Home" aria-label="rotation home"><span class="logo" aria-hidden="true"></span></a><h1>${title}</h1><button type="button" class="menu-button close-panel"><span>Close</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12" /><path d="M18 6 6 18" /></svg></button></header><div><p class="hint">Loading…</p></div>`;
+        body.innerHTML = `<header class="page-head"><a class="logo-link" href="${document.body.dataset.homeUrl}" title="Home" aria-label="rotation home"><span class="logo" aria-hidden="true"></span></a><h1${hideTitle ? ' class="visually-hidden"' : ""}>${title}</h1><button type="button" class="menu-button close-panel"><span>Close</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12" /><path d="M18 6 6 18" /></svg></button></header><div><p class="hint">Loading…</p></div>`;
         body.querySelector("button").addEventListener("click", close);
         element.replaceChildren(body);
         const logo = body.querySelector(".logo-link");
@@ -132,6 +133,7 @@
 
     setUp("menu", "Menu", {
         keep: true,
+        hideTitle: true,
         onLoad: (body) => body.querySelector(".close-panel").before(body.querySelector(".menu-account")),
     });
     setUp("notifications", "Notifications", {

@@ -681,9 +681,11 @@ body:has(.cover-glow) :focus-visible { outline-color: var(--pick); }
    dropdown is frosted glass instead. */
 .tinted .panel:not(.dropdown) { background: none; }
 .tinted .panel:not(.dropdown) .menu-body { background: linear-gradient(165deg, var(--sheet-1), var(--sheet-2)); box-shadow: var(--float-shadow); }
-/* There's nothing behind these to frost. */
-.tinted .panel:not(.dropdown) .page-head :is(.menu-account, .close-panel) { background: var(--secondary-bg); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* There's nothing behind these to frost, except on a phone, where Settings and
+   Log out float over the menu's links. */
+.tinted .panel:not(.dropdown) .page-head .close-panel { background: var(--secondary-bg); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (min-width: 601px) {
+  .tinted .panel:not(.dropdown) .page-head .menu-account { background: var(--secondary-bg); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   /* It goes past the page's edges, so everything on it is where it would be without it. */
   .tinted .panel:not(.dropdown) .menu-body {
     --edge: 20px; margin: calc(var(--page-top) - var(--edge)) auto var(--edge); padding: var(--edge) clamp(1rem, calc((100vw - 40rem) / 2), var(--edge)); border-radius: 20px;
