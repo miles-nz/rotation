@@ -92,7 +92,7 @@
   .np-page button:focus-visible { outline: 2px solid var(--pick); outline-offset: 2px; }
   .np-page button:disabled { opacity: 0.6; cursor: default; }
   .np-ranks { display: flex; gap: 0.4rem; }
-  .np-page .np-ranks button { min-width: 44px; border: 0; padding: 0 calc(0.8rem + 2px); background: var(--thin); }
+  .np-page .np-ranks button { min-width: 44px; border: 0; padding: 0 calc(0.8rem + 2px); background: var(--thin); box-shadow: var(--rim); -webkit-backdrop-filter: var(--float-blur); backdrop-filter: var(--float-blur); }
   .np-pending button.confirm { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); font-weight: 600; }
   /* The period and ranking are the same glass at two densities: thin for the
      choices, dense for what's chosen. No colour, so that's left for the cover. */
