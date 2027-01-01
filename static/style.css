@@ -507,12 +507,19 @@ html:has(.action-bar) { scroll-padding-bottom: 6rem; }
 }
 .tooltip :is(.when, .where) { color: var(--muted); }
 
-/* A set of links or buttons to pick one from, such as views or filters. As on
-   the homepage, only what's selected has a shape. */
+/* How far along something is. */
+.progress-track { box-sizing: border-box; height: 0.75rem; padding: 2px; border-radius: 999px; background: var(--sunk-bg); box-shadow: var(--sunk-edge); }
+.progress-fill { background: color-mix(in srgb, var(--accent-fill) 80%, transparent); box-shadow: var(--fill-edge); height: 100%; width: 0; border-radius: 999px; transition: width 0.4s ease; }
+
+/* A set of links or buttons to pick one from, such as views or filters. When
+   they fit on one line controls.js adds .one-line, and they're in a groove like
+   .segments. Without it only what's selected has a shape. */
 .choices { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.75rem 0; }
-.choices > :is(a, button) { font: inherit; font-size: var(--size-md); line-height: 1.4; padding: 0.55rem 0.9rem; border: 0; border-radius: 999px; background: none; color: inherit; text-decoration: none; cursor: pointer; }
-.choices > :is(a, button):hover { background: var(--hover-bg); }
-.choices > :is([aria-current], [aria-pressed="true"]) { background: var(--accent-fill); color: var(--on-accent); }
+.choices > :is(a, button) { font: inherit; font-size: var(--size-md); font-weight: 500; line-height: 1.4; padding: 0.55rem 0.9rem; border: 0; border-radius: 999px; background: none; color: inherit; text-decoration: none; cursor: pointer; }
+.choices > :is([aria-current], [aria-pressed="true"]) { background: color-mix(in srgb, var(--text) 8%, var(--float-dense)); box-shadow: var(--rim); } /* or it would be white on white */
+@media (hover: hover) { .choices > :not([aria-current], [aria-pressed="true"]):hover { background: color-mix(in srgb, var(--text) 8%, transparent); } }
+.choices.one-line:has(> [aria-current], > [aria-pressed="true"]) { width: fit-content; gap: 0; padding: 3px; border-radius: 999px; background: var(--sunk-bg); box-shadow: var(--sunk-edge); }
+.choices.one-line > :is([aria-current], [aria-pressed="true"]) { background: var(--float-dense); }
 
 /* Items with controls of their own, one under the other with a line between. */
 .list-row { border-top: 1px solid var(--border); padding: 1.1rem 0; }

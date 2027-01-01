@@ -72,7 +72,20 @@ function addStepper(input) {
     return wrap;
 }
 
+// Gives a .choices row its groove when it fits on one line, as one that wraps
+// would look like several. Runs again when the row's size or contents change.
+function addGroove(row) {
+    const GROOVE = 6; // its padding, from side to side
+    new ResizeObserver(() => {
+        row.classList.remove("one-line"); // so that it's as wide as it can be
+        const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+        const needed = [...row.children].reduce((sum, item) => sum + item.getBoundingClientRect().width + gap, GROOVE);
+        row.classList.toggle("one-line", row.children.length > 0 && needed <= row.clientWidth);
+    }).observe(row);
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll(".choices").forEach(addGroove);
     document.querySelectorAll('input[type="number"]').forEach((input) => {
         if (!input.closest(".stepper")) addStepper(input);
     });

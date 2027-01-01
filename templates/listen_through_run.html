@@ -11,8 +11,7 @@
 .stats a, .stats div.stat { display: block; padding: 0.6rem 0.3rem; border: 1px solid var(--border); border-radius: var(--radius-md); color: inherit; text-decoration: none; }
 .stats .num { display: block; font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .stats .label { color: var(--muted); font-size: var(--size-sm); }
-.bar { height: 0.5rem; border-radius: 999px; background: var(--border); overflow: hidden; margin: 0.8rem 0 0.3rem; }
-.bar span { display: block; height: 100%; background: var(--accent); }
+.progress-track { margin: 0.8rem 0 0.3rem; }
 .next-list { margin: 0.6rem 0 0; padding-left: 1.4rem; }
 .next-list li { padding: 0.2rem 0; line-height: 1.3; }
 .next-list .meta { color: var(--muted); font-size: var(--size-sm); }
@@ -66,7 +65,7 @@ details.end input[type="text"] { width: 6rem; }
         {% if counts.unavailable %}<a href="{{ url_for('listen_through_skipped') }}#unavailable"><span class="num">{{ "{:,}".format(counts.unavailable) }}</span><span class="label">unavailable</span></a>{% endif %}
         <div class="stat"><span class="num">{{ "{:,}".format(counts.left) }}</span><span class="label">left</span></div>
     </div>
-    <div class="bar" aria-hidden="true"><span style="width: {{ '%.1f' % (done_share * 100) }}%"></span></div>
+    <div class="progress-track" aria-hidden="true"><div class="progress-fill" style="width: {{ '%.1f' % (done_share * 100) }}%"></div></div>
     <p class="hint">
         {{ "%.1f" % (done_share * 100) }}% of {{ "{:,}".format(counts.total) }} songs, started {{ started_ago }}.
     </p>
