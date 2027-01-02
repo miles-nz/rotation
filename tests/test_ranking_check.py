@@ -476,6 +476,14 @@ def test_a_song_added_to_any_of_its_rankings_in_the_period_is_kept():
     assert [r["key"] for r in result["results"]] == ["x"]
 
 
+def test_only_added_songs_leaves_out_ones_in_no_ranking_even_for_all_time():
+    def keys(only_added: bool) -> set[str]:
+        return {r["key"] for r in check(["a b y", "c d y"], "a b x c d", period="all", only_added=only_added)["results"]}
+
+    assert keys(False) == {"x", "y"}
+    assert keys(True) == {"y"}
+
+
 def test_dismissed_songs_stay_hidden_until_they_move():
     dismissed = {
         "x": {"tier_ids": ["one", "two"]},
