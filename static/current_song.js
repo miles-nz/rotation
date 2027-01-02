@@ -15,7 +15,7 @@ const currentSong = (() => {
     const { stateUrl, homeUrl } = document.body.dataset;
     const onHome = document.body.classList.contains("on-home");
     const links = [];
-    let shown = null; // {name, title, artists, image, paused}, or null
+    let shown = null; // {name, title, artists, album, image, paused}, or null
     let pollTimer = null;
     let pollNumber = 0; // so a slow answer can't replace a newer one
     let colouredBy; // the cover last looked at for its colours, or null for none
@@ -48,6 +48,7 @@ const currentSong = (() => {
     function set(song) {
         shown = song;
         links.forEach(fill);
+        document.dispatchEvent(new CustomEvent("current-song", { detail: song })); // for settings.js
         try {
             sessionStorage.setItem(KEY, JSON.stringify({ song, at: Date.now() }));
         } catch {
@@ -58,7 +59,7 @@ const currentSong = (() => {
     // `state` is an answer from /api/now-playing.
     function show({ status, track }) {
         const live = (status === "playing" || status === "paused") && track;
-        set(live ? { name: track.name, title: track.title, artists: track.artists, image: track.image_url, paused: status === "paused" } : null);
+        set(live ? { name: track.name, title: track.title, artists: track.artists, album: [track.album, track.year].filter(Boolean).join(", "), image: track.image_url, paused: status === "paused" } : null);
     }
 
     // The cover's colours, or a plain page for a song without a cover.
@@ -125,5 +126,5 @@ const currentSong = (() => {
         poll();
     }
 
-    return { add, show };
+    return { add, show, get: () => shown };
 })();

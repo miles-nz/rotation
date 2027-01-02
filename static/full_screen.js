@@ -99,7 +99,7 @@ const fullScreen = (() => {
         if (typeof artBackground === "undefined") return null;
         const found = await artColours(url);
         const draw = found && artBackground(found.pixels);
-        return draw && draw.kind.dark !== "glow" ? draw : null;
+        return draw || null;
     }
 
     function load(url) {

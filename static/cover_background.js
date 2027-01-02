@@ -13,6 +13,19 @@ const coverBackground = (() => {
     let shownUrl = null; // the cover it's showing, or null for a plain page
     let drawShape = null; // draws that cover's background, if it isn't the glow
 
+    // What it's drawn in, from base.html. On the Settings page it can be off the
+    // page, or not there to begin with: see turn.
+    let layers = null;
+    function behind() {
+        layers ||= document.querySelector(".cover-background");
+        if (!layers) {
+            layers = Object.assign(document.createElement("div"), { className: "cover-background", innerHTML: '<div class="cover-glow"></div>'.repeat(2) });
+            layers.setAttribute("aria-hidden", "true");
+        }
+        return layers;
+    }
+    const tint = () => document.body.classList.toggle("tinted", behind().isConnected && !!behind().querySelector(".on"));
+
     // {url, found}, or null if there's nothing kept or it can't be read.
     function saved() {
         for (const storage of ["sessionStorage", "localStorage"]) {
@@ -45,7 +58,7 @@ const coverBackground = (() => {
         shownUrl = found ? url : null;
         const colours = found && found.light ? found : null; // not every cover has enough for the glow
         const shape = found && artBackground(found.pixels); // instead of the glow
-        const [shown, next] = [...document.querySelectorAll(".cover-glow")].sort((a) => (a.classList.contains("on") ? -1 : 1));
+        const [shown, next] = [...behind().children].sort((a) => (a.classList.contains("on") ? -1 : 1));
         if (colours) {
             for (const mode of ["light", "dark"]) {
                 colours[mode].forEach((colour, i) => next.style.setProperty(`--${mode}-${i + 1}`, colour));
@@ -54,7 +67,7 @@ const coverBackground = (() => {
             [0, 1].forEach((i) => next.style.setProperty(`--glow-${i + 1}`, colours.glow ? colours.glow[i] : "transparent"));
         }
         drawShape = shape;
-        for (const mode of ["light", "dark"]) next.classList.toggle(`shaped-${mode}`, !!shape && shape.kind[mode] !== "glow");
+        for (const mode of ["light", "dark"]) next.classList.toggle(`shaped-${mode}`, !!shape);
         next.replaceChildren();
         if (colours || shape) next.classList.add("on");
         shown.classList.remove("on");
@@ -78,7 +91,7 @@ const coverBackground = (() => {
             if (colour) document.body.style.setProperty(name, colour);
             else document.body.style.removeProperty(name);
         }
-        document.body.classList.toggle("tinted", !!(colours || shape));
+        tint();
         // Last, as asking for the window's size can start the fades above, which
         // a page that's opening shouldn't have.
         fillShape();
@@ -87,7 +100,7 @@ const coverBackground = (() => {
     // Drawn for both modes, so the page's styles can show whichever it's in.
     function fillShape() {
         if (!drawShape) return;
-        document.querySelector(".cover-glow.on").innerHTML = ["light", "dark"]
+        behind().querySelector(".on").innerHTML = ["light", "dark"]
             .map((mode) => `<div class="cover-${mode}">${drawShape(mode, innerWidth, innerHeight)}</div>`)
             .join("");
     }
@@ -115,6 +128,12 @@ const coverBackground = (() => {
     return {
         restore,
         isShowing: (url) => url === shownUrl,
+        // Shows or hides it all, for the preview in Settings. It keeps up with the song either way.
+        turn(on) {
+            if (on) document.body.prepend(behind());
+            else behind().remove();
+            tint();
+        },
         // found: from artColours(url), or null for a plain page.
         show(url, found) {
             paint(url, found);

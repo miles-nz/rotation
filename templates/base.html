@@ -35,7 +35,7 @@
   {% if theme.name == "cover" %}<script src="{{ url_for('static', filename='cover_theme.js') }}"></script>{% endif %}
   {% if cover_background %}
   <script src="{{ url_for('static', filename='art_colours.js') }}"></script>
-  <script src="{{ url_for('static', filename='art_background.js') }}" data-off="{{ backgrounds_off | join(' ') }}"></script>
+  <script src="{{ url_for('static', filename='art_background.js') }}"></script>
   <script src="{{ url_for('static', filename='cover_background.js') }}"></script>
   {% endif %}
 </head>

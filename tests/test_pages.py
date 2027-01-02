@@ -74,7 +74,7 @@ def test_pages_open_before_anything_is_set_up(path):
 def test_logging_out_asks_first(demo_app):
     page = demo_app.browser.get("/settings").text
     before, modal = page.split('<dialog class="modal" id="log-out"')
-    modal, after = modal.split("</dialog>")
+    modal, after = modal.split("</dialog>", 1)
     assert 'data-modal="log-out"' in before
     assert 'href="/logout"' in modal and "data-close" in modal
     assert "/logout" not in before + after

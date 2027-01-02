@@ -929,7 +929,6 @@ def _theme_for_templates():
     return {
         "theme": _theme(),
         "cover_background": _cover_background(),
-        "backgrounds_off": _backgrounds_off(),
     }
 
 
@@ -1302,29 +1301,24 @@ def _cover_background() -> bool:
     return settings_store.get("cover_background", lambda: True)
 
 
-# The backgrounds a cover can have instead of the glow, by their names in
-# static/art_background.js.
+# The backgrounds a cover can have, by their names in static/art_background.js,
+# and roughly which covers get each: choose() there has the rule itself.
 BACKGROUNDS = {
-    "waves": {"label": "Waves", "hint": "Curved bands, from the top of the cover to the bottom."},
-    "blocks": {"label": "Blocks", "hint": "Large blurred shapes in its main colours."},
-    "glass": {"label": "Glass", "hint": "The cover as if seen through ribbed glass."},
+    "waves": {"label": "Waves", "hint": "Few colours, different at the top and bottom"},
+    "blocks": {"label": "Blocks", "hint": "Lots of colours, or big areas of flat colour"},
+    "glass": {"label": "Glass", "hint": "Something colourful on a plain background"},
+    "glow": {"label": "Glow", "hint": "Anything else, such as a few colours in many shades"},
 }
-
-
-def _backgrounds_off() -> list[str]:
-    """Those of BACKGROUNDS turned off in Settings. Covers that suit one get the glow."""
-    off = settings_store.get("backgrounds_off") or []
-    return [name for name in BACKGROUNDS if name in off]
 
 
 # dark_media is the media query for the dark styles: dark.css and templates'
 # dark_style blocks. cover_theme.js changes it for "cover", whose "all" makes the
 # browser load dark.css before drawing the page, so it's ready either way.
 THEMES = {
-    "system": {"label": "System", "color_scheme": "light dark", "dark_media": "(prefers-color-scheme: dark)"},
+    "system": {"label": "System", "color_scheme": "light dark", "dark_media": "(prefers-color-scheme: dark)", "hint": "Matches your device"},
     "light": {"label": "Light", "color_scheme": "light", "dark_media": "not all"},
     "dark": {"label": "Dark", "color_scheme": "dark", "dark_media": "all"},
-    "cover": {"label": "Album cover", "color_scheme": "light dark", "dark_media": "all"},
+    "cover": {"label": "Album cover", "color_scheme": "light dark", "dark_media": "all", "hint": "Matches the song that's playing"},
 }
 
 
@@ -1355,57 +1349,137 @@ def _typed_year_lists(form) -> list[dict]:
     )
 
 
+# The Settings page's tabs, by their names in its address.
+SETTINGS_TABS = {"appearance": "Appearance", "now-playing": "Now playing", "schedule": "Schedule"}
+
+
+class _SettingsError(ValueError):
+    """Something on the Settings page that can't be saved, and the tab it's on."""
+
+    def __init__(self, tab: str, message: str) -> None:
+        super().__init__(message)
+        self.tab = tab
+
+
 def _parse_settings_form(form) -> dict:
     theme = form.get("theme")
     if theme not in THEMES:
-        raise ValueError("Pick a theme.")
+        raise _SettingsError("appearance", "Pick a theme.")
     layout = form.get("full_screen_layout")
     if layout not in FULL_SCREEN_LAYOUTS:
-        raise ValueError("Pick a full-screen layout.")
-    days = cascade_scheduler.schedule_settings()["days"]
-    if form.get("cascade_schedule_mode") == "days":
-        schedule = {d: _parse_hour(form.get(f"day_hour_{d}")) for d in days if form.get(f"day_{d}") == "on"}
-        if not schedule:
-            raise ValueError("Pick at least one day, or choose every day.")
-    else:
-        schedule = {}
+        raise _SettingsError("now-playing", "Pick a full-screen layout.")
+    try:
+        year_lists = year_lists_module.parse(_typed_year_lists(form))
+    except ValueError as e:
+        raise _SettingsError("now-playing", str(e)) from None
+    try:
+        schedule = _parse_schedule_form(form)
+    except ValueError as e:
+        raise _SettingsError("schedule", str(e)) from None
     return {
         "theme": theme,
-        "cascade_auto_enabled": form.get("cascade_auto_enabled") == "on",
+        "cover_background": form.get("cover_background") == "on",
+        "full_screen_layout": layout,
+        "full_screen_facts": form.get("full_screen_facts") == "on",
+        year_lists_module.KEY: year_lists,
+        **schedule,
+    }
+
+
+def _parse_schedule_form(form) -> dict:
+    enabled = form.get("cascade_auto_enabled") == "on"
+    schedule = {}
+    if form.get("cascade_schedule_mode") == "days":
+        days = cascade_scheduler.schedule_settings()["days"]
+        schedule = {d: _parse_hour(form.get(f"day_hour_{d}")) for d in days if form.get(f"day_{d}") == "on"}
+        if enabled and not schedule:  # the days can't be seen while it's off
+            raise ValueError("Pick at least one day, or choose every day.")
+    return {
+        "cascade_auto_enabled": enabled,
         "cascade_auto_hour": _parse_hour(form.get("cascade_auto_hour")),
         "cascade_auto_schedule": schedule,
         "snapshot_hour": _parse_hour(form.get("snapshot_hour")),
-        "cover_background": form.get("cover_background") == "on",
-        "backgrounds_off": [name for name in BACKGROUNDS if name not in form.getlist("background")],
-        "full_screen_layout": layout,
-        "full_screen_facts": form.get("full_screen_facts") == "on",
         local_year.ZONE_KEY: local_year.parse_zone(form.get("time_zone")),
-        year_lists_module.KEY: year_lists_module.parse(_typed_year_lists(form)),
+        # What the page showed the hours in, as the time zone can become known after.
+        schedule_time.LOCAL_KEY: form.get("hours_in") == "local",
+    }
+
+
+def _saved_settings() -> dict:
+    """What the Settings page shows. _typed_settings has the same keys."""
+    scan = cascade_scheduler.schedule_settings()
+    hour = schedule_time.shown(scan["hour"])[1]
+    by_day = {}
+    for day, day_hour in scan["schedule"].items():
+        weekday, there = schedule_time.shown(day_hour, scan["days"].index(day))
+        by_day[scan["days"][weekday]] = there
+    return {
+        "theme": _theme()["name"],
+        "cover_background": _cover_background(),
+        "full_screen": _full_screen_settings(),
+        "year_lists": year_lists_module.linked(),
+        "scan": {
+            "enabled": scan["enabled"],
+            "on_days": bool(by_day),
+            "hour": hour,
+            "days": {d: {"on": d in by_day, "hour": by_day.get(d, hour)} for d in scan["days"]},
+        },
+        "snapshot_hour": schedule_time.shown(snapshot_scheduler.configured_hour())[1],
+        "time_zone": local_year.chosen_zone(),
+        "hours_in_local": schedule_time.zone() is not None,
+    }
+
+
+def _typed_settings(form) -> dict:
+    """What was filled in, to show again when it couldn't be saved."""
+
+    def hour(name: str) -> int | None:
+        return form.get(name, type=int)
+
+    return {
+        "theme": form.get("theme"),
+        "cover_background": form.get("cover_background") == "on",
+        "full_screen": {"layout": form.get("full_screen_layout"), "facts": form.get("full_screen_facts") == "on"},
+        "year_lists": _typed_year_lists(form),
+        "scan": {
+            "enabled": form.get("cascade_auto_enabled") == "on",
+            "on_days": form.get("cascade_schedule_mode") == "days",
+            "hour": hour("cascade_auto_hour"),
+            "days": {
+                d: {"on": form.get(f"day_{d}") == "on", "hour": hour(f"day_hour_{d}")}
+                for d in cascade_scheduler.schedule_settings()["days"]
+            },
+        },
+        "snapshot_hour": hour("snapshot_hour"),
+        "time_zone": form.get("time_zone"),
+        "hours_in_local": form.get("hours_in") == "local",
     }
 
 
 @app.route("/settings", methods=["GET", "POST"])
 def settings_page():
     error = None
+    tab = request.values.get("tab")
+    if tab not in SETTINGS_TABS:
+        tab = next(iter(SETTINGS_TABS))
     if request.method == "POST":
         try:
             new_settings = _parse_settings_form(request.form)
-        except ValueError as e:
-            error = str(e)
+        except _SettingsError as e:
+            error, tab = str(e), e.tab
         else:
             for key, value in new_settings.items():
                 settings_store.put(key, value)
-            return redirect(url_for("settings_page", saved=1))
+            return redirect(url_for("settings_page", tab=tab, saved=1))
     return render_template(
         "settings.html",
+        settings=_typed_settings(request.form) if error else _saved_settings(),
         themes=THEMES,
-        cascade=cascade_scheduler.schedule_settings(),
-        snapshot_hour=snapshot_scheduler.configured_hour(),
         backgrounds=BACKGROUNDS,
-        full_screen=_full_screen_settings(),
         full_screen_layouts=FULL_SCREEN_LAYOUTS,
-        # What was filled in, if it couldn't be saved.
-        year_lists=_typed_year_lists(request.form) if error else year_lists_module.linked(),
+        tabs=SETTINGS_TABS,
+        zip=zip,
+        tab=tab,
         has_cascade_default=bool(_stored_default("cascade")),
         error=error,
         saved=request.args.get("saved") == "1" and error is None,

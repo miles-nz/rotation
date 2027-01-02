@@ -29,7 +29,7 @@ def _page(client) -> tuple[str, str, str]:
     return (
         re.search(r'<meta name="color-scheme" content="([^"]*)"', html)[1],
         re.search(r'dark\.css" media="([^"]*)"', html)[1],
-        re.search(r'<select name="theme".*?value="(\w+)" selected', html, re.S)[1],
+        re.search(r'name="theme" value="(\w+)" checked', html)[1],
     )
 
 
@@ -77,7 +77,7 @@ def test_the_homepage_only_loads_the_cover_scripts_it_needs(client, monkeypatch,
 def test_every_other_page_has_the_cover_background_too(client):
     for on in (True, False):
         settings_store.put("cover_background", on)
-        html = client.get("/settings").get_data(as_text=True)
+        html = client.get("/song-facts").get_data(as_text=True)
         scripts = re.findall(r"/static/((?:art|cover)_\w+\.js)", html)
         assert scripts == (["art_colours.js", "art_background.js", "cover_background.js"] if on else [])
         assert ('class="cover-glow"' in html) == on
@@ -86,35 +86,24 @@ def test_every_other_page_has_the_cover_background_too(client):
         assert "now_playing.js" not in html
 
 
-def _homepage_backgrounds_off(client, monkeypatch) -> str:
-    monkeypatch.setattr(app_module, "_credentials_configured", lambda: True)
-    monkeypatch.setattr(app_module, "get_authenticated_client", lambda *args, **kwargs: object())
-    html = client.get("/").get_data(as_text=True)
-    return re.search(r'art_background\.js" data-off="([^"]*)"', html)[1]
-
-
-def test_every_background_is_on_until_one_is_turned_off(client, monkeypatch):
-    assert _homepage_backgrounds_off(client, monkeypatch) == ""
-
-
-def test_turning_backgrounds_off(client, monkeypatch):
-    form = {**FORM, "theme": "system", "cover_background": "on", "background": ["blocks"]}
-    assert client.post("/settings", data=form).status_code == 302
-    assert _homepage_backgrounds_off(client, monkeypatch) == "waves glass"
+def test_settings_shows_every_background(client):
     html = client.get("/settings").get_data(as_text=True)
-    assert re.findall(r'name="background" value="(\w+)" checked', html) == ["blocks"]
+    shown = re.findall(r'class="pic art".*?samples/(\w+)\.svg', html, re.DOTALL)
+    assert shown == ["waves", "blocks", "glass", "glow"]
+    for name in shown:
+        assert (REPO / "static" / "samples" / f"{name}.svg").exists()
 
 
 def test_backgrounds_match_the_ones_that_can_be_drawn():
     script = (REPO / "static" / "art_background.js").read_text()
-    assert re.search(r"const KINDS = \{ (.*?), glow:", script)[1].split(", ") == list(app_module.BACKGROUNDS)
+    assert re.search(r"const KINDS = \{ (.*?) \};", script)[1].split(", ") == [name for name in app_module.BACKGROUNDS if name != "glow"]
 
 
 def test_every_moving_part_has_its_animation():
     script = (REPO / "static" / "art_background.js").read_text()
     css = (REPO / "static" / "full_screen.css").read_text()
-    moving = re.search(r"const MOVING = \{ (.*?), glow:", script)[1]
-    assert re.findall(r"(\w+): moving", moving) == list(app_module.BACKGROUNDS)
+    moving = re.search(r"const MOVING = \{ (.*?) \};", script)[1]
+    assert re.findall(r"(\w+): moving", moving) == [name for name in app_module.BACKGROUNDS if name != "glow"]
     used = set(re.findall(r'part\(\s*"(fs-\w+)"', script)) - {"fs-rib"} | {f"fs-float-{i}" for i in (1, 2, 3)}
     assert used == {"fs-bob", "fs-roll", "fs-slide", "fs-drift", "fs-float-1", "fs-float-2", "fs-float-3"}
     for name in used:
@@ -143,3 +132,19 @@ def test_dark_styles_all_follow_the_setting():
     """A prefers-color-scheme rule would ignore the chosen theme."""
     files = [*REPO.glob("templates/*.html"), *REPO.glob("static/*.css")]
     assert [f.name for f in files if "prefers-color-scheme" in f.read_text()] == []
+
+
+@pytest.mark.parametrize("on", [True, False])
+def test_settings_can_preview_the_colours_either_way(client, on):
+    settings_store.put("cover_background", on)
+    settings_store.put("theme", "dark")
+    html = client.get("/settings").get_data(as_text=True)
+    assert f'data-theme="dark" data-colours="{"on" if on else "off"}"' in html
+    for script in ("art_colours.js", "art_background.js", "cover_background.js"):
+        assert html.count(script) == 1
+
+
+def test_settings_has_how_each_theme_looks(client):
+    html = client.get("/settings").get_data(as_text=True)
+    for name, option in app_module.THEMES.items():
+        assert f'data-media="{option["dark_media"]}" data-scheme="{option["color_scheme"]}" name="theme" value="{name}"' in html

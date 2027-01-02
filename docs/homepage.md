@@ -90,8 +90,8 @@ The background is the first of these that fits:
 - The glow is faint for a muted cover, and the page is plain for a black and white
   one. Yellow doesn't survive being darkened, so in dark mode it's a bright glow in
   the top corner instead, away from the text.
-- Waves, blocks and glass can each be turned off under **Settings > Album art
-  colours**. Covers that would have had one get the glow instead.
+- **Settings > Album art colours** has a picture of each, from a made-up cover that
+  gets it by this rule.
 - The rule and its numbers are at the top of `static/art_background.js`. They were
   set by eye on 17 covers.
 
@@ -137,7 +137,13 @@ choose something else first.
 The menu's round button is at the top right of every page, with an X in the same
 place to close it. On a phone it floats at the bottom left instead, and turns
 into the X. **Settings** is the cog at the top of the menu, or at the bottom
-right on a phone. **Log out** is at the bottom of the Settings page.
+right on a phone.
+
+Settings has three tabs, **Appearance**, **Now playing** and **Schedule**, with
+**Log out** under each. **Save** appears once something's been changed, and saves
+all three. A new theme, or turning Album art colours on or off, shows on the
+Settings page straight away as a preview. Nothing else changes until it's saved,
+and leaving without saving asks first.
 
 ## The current song on other pages
 
@@ -166,8 +172,12 @@ the current year: Playlist Filter and the other tools with a "Release year is
 this year" condition, Old Songs on Repeat, Ranking Check, Playlist Overlap and
 Album Swap.
 
+It's also the time zone the daily scan and snapshot run in, so they stay at the
+same hour when the clocks change. Hours set before this was added were in UTC.
+Settings shows them in your time zone, and they keep running at the UTC hour until
+you next save it.
+
 On Automatic, it's the time zone of the browser you last opened the app in.
-Scheduled scans and snapshots still run at a set hour in UTC.
 
 ## Full screen
 
@@ -186,9 +196,9 @@ Moving the mouse speeds them up a little, and they lean towards it and are swept
 along with it, then settle once it stops. Nothing moves on a device that's set to
 reduce motion.
 
-Covers that get the glow, or whose background is turned off, have a blurred copy
-of the cover instead, which drifts and ignores the mouse. So does every cover when
-**Settings > Album art colours** is off.
+Covers that get the glow have a blurred copy of the cover instead, which drifts
+and ignores the mouse. So does every cover when **Settings > Album art colours**
+is off.
 
 The close button and the pointer hide after 3 seconds and come back when the
 mouse moves, and Esc closes it too. The screen stays on while it's open, where

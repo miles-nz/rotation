@@ -8,16 +8,13 @@
 //
 // artBackground(pixels), given the ones from artColours(), is null for the glow,
 // or draw(mode, width, height), which returns an <svg> to fill the page with.
-// draw.kind is which one it is in {light, dark}. If one of those is "glow", which
-// takes a background being turned off, its drawing is empty.
+// draw.kind is which one it is in {light, dark}.
 // draw.moving(width, height) is the dark one for the full-screen view, an element: its
 // parts each move on their own, by full_screen.css and follow_mouse.js.
 // Every colour is kept pale enough (light mode) or dark enough (dark mode) for
 // the text colours under .tinted in style.css to be read on it.
 const artBackground = (() => {
     const { toLab, fromLab } = artColours;
-    // Turned off in Settings, so the glow is used where they'd have been.
-    const off = (document.currentScript.dataset.off || "").split(" ");
     const SIZE = 32; // pixels a side
     const COUNT = SIZE * SIZE;
 
@@ -380,19 +377,15 @@ const artBackground = (() => {
         return [part("fs-drift", (width - w) / 2, (height - h) / 2, w, h, "", ribs, { lean: "-18 -7.5 0" })];
     }
 
-    const MOVING = { waves: movingWaves, blocks: movingBlocks, glass: movingGlass, glow: () => [] };
+    const MOVING = { waves: movingWaves, blocks: movingBlocks, glass: movingGlass };
 
-    const KINDS = { waves, blocks, glass, glow: () => "" };
+    const KINDS = { waves, blocks, glass };
 
     return (pixels) => {
         const labs = times(COUNT, (i) => toLab([0, 1, 2].map((c) => pixels[i * 4 + c] / 255)));
         const measured = measure(labs);
-        const pick = (mode) => {
-            const best = choose(measured, mode);
-            return off.includes(best) ? "glow" : best;
-        };
-        const kind = { light: pick("light"), dark: pick("dark") };
-        if (kind.light === "glow" && kind.dark === "glow") return null;
+        const kind = { light: choose(measured, "light"), dark: choose(measured, "dark") };
+        if (kind.light === "glow") return null; // and so is the other
         const cover = { labs, behind: measured.behind, bands: bandsOf(labs), main: groups(labs, 0.09, true) };
         const draw = (mode, width, height) => KINDS[kind[mode]](cover, mode, width, height);
         const moving = (width, height) => {

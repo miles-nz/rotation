@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Settings - rotation{% endblock %}
 {% macro hour_select(name, selected, label) -%}
-<select name="{{ name }}" class="hour-select" aria-label="{{ label }}">
+<select name="{{ name }}" aria-label="{{ label }}">
     {% for h in range(24) %}
-    <option value="{{ h }}" {% if h == selected %}selected{% endif %}>{{ "%02d" | format(h) }}:00 UTC</option>
+    <option value="{{ h }}" {% if h == selected %}selected{% endif %}>{{ "%02d" | format(h) }}:00{% if not settings.hours_in_local %} UTC{% endif %}</option>
     {% endfor %}
 </select>
 {%- endmacro %}
@@ -19,6 +19,16 @@
     <button class="button secondary remove-slot-btn" type="button" aria-label="Remove">×</button>
 </div>
 {%- endmacro %}
+{# A page in miniature, or the homepage playing a song with the cover given. #}
+{% macro mini(mode, cover=None) -%}
+<span class="mini {{ mode }}{% if cover %} {{ cover }}{% endif %}">
+    {%- if cover -%}
+    <i class="dot"></i><img class="song" alt="" src="{{ url_for('static', filename='samples/' ~ cover ~ '.svg') }}"><i class="s1"></i><i class="s2"></i>
+    {%- else -%}
+    <i class="dot"></i><i class="bar"></i><i class="paper"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i>
+    {%- endif -%}
+</span>
+{%- endmacro %}
 {% block extra_style %}
 .setting { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.5rem; }
 /* The control goes underneath when there isn't room for both. */
@@ -32,68 +42,224 @@
 .when label { display: flex; align-items: center; gap: 0.6rem; flex: 1 0 auto; min-height: 2.6rem; }
 .when select { min-width: 0; }
 .when .day { padding-left: 1.8rem; }
-/* Each day's time only matters when days are being picked. */
-.when:not(:has([value="days"]:checked)) .day { display: none; }
-/* Still sent when it's hidden, so what's picked is kept. */
-.setting:not(:has(#cover-background:checked)) .backgrounds { display: none; }
+/* What's hidden here is still sent, so what's picked is kept. Each day's time
+   only matters when days are being picked. */
+.when:not(:has([value="days"]:checked)) .day,
+.setting:has(#cascade-auto:not(:checked)) .when,
+.setting:has(#cover-background:not(:checked)) .picks { display: none; }
 .year-lists { flex: 0 0 100%; min-width: 0; }
 .year-lists summary { cursor: pointer; }
 .year-lists .combo-row:first-child { margin-top: 0.8rem; }
 .year-lists .year { width: 4.5rem; flex-shrink: 0; }
 .year-lists .combo { min-width: 0; }
-#tilt-message:empty, .setting [hidden] { display: none; }
-.settings > p { margin-top: 1.5rem; }
+#tilt-message:empty, .settings [hidden] { display: none; }
+.tabs { margin: 0 0 1.5rem; }
+.settings .list-row:last-child { border-bottom: 0; }
+.list-row.log-out { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 0; }
+.log-out .hint, .log-out .button { margin: 0; }
+.log-out .hint { font-size: var(--size-md); }
+.log-out .button { flex-shrink: 0; }
+
+/* Pictures to choose from. */
+.picks { flex: 0 0 100%; display: grid; gap: 1rem; padding-top: 0.4rem; }
+.picks.two { grid-template-columns: 1fr 1fr; } .picks.four { grid-template-columns: repeat(4, 1fr); }
+.pick { min-width: 0; } label.pick { cursor: pointer; }
+.pick .name { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.7rem; font-size: var(--size-md); font-weight: 500; }
+.pick .hint { font-size: var(--size-sm); }
+.pic { position: relative; display: block; overflow: hidden; aspect-ratio: 16 / 10; border-radius: var(--radius-lg); box-shadow: 0 0 0 1px var(--border); transition: box-shadow 0.15s ease; }
+.pick:has([type="radio"]:checked) .pic { box-shadow: 0 0 0 2px var(--accent); }
+.using-keys .pick:has(:focus-visible) .pic { outline: 2px solid var(--accent); outline-offset: 4px; }
+@media (max-width: 600px) {
+  .picks.four { grid-template-columns: 1fr 1fr; }
+  .tabs.choices > a { padding-inline: 0.5rem; }
+}
+
+/* A page in miniature. */
+.mini { position: absolute; inset: 0; container-type: size; overflow: hidden; background: var(--m-bg); --m-bg: #fff; --m-sheet: #f3f3f3; --m-text: #1a1a1a; }
+.mini.dark { --m-bg: #121212; --m-sheet: #242424; --m-text: #e8e8e8; }
+.split .dark { clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%); }
+.halves .mini { right: 50%; } .halves .mini + .mini { left: 50%; right: 0; }
+.mini i { position: absolute; display: block; border-radius: var(--radius-pill); background: var(--m-text); }
+.mini .dot { left: 8cqw; top: 10cqh; width: 9cqh; height: 9cqh; background: var(--logo-dot); }
+.mini .bar { left: calc(8cqw + 13cqh); top: 12cqh; width: 20cqw; height: 5cqh; }
+.mini .paper { left: 8cqw; right: 8cqw; top: 28cqh; bottom: -10cqh; border-radius: 6px; background: var(--m-sheet); }
+.mini .l1 { left: 15cqw; top: 40cqh; width: 32cqw; height: 7cqh; }
+.mini :is(.l2, .l3, .l4) { left: 15cqw; right: 15cqw; height: 4cqh; opacity: 0.35; }
+.mini .l2 { top: 57cqh; } .mini .l3 { top: 69cqh; } .mini .l4 { top: 81cqh; right: 40cqw; }
+.mini .song { position: absolute; left: 50%; top: 27cqh; width: 46cqh; height: 46cqh; translate: -50% 0; border-radius: 5px; }
+.mini .s1 { left: 22cqw; right: 22cqw; top: 80cqh; height: 4.5cqh; } .mini .s2 { left: 32cqw; right: 32cqw; top: 89cqh; height: 3.5cqh; opacity: 0.45; }
+.mini.pale { --m-bg: #fbe6da; } .mini.night { --m-bg: #1b2a58; }
+
+/* A background, with the cover it's from in front. */
+.art :is(.back, .glow) { position: absolute; inset: 0; }
+.art .back { background: var(--bg); }
+.art .fades { -webkit-mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.3)); mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.3)); }
+.art > img { position: absolute; left: 50%; top: 50%; width: 34%; translate: -50% -50%; aspect-ratio: 1; border-radius: var(--radius-sm); box-shadow: 0 4px 14px rgb(0 0 0 / 0.25); }
+
+/* The full-screen view. --u is a pixel of 1920 x 1080, as in full_screen.css. */
+.tv { aspect-ratio: 16 / 9; container-type: size; color: #fff; background: #121212; line-height: 1.2; }
+.tv .in { --u: calc(100cqw / 1920); position: absolute; inset: 0; display: grid; box-sizing: border-box; padding: calc(60 * var(--u)) calc(120 * var(--u)) calc(52 * var(--u)); column-gap: calc(100 * var(--u)); grid-template: "logo logo" auto "cover text" minmax(0, 1fr) "facts facts" auto / auto minmax(0, 1fr); }
+.tv .back, .tv .shade { position: absolute; inset: 0; overflow: hidden; }
+.tv .back img { position: absolute; inset: -8%; width: 116%; height: 116%; object-fit: cover; filter: blur(calc(120 * 100cqw / 1920)) saturate(1.25) brightness(0.5); }
+.tv .shade { background: linear-gradient(transparent 45%, rgb(18 18 18 / 0.6)); }
+.tv .lg { grid-area: logo; font: 700 calc(42 * var(--u)) / calc(64 * var(--u)) Inter; }
+.tv .lg::before { content: ""; display: inline-block; width: calc(34 * var(--u)); height: calc(34 * var(--u)); margin-right: calc(14 * var(--u)); border-radius: 50%; background: var(--logo-dot); vertical-align: calc(-4 * var(--u)); }
+.tv .cv { grid-area: cover; align-self: center; width: calc(660 * var(--u)); aspect-ratio: 1; border-radius: calc(24 * var(--u)); object-fit: cover; transition: width 0.25s ease; }
+.tv .tx { grid-area: text; align-self: center; min-width: 0; font-size: calc(48 * var(--u)); }
+.tv .tx [data-song] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
+.tv .tx b[data-song] { -webkit-line-clamp: 2; padding-bottom: 0.09em; font-size: calc(104 * var(--u)); line-height: 1.08; letter-spacing: -0.03em; }
+.tv .pb { display: block; } .tv .tx span { margin-top: calc(14 * var(--u)); } .tv .tx .al { font-size: calc(38 * var(--u)); color: #e2e2e2; }
+.tv .tx .pb { height: calc(10 * var(--u)); margin-top: calc(56 * var(--u)); border-radius: var(--radius-pill); background: linear-gradient(90deg, #fff 30%, rgb(255 255 255 / 0.22) 30%); }
+.tv .ft { grid-area: facts; height: calc(156 * var(--u)); display: flex; flex-direction: column; justify-content: center; font-size: calc(38 * var(--u)); font-weight: 500; }
+/* Lines in place of words, as these are about the song. */
+.tv .ft i { width: calc(620 * var(--u)); height: calc(26 * var(--u)); border-radius: var(--radius-pill); background: rgb(255 255 255 / 0.75); } .tv .ft i:first-child { display: none; }
+.tv.plain .ft { display: none; } .tv.plain .cv { width: calc(800 * var(--u)); }
+.tv[data-layout="edge"] .in { padding: 0 calc(90 * var(--u)) 0 0; column-gap: calc(90 * var(--u)); grid-template: "cover logo" auto "cover text" minmax(0, 1fr) "cover facts" auto / calc(1080 * var(--u)) minmax(0, 1fr); }
+.tv[data-layout="edge"] .cv { align-self: stretch; width: auto; aspect-ratio: auto; border-radius: 0; }
+.tv[data-layout="edge"] .lg { margin-top: calc(60 * var(--u)); }
+.tv[data-layout="edge"] .ft { height: calc(306 * var(--u)); }
+.tv[data-layout="edge"] .ft i { width: calc(430 * var(--u)); } .tv[data-layout="edge"] .ft i:first-child { display: block; width: calc(190 * var(--u)); height: calc(88 * var(--u)); margin-bottom: calc(26 * var(--u)); border-radius: calc(20 * var(--u)); background: #fff; }
+
+/* Save floats over the page, only while there's something to save. */
+.save-bar { margin-top: 0; }
+.save-bar[hidden], .save-bar [hidden] { display: none; }
+.save-bar .warning { font-size: var(--size-md); }
+.save-bar .saved { margin: 0; padding: 0.55rem 1.2rem; font-weight: 500; }
+.save-bar.action-bar.floating .button.secondary { display: block; } /* on a phone too */
 {% endblock %}
 {% block content %}
 {% from "_modal.html" import modal %}
 <h1>Settings</h1>
+<nav class="choices one-line tabs" aria-label="Settings">
+    {% for name, label in tabs.items() %}
+    <a href="{{ url_for('settings_page', tab=name) }}" data-tab="{{ name }}" {% if name == tab %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+</nav>
 {# Pointing at a <label> also counts as pointing at what it's for. That suits a
    switch, which clicking it turns on or off, but clicking one for a dropdown
    does nothing, so those are named with aria-labelledby instead. #}
 
-{% if saved %}<p class="notice" role="status">Saved.</p>{% endif %}
-{% if error %}<p class="warning" role="alert">{{ error }}</p>{% endif %}
+{# What's typed is kept by the page itself when it can't be saved, so the browser mustn't put back anything older. #}
+<form class="settings" id="settings" method="post" action="{{ url_for('settings_page') }}" autocomplete="off" data-theme="{{ theme.name }}" data-colours="{{ 'on' if cover_background else 'off' }}">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <input type="hidden" name="hours_in" value="{{ 'local' if settings.hours_in_local else 'utc' }}">
 
-<form class="settings" method="post" action="{{ url_for('settings_page') }}">
+    <section data-tab="appearance" aria-label="Appearance" {% if tab != "appearance" %}hidden{% endif %}>
     <div class="setting list-row">
-        <div class="about">
-            <strong id="theme-name">Theme</strong>
-            <span class="hint" id="theme-about">
-                System matches whether your device is in light or dark mode.
-                Album cover makes the homepage light or dark to match the song
-                that's playing. Other pages open the same way, and don't change
-                while you're on them.
-            </span>
-        </div>
-        <select name="theme" id="theme" aria-labelledby="theme-name" aria-describedby="theme-about">
+        <div class="about"><strong id="theme-name">Theme</strong></div>
+        <div class="picks four" role="radiogroup" aria-labelledby="theme-name">
             {% for value, option in themes.items() %}
-            <option value="{{ value }}" {% if value == theme.name %}selected{% endif %}>{{ option.label }}</option>
+            <label class="pick">
+                <span class="pic {{ 'split' if value == 'system' else 'halves' if value == 'cover' }}" aria-hidden="true">
+                    {%- if value == "cover" %}{{ mini("light", "pale") }}{{ mini("dark", "night") }}
+                    {%- else %}{% if value != "dark" %}{{ mini("light") }}{% endif %}{% if value != "light" %}{{ mini("dark") }}{% endif %}{% endif -%}
+                </span>
+                <span class="name"><input type="radio" data-media="{{ option.dark_media }}" data-scheme="{{ option.color_scheme }}" name="theme" value="{{ value }}" {% if value == settings.theme %}checked{% endif %}>{{ option.label }}</span>
+                {% if option.hint %}<span class="hint">{{ option.hint }}</span>{% endif %}
+            </label>
             {% endfor %}
-        </select>
+        </div>
+    </div>
+
+    <div class="setting list-row">
+        <label class="about" for="cover-background">
+            <strong>Album art colours</strong>
+            <span class="hint">Colours every page to match the song that's playing. The background depends on the cover.</span>
+        </label>
+        <input type="checkbox" role="switch" class="switch" id="cover-background" name="cover_background" {% if settings.cover_background %}checked{% endif %}>
+        {# Only to look at: the cover decides which it gets. #}
+        <div class="picks four" role="group" aria-label="The four backgrounds">
+            {% for value, option in backgrounds.items() %}
+            <div class="pick">
+                <span class="pic art" aria-hidden="true">
+                    <span class="back"></span>
+                    <img alt="" src="{{ url_for('static', filename='samples/' ~ value ~ '.svg') }}">
+                </span>
+                <span class="name">{{ option.label }}</span>
+                <span class="hint">{{ option.hint }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    {# Kept in the browser as soon as it's tapped, so Save doesn't cover it. Only phones can have it. #}
+    <div class="setting list-row" id="tilt" hidden>
+        <div class="about">
+            <strong>Logo tilt</strong>
+            <span class="hint">The logo's shine moves as you tilt this phone. It's only for this phone, and there's nothing to save.</span>
+            <span id="tilt-message" class="hint" role="status"></span>
+        </div>
+        <button class="button secondary" type="button"></button>
+    </div>
+    </section>
+
+    <section data-tab="now-playing" aria-label="Now playing" {% if tab != "now-playing" %}hidden{% endif %}>
+    <div class="setting list-row">
+        <div class="about">
+            <strong id="full-screen-layout-name">Full-screen layout</strong>
+            <span class="hint">For a TV or other large screen.</span>
+        </div>
+        <div class="picks two" role="radiogroup" aria-labelledby="full-screen-layout-name">
+            {% for value, label in full_screen_layouts.items() %}
+            <label class="pick">
+                <span class="pic tv" data-layout="{{ value }}" aria-hidden="true">
+                    <span class="back"></span><span class="shade"></span>
+                    <span class="in">
+                        <span class="lg">rotation</span>
+                        <img class="cv" alt="" src="{{ url_for('static', filename='samples/waves.svg') }}">
+                        <span class="tx"><b data-song="title">Song title</b><span data-song="artists">Artist</span><span class="al" data-song="album">Album</span><span class="pb"></span></span>
+                        <span class="ft"><i></i><i></i></span>
+                    </span>
+                </span>
+                <span class="name"><input type="radio" name="full_screen_layout" value="{{ value }}" {% if value == settings.full_screen.layout %}checked{% endif %}>{{ label }}</span>
+            </label>
+            {% endfor %}
+        </div>
     </div>
 
     <div class="setting list-row">
         <div class="about">
-            <strong id="time-zone-name">Time zone</strong>
-            <span class="hint" id="time-zone-about">
-                Decides when a new year starts, wherever a tool uses "this year".
-                Automatic uses the time zone of the browser you last opened the
-                app in. The scans below still run at a set time in UTC.
-            </span>
+            <label for="full-screen-facts">
+                <strong>Full-screen stats and facts</strong>
+                <span class="hint">Your plays of the song, its yearly rank and any facts you've added.</span>
+            </label>
+            <a class="hint" href="{{ url_for('song_facts_page') }}">Song Facts</a>
         </div>
-        <select name="time_zone" id="time-zone" aria-labelledby="time-zone-name" aria-describedby="time-zone-about">
-            <option value="">Automatic</option>
-            {% if time_zone %}<option value="{{ time_zone }}" selected>{{ time_zone }}</option>{% endif %}
-        </select>
+        <input type="checkbox" role="switch" class="switch" id="full-screen-facts" name="full_screen_facts" {% if settings.full_screen.facts %}checked{% endif %}>
     </div>
 
+    {% set year_lists = settings.year_lists %}
+    {% set year_error = error and tab == "now-playing" %}
+    <div class="setting list-row">
+        <div class="about">
+            <strong>Yearly playlists</strong>
+            <span class="hint">
+                Link your ranked playlist for each year, best song first, to see
+                where the song that's playing came in it. Only the ones you link
+                here count.
+            </span>
+        </div>
+        <details class="year-lists" id="year-lists" {% if year_error %}open{% endif %}>
+            <summary>{% if year_error %}Not saved yet{% else %}{{ year_lists | length or "None" }} linked{% endif %}</summary>
+            <div id="year-list-rows">
+                {% for row in year_lists %}{{ year_list_row(row) }}{% endfor %}
+            </div>
+            <button class="button secondary" id="year-list-add" type="button">+ Add a year</button>
+            <span id="year-list-message" class="hint" role="status"></span>
+        </details>
+        <template id="year-list-row">{{ year_list_row({}) }}</template>
+    </div>
+    </section>
+
+    <section data-tab="schedule" aria-label="Schedule" {% if tab != "schedule" %}hidden{% endif %}>
+    {% set scan = settings.scan %}
     <div class="setting list-row">
         <div class="about">
             <label for="cascade-auto">
                 <strong>Daily Cascade scan</strong>
                 <span class="hint">
-                    Runs your default Cascade steps as a read-only scan and lets
-                    you know if there's anything to review. It never applies changes.
+                    Runs your default Cascade steps and lets you know if there's
+                    anything to review. It never applies changes.
                 </span>
             </label>
             {% if not has_cascade_default %}
@@ -103,28 +269,28 @@
             </span>
             {% endif %}
         </div>
-        <input type="checkbox" role="switch" class="switch" id="cascade-auto" name="cascade_auto_enabled" {% if cascade.enabled %}checked{% endif %}>
+        <input type="checkbox" role="switch" class="switch" id="cascade-auto" name="cascade_auto_enabled" {% if scan.enabled %}checked{% endif %}>
         <div class="when" role="group" aria-label="When the Cascade scan runs">
             <div>
                 <label>
-                    <input type="radio" name="cascade_schedule_mode" value="daily" {% if not cascade.schedule %}checked{% endif %}>
+                    <input type="radio" name="cascade_schedule_mode" value="daily" {% if not scan.on_days %}checked{% endif %}>
                     Every day
                 </label>
-                {{ hour_select("cascade_auto_hour", cascade.hour, "Time of the daily Cascade scan") }}
+                {{ hour_select("cascade_auto_hour", scan.hour, "Time of the daily Cascade scan") }}
             </div>
             <div>
                 <label>
-                    <input type="radio" name="cascade_schedule_mode" value="days" {% if cascade.schedule %}checked{% endif %}>
+                    <input type="radio" name="cascade_schedule_mode" value="days" {% if scan.on_days %}checked{% endif %}>
                     Only on some days
                 </label>
             </div>
-            {% for d in cascade.days %}
+            {% for d, label in zip(scan.days, ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]) %}
             <div class="day">
                 <label>
-                    <input type="checkbox" name="day_{{ d }}" {% if d in cascade.schedule %}checked{% endif %}>
-                    {{ d | capitalize }}
+                    <input type="checkbox" name="day_{{ d }}" {% if scan.days[d].on %}checked{% endif %}>
+                    {{ label }}
                 </label>
-                {{ hour_select("day_hour_" ~ d, cascade.schedule.get(d, cascade.hour), "Time on " ~ (d | capitalize)) }}
+                {{ hour_select("day_hour_" ~ d, scan.days[d].hour, "Time on " ~ label) }}
             </div>
             {% endfor %}
         </div>
@@ -133,77 +299,43 @@
     <div class="setting list-row">
         <div class="about">
             <strong>Daily playlist snapshot</strong>
-            <span class="hint">Always runs, whether or not the Cascade scan is on.</span>
+            <span class="hint">Always runs, even when the Cascade scan is off.</span>
         </div>
-        {{ hour_select("snapshot_hour", snapshot_hour, "Time of the daily playlist snapshot") }}
-    </div>
-
-    <div class="setting list-row">
-        <label class="about" for="cover-background">
-            <strong>Album art colours</strong>
-            <span class="hint">Colours every page, and the full-screen view, to match the song that's playing.</span>
-        </label>
-        <input type="checkbox" role="switch" class="switch" id="cover-background" name="cover_background" {% if cover_background %}checked{% endif %}>
-        <div class="when backgrounds" role="group" aria-labelledby="backgrounds-about">
-            <span class="hint" id="backgrounds-about">
-                Each cover gets the background that suits it. Turn one off and
-                its songs get Glow instead, a soft gradient, or the blurred cover
-                in full screen.
-            </span>
-            {% for value, option in backgrounds.items() %}
-            <label>
-                <input type="checkbox" name="background" value="{{ value }}" {% if value not in backgrounds_off %}checked{% endif %}>
-                <span>{{ option.label }}<span class="hint">{{ option.hint }}</span></span>
-            </label>
-            {% endfor %}
-        </div>
+        {{ hour_select("snapshot_hour", settings.snapshot_hour, "Time of the daily playlist snapshot") }}
     </div>
 
     <div class="setting list-row">
         <div class="about">
-            <strong id="full-screen-layout-name">Full-screen layout</strong>
-            <span class="hint" id="full-screen-layout-about">How the homepage's full-screen view looks, for a TV or other large screen.</span>
+            <strong id="time-zone-name">Time zone</strong>
+            <span class="hint" id="time-zone-about">
+                For the times above, and when a new year starts. Automatic
+                follows the browser you last opened the app in.
+            </span>
         </div>
-        <select name="full_screen_layout" id="full-screen-layout" aria-labelledby="full-screen-layout-name" aria-describedby="full-screen-layout-about">
-            {% for value, label in full_screen_layouts.items() %}
-            <option value="{{ value }}" {% if value == full_screen.layout %}selected{% endif %}>{{ label }}</option>
-            {% endfor %}
+        <select name="time_zone" id="time-zone" aria-labelledby="time-zone-name" aria-describedby="time-zone-about">
+            <option value="">Automatic</option>
+            {% if settings.time_zone %}<option value="{{ settings.time_zone }}" selected>{{ settings.time_zone }}</option>{% endif %}
         </select>
     </div>
-
-    <div class="setting list-row">
-        <div class="about">
-            <label for="full-screen-facts">
-                <strong>Full-screen stats and facts</strong>
-                <span class="hint">Shows your plays of the song and its yearly rank in the full-screen view, along with any facts you've added.</span>
-            </label>
-            <a class="hint" href="{{ url_for('song_facts_page') }}">Song Facts</a>
-        </div>
-        <input type="checkbox" role="switch" class="switch" id="full-screen-facts" name="full_screen_facts" {% if full_screen.facts %}checked{% endif %}>
-    </div>
-
-    <div class="setting list-row">
-        <div class="about">
-            <strong>Yearly playlists</strong>
-            <span class="hint">
-                Link your ranked playlist for each year, best song first, and the
-                homepage shows where the song that's playing came in it. Only
-                the ones you link here count.
-            </span>
-        </div>
-        <details class="year-lists" id="year-lists" {% if error and year_lists %}open{% endif %}>
-            <summary>{% if error and year_lists %}Not saved yet{% else %}{{ year_lists | length or "None" }} linked{% endif %}</summary>
-            <div id="year-list-rows">
-                {% for row in year_lists %}{{ year_list_row(row) }}{% endfor %}
-            </div>
-            <button class="button secondary" id="year-list-add" type="button">+ Add a year</button>
-            <span id="year-list-message" class="hint" role="status"></span>
-        </details>
-        <template id="year-list-row">{{ year_list_row({}) }}</template>
-    </div>
-
-    <p><button class="button" type="submit">Save</button></p>
+    </section>
 </form>
+
+<div class="log-out list-row">
+    <span class="hint">Only logs out this browser. Daily scans and snapshots keep running.</span>
+    <button class="button secondary" type="button" data-modal="log-out" aria-haspopup="dialog">Log out</button>
+</div>
+{{ modal("log-out", "Log out of this browser?", "You'll need to log in with Spotify again.", "Log out", href=url_for("logout")) }}
+{# settings.js opens it, with the link that was pressed in place of this one. #}
+{{ modal("leave", "Leave without saving?", "Your changes to Settings will be lost.", "Leave", href=url_for("home")) }}
+{# See settings.js, which shows it when something's been changed. #}
+<div class="action-bar floating save-bar" id="save-bar" {% if saved %}data-saved{% endif %} {% if not error %}hidden{% endif %}>
+    {% if error %}<p class="warning" role="alert">{{ error }}</p>{% endif %}
+    <div class="buttons">
+        <button class="button" type="submit" form="settings">Save</button>
+        <button class="button secondary" type="button" id="discard">Discard</button>
+    </div>
+    <p class="saved" role="status" hidden></p>
+</div>
 
 <script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>
 <script>
@@ -255,40 +387,16 @@
     }
 </script>
 
-{# Kept in the browser as soon as it's tapped, so it's apart from what Save covers. #}
-<div class="setting list-row">
-    <div class="about">
-        <strong>Logo tilt</strong>
-        <span class="hint">
-            The shine on the logo can move as you tilt your phone. This is only
-            for the phone you turn it on with, and there's nothing to save.
-        </span>
-        <span id="tilt-message" class="hint" role="status"></span>
-    </div>
-    <span id="tilt-off-phone" class="hint">Open this page on your phone to turn it on.</span>
-    <span id="tilt-on-phone" hidden><button class="button secondary" type="button"></button></span>
-</div>
-
-<div class="setting list-row">
-    <div class="about">
-        <strong>Log out</strong>
-        <span class="hint">Only logs out this browser. Daily scans and snapshots keep running.</span>
-    </div>
-    <button class="button secondary" type="button" data-modal="log-out" aria-haspopup="dialog">Log out</button>
-</div>
-{{ modal("log-out", "Log out of this browser?", "You'll need to log in with Spotify again.", "Log out", href=url_for("logout")) }}
-
 <script>
     if (tilt.possible) {
-        const button = document.querySelector("#tilt-on-phone button");
+        const button = document.querySelector("#tilt button");
         const message = document.getElementById("tilt-message");
         const show = (text) => {
             button.textContent = tilt.isOn() ? "Turn off tilt" : "Turn on tilt";
             message.textContent = text;
         };
         const reminder = "It's on. If the shine ever stops following your phone, tap the logo on the homepage and your phone will ask again.";
-        document.getElementById("tilt-off-phone").hidden = true;
-        document.getElementById("tilt-on-phone").hidden = false;
+        document.getElementById("tilt").hidden = false;
         show(tilt.isOn() ? reminder : "");
         button.addEventListener("click", async () => {
             if (tilt.isOn()) {
@@ -316,22 +424,14 @@
     for (const zone of [...zones].sort()) {
         zoneSelect.add(new Option(zoneLabel(zone), zone, false, zone === chosenZone));
     }
-
-    // Hours are stored in UTC; add each one's time in your time zone.
-    const hourOptions = [...document.querySelectorAll(".hour-select option")].map((opt) => [opt, opt.textContent]);
-    function showLocalHours() {
-        for (const [opt, utcLabel] of hourOptions) {
-            const d = new Date();
-            d.setUTCHours(Number(opt.value), 0, 0, 0);
-            const local = d.toLocaleTimeString(undefined, {
-                hour: "2-digit",
-                minute: "2-digit",
-                timeZone: zoneSelect.value || undefined,
-            });
-            opt.textContent = `${utcLabel} (${local} local)`;
-        }
-    }
-    zoneSelect.addEventListener("change", showLocalHours);
-    showLocalHours();
 </script>
+{% endblock %}
+{# After current_song.js, which says what's playing. #}
+{% block after_page %}
+{% if not cover_background %}{# The pictures and the preview need these even so. #}
+<script src="{{ url_for('static', filename='art_colours.js') }}"></script>
+<script src="{{ url_for('static', filename='art_background.js') }}"></script>
+<script src="{{ url_for('static', filename='cover_background.js') }}"></script>
+{% endif %}
+<script src="{{ url_for('static', filename='settings.js') }}"></script>
 {% endblock %}
