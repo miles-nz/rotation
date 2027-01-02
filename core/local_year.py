@@ -15,6 +15,8 @@ import core.settings_store as settings_store
 # already in it), which is the only moment these need.
 OFFSET_KEY = "new_year_utc_offset"
 ZONE_KEY = "time_zone"
+# The zone of the browser the app was last opened in, for core/schedule_time.py.
+BROWSER_ZONE_KEY = "browser_time_zone"
 
 _ZONE_NAME = re.compile(r"[A-Za-z0-9_+\-/]{1,64}")
 
@@ -23,6 +25,16 @@ def chosen_zone() -> str | None:
     """The time zone picked in Settings, e.g. "Pacific/Auckland", or None to
     use the browser's."""
     return settings_store.get(ZONE_KEY)
+
+
+def browser_zone() -> str | None:
+    return settings_store.get(BROWSER_ZONE_KEY)
+
+
+def save_browser_zone(name) -> None:
+    if not isinstance(name, str) or not _ZONE_NAME.fullmatch(name):
+        raise ValueError("zone must be a time zone's name")
+    settings_store.put(BROWSER_ZONE_KEY, name)
 
 
 def parse_zone(value: str | None) -> str | None:

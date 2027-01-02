@@ -437,7 +437,7 @@ snoozes are listed on the Playlist Diff page, where they can be un-snoozed early
 
 ### Snapshots
 
-Once a day (at the hour set on the **Settings** page, 4am UTC by default), every
+Once a day (at the hour set on the **Settings** page, 4am UTC until you save it), every
 playlist you own plus Liked Songs is snapshotted if it's changed since its last
 snapshot. This runs whether or not the Cascade auto-scan is enabled. **Snapshot
 now** runs it straight away.

@@ -21,6 +21,7 @@ import core.cascade_scheduler as cascade_scheduler
 import core.listen_through_scheduler as listen_through_scheduler
 import core.local_year as local_year
 import core.notifications as notifications_module
+import core.schedule_time as schedule_time
 import core.snapshot_scheduler as snapshot_scheduler
 from core.paths import DATA_DIR
 import core.settings_store as settings_store
@@ -919,6 +920,7 @@ def _navigation():
         "notification_count": len(_notifications()) if show_menu else 0,
         "new_year_utc_offset": local_year.saved_offset() if show_menu else None,
         "time_zone": local_year.chosen_zone() if show_menu else None,
+        "browser_zone": local_year.browser_zone() if show_menu else None,
     }
 
 
@@ -1410,14 +1412,19 @@ def settings_page():
     )
 
 
-@app.route("/settings/new-year-utc-offset", methods=["POST"])
-def save_new_year_utc_offset():
+@app.route("/settings/browser-time-zone", methods=["POST"])
+def save_browser_time_zone():
     """Sent by static/time_zone.js. JSON only, for the same reason as
     save_default."""
     if not request.is_json:
         return jsonify({"error": "expected_json"}), 415
+    sent = request.get_json()
+    if not isinstance(sent, dict):
+        return jsonify({"error": "invalid"}), 400
     try:
-        local_year.save_offset(request.get_json())
+        local_year.save_offset(sent.get("offset"))
+        if sent.get("zone") is not None:
+            local_year.save_browser_zone(sent["zone"])
     except ValueError as e:
         return jsonify({"error": "invalid", "detail": str(e)}), 400
     return jsonify({"ok": True})
@@ -1955,7 +1962,8 @@ def snapshots_page(sp):
         "snapshots.html",
         playlists=snapshots_module.list_playlists(),
         last_run=snapshot_scheduler.read_last_run(),
-        hour=snapshot_scheduler.configured_hour(),
+        hour=schedule_time.shown(snapshot_scheduler.configured_hour())[1],
+        hours_in_local=schedule_time.zone() is not None,
         retention_days=snapshots_module.RETENTION_DAYS,
     )
 

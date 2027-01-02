@@ -9,6 +9,7 @@ import time
 
 from core.paths import DATA_DIR
 import core.job_failures as job_failures
+import core.schedule_time as schedule_time
 import core.settings_store as settings_store
 from spotify.spotify_client import get_authenticated_client
 import playlists.snapshots as snapshots_module
@@ -46,8 +47,9 @@ def env_settings() -> dict:
 
 
 def read_last_run() -> dict | None:
-    """{"date": the day of the last daily run, "at": when a run last worked,
-    daily or not}, or None before the first. Either can be None."""
+    """{"date" and "ran_at": the last daily run (see schedule_time.ran_today),
+    "at": when a run last worked, daily or not}, or None before the first. Any
+    can be missing or None."""
     if not LAST_RUN_PATH.exists():
         return None
     try:
@@ -68,11 +70,11 @@ def mark_worked() -> None:
 
 def _maybe_run() -> None:
     global _warned_logged_out_on
-    now = datetime.datetime.now(datetime.timezone.utc)
+    now = schedule_time.now()
     today = now.date().isoformat()
     if now.hour < configured_hour():
         return
-    if (read_last_run() or {}).get("date") == today:
+    if schedule_time.ran_today(read_last_run(), now):
         return
 
     sp = get_authenticated_client(long_running=True)
@@ -90,11 +92,11 @@ def _maybe_run() -> None:
     except Exception:
         logger.exception("snapshots: daily run failed")
         job_failures.record(job_failures.SNAPSHOT)
-    _mark(date=today)
+    _mark(**schedule_time.mark())
 
 
 def _scheduler_loop() -> None:
-    logger.info("snapshots: scheduler thread started (hour=%d UTC, every day)", configured_hour())
+    logger.info("snapshots: scheduler thread started (hour=%d %s, every day)", configured_hour(), schedule_time.describe())
     while True:
         try:
             _maybe_run()

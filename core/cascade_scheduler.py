@@ -17,6 +17,7 @@ from spotipy import Spotify
 
 from core.paths import DATA_DIR
 import core.job_failures as job_failures
+import core.schedule_time as schedule_time
 import core.settings_store as settings_store
 from core.cancellation import CancelCheck
 from spotify.spotify_client import get_authenticated_client
@@ -60,7 +61,7 @@ def _configured_hour() -> int:
 
 def _configured_schedule() -> dict[int, int]:
     """Parses CASCADE_AUTO_SCHEDULE, e.g. {"mon": 9, "wed": 14, "fri": 18},
-    into {weekday_int: hour_utc}. Days not listed don't run at all. Returns
+    into {weekday_int: hour}. Days not listed don't run at all. Returns
     {} if unset/invalid, meaning "fall back to CASCADE_AUTO_HOUR every day"
     (see _target_hour_for)."""
     parsed = settings_store.get("cascade_auto_schedule")
@@ -95,7 +96,7 @@ def _parse_schedule(parsed) -> dict[int, int]:
 
 
 def _target_hour_for(weekday: int) -> int | None:
-    """Returns the UTC hour the scan should run at for this weekday
+    """Returns the hour the scan should run at for this weekday
     (Monday=0..Sunday=6), or None if today isn't a scheduled day at all.
     CASCADE_AUTO_SCHEDULE takes priority when set; otherwise every day runs
     at CASCADE_AUTO_HOUR, matching the original single-hour behavior."""
@@ -159,18 +160,17 @@ def _base_url() -> str | None:
     return f"{parts.scheme}://{parts.netloc}"
 
 
-def _read_last_run_date() -> str | None:
+def _read_last_run() -> dict | None:
     if not LAST_RUN_PATH.exists():
         return None
     try:
-        return json.loads(LAST_RUN_PATH.read_text()).get("date")
+        return json.loads(LAST_RUN_PATH.read_text())
     except (json.JSONDecodeError, OSError):
         return None
 
 
 def _mark_ran_today() -> None:
-    today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
-    LAST_RUN_PATH.write_text(json.dumps({"date": today}))
+    LAST_RUN_PATH.write_text(json.dumps(schedule_time.mark()))
 
 
 def load_pending_review() -> dict | None:
@@ -449,13 +449,13 @@ def scan(
 def _maybe_run(default_steps_fn) -> None:
     if not _auto_enabled():
         return
-    now = datetime.datetime.now(datetime.timezone.utc)
+    now = schedule_time.now()
     target_hour = _target_hour_for(now.weekday())
     if target_hour is None:
         return  # not a scheduled day
     if now.hour < target_hour:
         return
-    if _read_last_run_date() == now.date().isoformat():
+    if schedule_time.ran_today(_read_last_run(), now):
         return
     run_daily_scan(default_steps_fn)
 
@@ -466,9 +466,9 @@ def _scheduler_loop(default_steps_fn) -> None:
     schedule = _configured_schedule()
     if schedule:
         described = ", ".join(f"{_DAY_KEYS[d]}={h}:00" for d, h in sorted(schedule.items()))
-        logger.info("cascade auto-scan: scheduler thread started (schedule: %s UTC)", described)
+        logger.info("cascade auto-scan: scheduler thread started (schedule: %s, %s)", described, schedule_time.describe())
     else:
-        logger.info("cascade auto-scan: scheduler thread started (hour=%d UTC, every day)", _configured_hour())
+        logger.info("cascade auto-scan: scheduler thread started (hour=%d %s, every day)", _configured_hour(), schedule_time.describe())
     while True:
         try:
             _maybe_run(default_steps_fn)

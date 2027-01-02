@@ -7,6 +7,8 @@ gunicorn==27.0.1
 requests==2.34.2
 certifi==2026.11.20
 Pillow==13.0.0
+# Time zones, for a server that hasn't got its own list of them.
+tzdata==2026.6
 
 # What those need. They're here so a deploy can't pick up a new release of them.
 blinker==1.9.0

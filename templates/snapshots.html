@@ -11,7 +11,7 @@
 <h1>Snapshots</h1>
 <p class="hint">
     Every playlist you own plus Liked Songs is checked once a day at {{ "%02d"
-    | format(hour) }}:00 UTC, and a snapshot is saved only when something has
+    | format(hour) }}:00{{ "" if hours_in_local else " UTC" }}, and a snapshot is saved only when something has
     changed. A snapshot is kept until {{ retention_days }} days after a newer
     one replaced it, and the latest one is always kept. Pick a snapshot to see
     what's changed since, put tracks back, or roll the playlist back to it.
