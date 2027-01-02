@@ -53,8 +53,8 @@
             of all those albums at once.
         </p>
         <div class="detect-row">
-            <label for="detect-window">Switched to the album</label>
-            <select id="detect-window">
+            <span id="detect-window-name">Switched to the album</span>
+            <select id="detect-window" aria-labelledby="detect-window-name">
                 {% for value, label in detect_windows %}
                 <option value="{{ value }}" {{ "selected" if value == default_detect_window }}>{{ label }}</option>
                 {% endfor %}

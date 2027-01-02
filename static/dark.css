@@ -11,7 +11,6 @@
   --hover-bg: #2a2a2a;
   --thumb-bg: #333;
   --secondary-bg: #2a2a2a;
-  --secondary-text: #ddd;
   --warning: #d9a441;
   --error: #f87171;
   --float-bg: rgb(44 42 48 / 0.58); --float-thin: rgb(44 42 48 / 0.38); --float-dense: rgb(255 255 255 / 0.24);
@@ -49,7 +48,7 @@ body:has(.cover-glow) { --pick: var(--pick-dark, var(--text)); --dot: var(--dot-
 .cover-light { display: none; }
 .cover-dark { display: block; }
 .tinted :is(#page, .panel) {
-  --muted: #d8d8d8; --error: #fecaca; --secondary-text: #fff; --border: rgb(255 255 255 / 0.16); --border-light: rgb(255 255 255 / 0.26);
+  --muted: #d8d8d8; --error: #fecaca; --border: rgb(255 255 255 / 0.16); --border-light: rgb(255 255 255 / 0.26);
   --secondary-bg: rgb(255 255 255 / 0.14); --glass: rgb(255 255 255 / 0.07); --warning: #fcd34d;
 }
 .tinted { --sheet-bg: rgb(18 17 22 / 0.5); --sheet-edge: inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 0 0 1px rgb(255 255 255 / 0.07), 0 2px 10px rgb(0 0 0 / 0.15); }

@@ -137,7 +137,7 @@
     setUp("menu", "Menu", {
         keep: true,
         hideTitle: true,
-        onLoad: (body) => body.querySelector(".close-panel").before(body.querySelector(".menu-account")),
+        onLoad: (body) => body.querySelector(".close-panel").before(body.querySelector(".menu-settings")),
     });
     setUp("notifications", "Notifications", {
         dropdown: true,

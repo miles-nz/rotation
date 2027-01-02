@@ -136,8 +136,8 @@ choose something else first.
 
 The menu's round button is at the top right of every page, with an X in the same
 place to close it. On a phone it floats at the bottom left instead, and turns
-into the X. **Settings** and **Log out** are at the top of the menu, or at the
-bottom right on a phone.
+into the X. **Settings** is the cog at the top of the menu, or at the bottom
+right on a phone. **Log out** is at the bottom of the Settings page.
 
 ## The current song on other pages
 

@@ -10,7 +10,6 @@
   --hover-bg: #f0f0f0;
   --thumb-bg: #ddd;
   --secondary-bg: #eee;
-  --secondary-text: #333;
   /* Neutral, so that it goes with any cover. The only colour of the app's own is the logo's dot. */
   --accent: var(--text);
   --accent-fill: var(--accent); /* behind text, which is --on-accent */
@@ -82,9 +81,25 @@ body {
 button { font-family: inherit; letter-spacing: inherit; }
 input, select, textarea { font-size: var(--size-base); font-family: inherit; letter-spacing: inherit; color: var(--text); background-color: var(--sunk-bg); }
 
+/* The kinds of glass that are part of the page. None have blur: a page can have
+   hundreds, and they scroll with what's behind them. What floats over the page
+   has, and is with the menu's buttons below. */
+/* Sunk, for what something is chosen, typed or moves along in. */
+.stepper, .segments, .progress-track, details.how, .choices.one-line:has(> [aria-current], > [aria-pressed="true"]) { background: var(--sunk-bg); box-shadow: var(--sunk-edge); }
+/* Raised, for what's pressed. */
+select, .stepper button, input[type="file"]::file-selector-button, .pill, a.button.secondary, button.button.secondary, .back-link, .next-link {
+  background-color: var(--float-bg); box-shadow: var(--rim); color: var(--text); transition: background-color 0.15s ease;
+}
+@media (hover: hover) {
+  select:not(:disabled):hover, .stepper button:not(:disabled):hover, .pill:not(:disabled):hover,
+  :is(a, button).button.secondary:not(:disabled):hover, :is(.back-link, .next-link):hover, .menu-button:not(.bell):hover, .round-button:hover { background-color: var(--float-hover-bg); }
+  input[type="file"]::file-selector-button:hover { background-color: var(--float-hover-bg); }
+}
+/* Dense, for what's chosen. */
+input:is([type="checkbox"], [type="radio"]):is(:checked, :indeterminate:not([type="radio"])), .segments::before, .choices > :is([aria-current], [aria-pressed="true"]) { background-color: var(--float-dense); box-shadow: var(--rim); }
+
 /* Form controls. What's typed or chosen in is thin glass sunk into the page,
-   what's pressed is raised like the buttons, and what's ticked is dense. None
-   have blur: a page can have hundreds, and they scroll with what's behind them.
+   what's pressed is raised like the buttons, and what's ticked is dense.
    :where() lets any page's own rule win. */
 :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"]), textarea) {
   box-sizing: border-box; max-width: 100%; min-height: 2.6rem; padding: 0.5rem 0.9rem;
@@ -103,10 +118,9 @@ input[type="search"]::-webkit-search-cancel-button {
 /* With its own arrow, as Safari ignores the height on its usual ones. */
 select {
   -webkit-appearance: none; appearance: none; box-sizing: border-box; max-width: 100%; min-height: 2.6rem; padding: 0.5rem 2.4rem 0.5rem 1rem;
-  border: 0; border-radius: 999px; box-shadow: var(--rim); cursor: pointer; text-overflow: ellipsis; transition: background-color 0.15s ease;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.9rem center / 1rem, var(--float-bg);
+  border: 0; border-radius: 999px; cursor: pointer; text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.9rem center; background-size: 1rem;
 }
-@media (hover: hover) { select:not(:disabled):hover { background-color: var(--float-hover-bg); } }
 :is(input, select, textarea):disabled { opacity: 0.5; cursor: default; }
 
 input:is([type="checkbox"], [type="radio"]) {
@@ -119,7 +133,7 @@ input:is([type="checkbox"], [type="radio"])::before { content: ""; width: 60%; h
 input[type="checkbox"]::before { clip-path: polygon(14% 47%, 3% 59%, 38% 92%, 98% 22%, 86% 11%, 37% 68%); }
 input[type="checkbox"]:indeterminate::before { clip-path: inset(41% 6% round 2px); }
 input[type="radio"]::before { width: 42%; height: 42%; border-radius: 50%; }
-input:is([type="checkbox"], [type="radio"]):is(:checked, :indeterminate:not([type="radio"])) { background-color: var(--float-dense); box-shadow: var(--rim), inset 0 0 0 1.5px var(--tick-line); }
+input:is([type="checkbox"], [type="radio"]):is(:checked, :indeterminate:not([type="radio"])) { box-shadow: var(--rim), inset 0 0 0 1.5px var(--tick-line); }
 input:is([type="checkbox"], [type="radio"]):is(:checked, :indeterminate:not([type="radio"]))::before { transform: none; }
 @media (hover: hover) { input:is([type="checkbox"], [type="radio"]):not(:checked, :indeterminate, :disabled):hover { background-color: color-mix(in srgb, var(--text) 12%, transparent); } }
 /* For a setting that's on or off, rather than something picked from a list. */
@@ -132,12 +146,11 @@ input.switch[type="checkbox"]:checked { background-color: color-mix(in srgb, var
 input.switch[type="checkbox"]:checked::before { background: var(--bg); transform: translateX(calc(1.5rem - 6px)); }
 
 /* A number with − and + beside it, made by controls.js. */
-.stepper { display: inline-flex; align-items: center; box-sizing: border-box; max-width: 100%; height: 2.6rem; padding: 3px; border-radius: 999px; background: var(--sunk-bg); box-shadow: var(--sunk-edge); vertical-align: middle; }
+.stepper { display: inline-flex; align-items: center; box-sizing: border-box; max-width: 100%; height: 2.6rem; padding: 3px; border-radius: 999px; vertical-align: middle; }
 .stepper button {
-  flex-shrink: 0; width: calc(2.6rem - 6px); height: calc(2.6rem - 6px); padding: 0; border: 0; border-radius: 50%; background: var(--float-bg); color: var(--text); box-shadow: var(--rim);
-  font-size: 1.3rem; line-height: 1; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: background-color 0.15s ease;
+  flex-shrink: 0; width: calc(2.6rem - 6px); height: calc(2.6rem - 6px); padding: 0; border: 0; border-radius: 50%;
+  font-size: 1.3rem; line-height: 1; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none;
 }
-@media (hover: hover) { .stepper button:not(:disabled):hover { background: var(--float-hover-bg); } }
 .stepper button:disabled { opacity: 0.45; cursor: default; }
 .stepper input[type="number"] {
   -moz-appearance: textfield; appearance: textfield; flex: 0 1 auto; min-width: 0; min-height: 0; height: 100%; padding: 0 0.3rem; border-radius: 999px;
@@ -148,9 +161,9 @@ input.switch[type="checkbox"]:checked::before { background: var(--bg); transform
 .stepper input[type="number"]::placeholder { font-weight: 400; }
 
 /* Radio buttons as one track, for a few short choices. Up to four. */
-.segments { position: relative; isolation: isolate; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; max-width: 100%; box-sizing: border-box; padding: 3px; border-radius: 999px; background: var(--sunk-bg); box-shadow: var(--sunk-edge); }
+.segments { position: relative; isolation: isolate; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; max-width: 100%; box-sizing: border-box; padding: 3px; border-radius: 999px; }
 .segments::before {
-  content: ""; position: absolute; z-index: -1; inset: 3px auto 3px 3px; width: calc((100% - 6px) / var(--count)); border-radius: 999px; background: var(--float-dense); box-shadow: var(--rim);
+  content: ""; position: absolute; z-index: -1; inset: 3px auto 3px 3px; width: calc((100% - 6px) / var(--count)); border-radius: 999px;
   transform: translateX(calc(var(--at, 0) * 100%)); transition: transform 0.25s cubic-bezier(0.3, 0.9, 0.3, 1);
 }
 .segments:has(:nth-child(2) > :checked) { --at: 1; }
@@ -164,10 +177,9 @@ html:not(.using-keys) .segments label { outline: none; }
 
 input[type="file"] { max-width: 100%; background: none; font-size: var(--size-md); }
 input[type="file"]::file-selector-button, .pill {
-  font: inherit; font-size: var(--size-sm); padding: 0.35rem 0.8rem; border: 0; border-radius: 999px; background: var(--float-bg); box-shadow: var(--rim); color: var(--text); cursor: pointer; flex-shrink: 0; transition: background-color 0.15s ease;
+  font: inherit; font-size: var(--size-sm); padding: 0.35rem 0.8rem; border: 0; border-radius: 999px; cursor: pointer; flex-shrink: 0;
 }
 input[type="file"]::file-selector-button { margin: 4px 0.8rem 10px 1px; font-size: var(--size-md); padding: 0.55rem 1.1rem; }
-@media (hover: hover) { input[type="file"]::file-selector-button:hover, .pill:not(:disabled):hover { background: var(--float-hover-bg); } }
 .pill:disabled { opacity: 0.6; cursor: default; }
 
 /* The arrow on what opens to show more, which turns as it does. */
@@ -193,27 +205,15 @@ details[open] > summary::before { transform: translateY(-0.12em) rotate(45deg); 
    that gets it back when its panel closes. Only show that while moving around
    by keyboard (see base.html), except in boxes for typing in. */
 html:not(.using-keys) :focus:not(textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="button"], [type="submit"])) { outline: none; }
+/* The main button is tinted glass, so it stands out. A .secondary one is plain. */
 a.button, button.button {
-  font-size: var(--size-base); line-height: 1.4; padding: 0.6rem 1.2rem; border-radius: 999px; border: none;
-  background: var(--accent-fill); color: var(--on-accent); cursor: pointer; text-decoration: none;
-  display: inline-block; margin-right: 0.5rem;
+  font-size: var(--size-base); line-height: 1.4; padding: 0.6rem 1.2rem; border-radius: 999px; border: none; cursor: pointer; text-decoration: none;
+  display: inline-block; margin-right: 0.5rem; color: var(--on-accent); transition: background-color 0.15s ease;
+  background: color-mix(in srgb, var(--accent-fill) 80%, transparent); box-shadow: var(--fill-edge), 0 2px 8px rgb(0 0 0 / 0.18);
 }
-a.button.secondary, button.button.secondary { background: var(--secondary-bg); color: var(--secondary-text); }
-button.button:disabled { cursor: default; opacity: 0.6; }
-/* Glass buttons: without these rules they're solid. The main one is tinted, so
-   it still stands out. There's no blur, as they scroll with what's behind them. */
-a.button, button.button {
-  background: color-mix(in srgb, var(--accent-fill) 80%, transparent);
-  box-shadow: var(--fill-edge), 0 2px 8px rgb(0 0 0 / 0.18);
-}
-a.button.secondary, button.button.secondary { background: var(--float-bg); color: var(--text); box-shadow: var(--rim); }
+@media (hover: hover) { :is(a, button).button:not(.secondary, :disabled):hover { background: var(--accent-fill); } }
 @media (prefers-reduced-transparency: reduce) { :is(a, button).button:not(.secondary) { background: var(--accent-fill); } }
-a.button, button.button { transition: background-color 0.15s ease; }
-@media (hover: hover) {
-  :is(a, button).button:not(.secondary, :disabled):hover { background: var(--accent-fill); }
-  :is(a, button).button.secondary:not(:disabled):hover { background: var(--float-hover-bg); }
-}
-/* End of glass buttons. */
+button.button:disabled { cursor: default; opacity: 0.6; }
 .warning { color: var(--warning); }
 .default-note { color: var(--muted); font-size: var(--size-md); }
 .hint { color: var(--muted); }
@@ -221,11 +221,10 @@ a.button, button.button { transition: background-color 0.15s ease; }
 /* A link back to another page, or to the page before or after in a long list. */
 .back-link, .next-link {
   display: inline-flex; align-items: center; gap: 0.55rem; box-sizing: border-box; min-height: 2.6rem; padding: 0 1.1rem; border-radius: 999px;
-  background: var(--float-bg); box-shadow: var(--rim); color: var(--text); font-size: var(--size-md); text-decoration: none; transition: background-color 0.15s ease;
+  font-size: var(--size-md); text-decoration: none;
 }
 .back-link::before, .next-link::after { content: ""; flex-shrink: 0; box-sizing: border-box; width: 0.55em; height: 0.55em; border: solid currentColor; border-width: 0 0 2px 2px; transform: translateX(15%) rotate(45deg); }
 .next-link::after { transform: translateX(-15%) rotate(-135deg); }
-@media (hover: hover) { :is(.back-link, .next-link):hover { background: var(--float-hover-bg); } }
 .spinner {
   display: inline-block; width: 1em; height: 1em; border: 2px solid var(--border-light);
   border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite;
@@ -334,7 +333,7 @@ fieldset, .criteria-list-row > span { min-width: 0; }
   display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; box-sizing: border-box; width: 46px; height: 46px; padding: 0;
   border: 0; border-radius: 50%; color: var(--text); background: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-.menu-button:not(.bell), .round-button, .page-head .menu-account {
+.menu-button:not(.bell), .round-button {
   background: var(--float-bg); box-shadow: var(--float-shadow);
   -webkit-backdrop-filter: var(--float-blur); backdrop-filter: var(--float-blur);
 }
@@ -350,7 +349,6 @@ fieldset, .criteria-list-row > span { min-width: 0; }
 @media (hover: hover) {
   .menu-button.bell:hover { color: var(--icon-hover); }
   .menu-button:not(.bell):hover { color: var(--float-hover, var(--icon-hover)); }
-  .menu-button:not(.bell):hover, .round-button:hover { background: var(--float-hover-bg); }
 }
 /* The bell's lines are slightly thinner than the logo's, which makes them look
    the same. The badge sits on its shoulder, with a gap cut out of the bell
@@ -403,13 +401,13 @@ fieldset, .criteria-list-row > span { min-width: 0; }
 .menu-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1rem; }
 .menu-links a { padding: 0.6rem 0; color: inherit; text-decoration: none; }
 .menu-links a:hover { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.25em; }
-.menu-account { display: flex; gap: 1.25rem; margin-top: 1.5rem; font-size: var(--size-md); }
-.page-head .menu-account { gap: 0; margin: 0 0 0 auto; padding: 0 0.5rem; border-radius: 23px; font-size: var(--size-base); }
-.page-head .menu-account a { display: flex; align-items: center; height: 46px; padding: 0 0.75rem; }
-.menu-account a { color: inherit; text-decoration: none; }
-.menu-account a:last-child { color: var(--muted); }
-.menu-account a:hover { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.25em; }
+.menu-settings { margin-top: 1.5rem; }
+.page-head .menu-settings { margin-top: 0; }
 .menu-float { display: none; }
+/* These are part of the menu, so they're raised like its other buttons rather
+   than floating, except on a phone, where Settings floats over its links. */
+.panel:not(.dropdown) .page-head .close-panel { box-shadow: var(--rim); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (min-width: 601px) { .panel:not(.dropdown) .page-head .menu-settings { box-shadow: var(--rim); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .close-panel span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 @media (min-width: 601px) {
@@ -426,29 +424,21 @@ fieldset, .criteria-list-row > span { min-width: 0; }
   .quick-actions { flex-direction: column-reverse; }
   .menu-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .menu-links a { padding: 0.75rem 0; }
-  .menu-account {
-    background: var(--float-bg); box-shadow: var(--float-shadow);
-    -webkit-backdrop-filter: var(--float-blur); backdrop-filter: var(--float-blur);
-  }
   .has-menu .menu-float { display: flex; position: fixed; left: max(var(--float-gap), env(safe-area-inset-left)); bottom: var(--float-gap); z-index: 60; width: var(--float-size); height: var(--float-size); }
   /* Level with the menu button, on the other side. */
-  .menu-body .menu-account, .has-menu .menu-account {
-    position: fixed; right: max(var(--float-gap), env(safe-area-inset-right)); bottom: var(--float-gap); z-index: 1;
-    gap: 0; margin: 0; padding: 0 0.5rem; border-radius: calc(var(--float-size) / 2); font-size: var(--size-base);
-  }
-  .has-menu .menu-account a { display: flex; align-items: center; height: var(--float-size); padding: 0 0.75rem; }
-  .menu-float svg { width: 24px; height: 24px; }
+  .has-menu .menu-settings { position: fixed; right: max(var(--float-gap), env(safe-area-inset-right)); bottom: var(--float-gap); z-index: 1; width: var(--float-size); height: var(--float-size); margin: 0; }
+  :is(.menu-float, .menu-settings) svg { width: 24px; height: 24px; }
   .menu-float svg { position: absolute; transition: opacity 0.18s ease, transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .menu-float[aria-expanded="true"] .icon-open, .menu-float:not([aria-expanded="true"]) .icon-close { opacity: 0; transform: rotate(-45deg) scale(0.7); }
   /* It rises instead. It's moved by its top, as a transform would take the
      floating buttons with it. --scrolled is how far down it was, from menu.js. */
   .panel:not(.dropdown) .menu-body { --from: 1.5rem; position: relative; top: 0; transition: top 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .panel:not(.dropdown)[hidden] .menu-body { top: calc(var(--from) + var(--scrolled, 0px)); transform: none; transition: top 0.24s cubic-bezier(0.4, 0, 0.8, 0.6); }
-  .panel .menu-account { transition: opacity 0.18s ease; }
-  .panel[hidden] .menu-account { opacity: 0; transition-duration: 0.14s; }
+  .panel .menu-settings { transition: opacity 0.18s ease, background-color 0.15s ease; }
+  .panel[hidden] .menu-settings { opacity: 0; transition-duration: 0.14s; }
   @starting-style {
     .panel:not(.dropdown) .menu-body { top: var(--from); transform: none; }
-    .panel .menu-account { opacity: 0; }
+    .panel .menu-settings { opacity: 0; }
   }
   /* These put the X right where the bell was in the homepage's header. */
   .panel .page-head { min-height: 48px; }
@@ -458,11 +448,11 @@ fieldset, .criteria-list-row > span { min-width: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #page, .panel, .panel .menu-body, .panel .menu-account, .menu-float svg { transition: none !important; }
+  #page, .panel, .panel .menu-body, .panel .menu-settings, .menu-float svg { transition: none !important; }
 }
 
 /* Rules and scoring behind a page, closed until asked for. */
-details.how { margin: 0.5rem 0 1rem; padding: 0 1rem; border-radius: var(--radius-lg); background: var(--sunk-bg); box-shadow: var(--sunk-edge); color: var(--muted); font-size: var(--size-md); }
+details.how { margin: 0.5rem 0 1rem; padding: 0 1rem; border-radius: var(--radius-lg); color: var(--muted); font-size: var(--size-md); }
 details.how summary { padding: 0.6rem 0; }
 
 /* A message about what just happened, or something to act on. */
@@ -508,7 +498,7 @@ html:has(.action-bar) { scroll-padding-bottom: 6rem; }
 .tooltip :is(.when, .where) { color: var(--muted); }
 
 /* How far along something is. */
-.progress-track { box-sizing: border-box; height: 0.75rem; padding: 2px; border-radius: 999px; background: var(--sunk-bg); box-shadow: var(--sunk-edge); }
+.progress-track { box-sizing: border-box; height: 0.75rem; padding: 2px; border-radius: 999px; }
 .progress-fill { background: color-mix(in srgb, var(--accent-fill) 80%, transparent); box-shadow: var(--fill-edge); height: 100%; width: 0; border-radius: 999px; transition: width 0.4s ease; }
 
 /* A set of links or buttons to pick one from, such as views or filters. When
@@ -516,10 +506,9 @@ html:has(.action-bar) { scroll-padding-bottom: 6rem; }
    .segments. Without it only what's selected has a shape. */
 .choices { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.75rem 0; }
 .choices > :is(a, button) { font: inherit; font-size: var(--size-md); font-weight: 500; line-height: 1.4; padding: 0.55rem 0.9rem; border: 0; border-radius: 999px; background: none; color: inherit; text-decoration: none; cursor: pointer; }
-.choices > :is([aria-current], [aria-pressed="true"]) { background: color-mix(in srgb, var(--text) 8%, var(--float-dense)); box-shadow: var(--rim); } /* or it would be white on white */
+.choices:not(.one-line) > :is([aria-current], [aria-pressed="true"]) { background: color-mix(in srgb, var(--text) 8%, var(--float-dense)); } /* or it would be white on white */
 @media (hover: hover) { .choices > :not([aria-current], [aria-pressed="true"]):hover { background: color-mix(in srgb, var(--text) 8%, transparent); } }
-.choices.one-line:has(> [aria-current], > [aria-pressed="true"]) { width: fit-content; gap: 0; padding: 3px; border-radius: 999px; background: var(--sunk-bg); box-shadow: var(--sunk-edge); }
-.choices.one-line > :is([aria-current], [aria-pressed="true"]) { background: var(--float-dense); }
+.choices.one-line:has(> [aria-current], > [aria-pressed="true"]) { width: fit-content; gap: 0; padding: 3px; border-radius: 999px; }
 
 /* Items with controls of their own, one under the other with a line between. */
 .list-row { border-top: 1px solid var(--border); padding: 1.1rem 0; }
@@ -723,11 +712,7 @@ body:has(.cover-glow) :focus-visible { outline-color: var(--pick); }
    dropdown is frosted glass instead. */
 .tinted .panel:not(.dropdown) { background: none; }
 .tinted .panel:not(.dropdown) .menu-body { background: linear-gradient(165deg, var(--sheet-1), var(--sheet-2)); box-shadow: var(--float-shadow); }
-/* There's nothing behind these to frost, except on a phone, where Settings and
-   Log out float over the menu's links. */
-.tinted .panel:not(.dropdown) .page-head .close-panel { background: var(--secondary-bg); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (min-width: 601px) {
-  .tinted .panel:not(.dropdown) .page-head .menu-account { background: var(--secondary-bg); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   /* It goes past the page's edges, so everything on it is where it would be without it. */
   .tinted .panel:not(.dropdown) .menu-body {
     --edge: 20px; margin: calc(var(--page-top) - var(--edge)) auto var(--edge); padding: var(--edge) clamp(1rem, calc((100vw - 40rem) / 2), var(--edge)); border-radius: 20px;

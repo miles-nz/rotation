@@ -46,22 +46,25 @@
 {% endblock %}
 {% block content %}
 <h1>Settings</h1>
+{# Pointing at a <label> also counts as pointing at what it's for. That suits a
+   switch, which clicking it turns on or off, but clicking one for a dropdown
+   does nothing, so those are named with aria-labelledby instead. #}
 
 {% if saved %}<p class="notice" role="status">Saved.</p>{% endif %}
 {% if error %}<p class="warning" role="alert">{{ error }}</p>{% endif %}
 
 <form class="settings" method="post" action="{{ url_for('settings_page') }}">
     <div class="setting list-row">
-        <label class="about" for="theme">
-            <strong>Theme</strong>
-            <span class="hint">
+        <div class="about">
+            <strong id="theme-name">Theme</strong>
+            <span class="hint" id="theme-about">
                 System matches whether your device is in light or dark mode.
                 Album cover makes the homepage light or dark to match the song
                 that's playing. Other pages open the same way, and don't change
                 while you're on them.
             </span>
-        </label>
-        <select name="theme" id="theme">
+        </div>
+        <select name="theme" id="theme" aria-labelledby="theme-name" aria-describedby="theme-about">
             {% for value, option in themes.items() %}
             <option value="{{ value }}" {% if value == theme.name %}selected{% endif %}>{{ option.label }}</option>
             {% endfor %}
@@ -69,15 +72,15 @@
     </div>
 
     <div class="setting list-row">
-        <label class="about" for="time-zone">
-            <strong>Time zone</strong>
-            <span class="hint">
+        <div class="about">
+            <strong id="time-zone-name">Time zone</strong>
+            <span class="hint" id="time-zone-about">
                 Decides when a new year starts, wherever a tool uses "this year".
                 Automatic uses the time zone of the browser you last opened the
                 app in. The scans below still run at a set time in UTC.
             </span>
-        </label>
-        <select name="time_zone" id="time-zone">
+        </div>
+        <select name="time_zone" id="time-zone" aria-labelledby="time-zone-name" aria-describedby="time-zone-about">
             <option value="">Automatic</option>
             {% if time_zone %}<option value="{{ time_zone }}" selected>{{ time_zone }}</option>{% endif %}
         </select>
@@ -156,11 +159,11 @@
     </div>
 
     <div class="setting list-row">
-        <label class="about" for="full-screen-layout">
-            <strong>Full-screen layout</strong>
-            <span class="hint">How the homepage's full-screen view looks, for a TV or other large screen.</span>
-        </label>
-        <select name="full_screen_layout" id="full-screen-layout">
+        <div class="about">
+            <strong id="full-screen-layout-name">Full-screen layout</strong>
+            <span class="hint" id="full-screen-layout-about">How the homepage's full-screen view looks, for a TV or other large screen.</span>
+        </div>
+        <select name="full_screen_layout" id="full-screen-layout" aria-labelledby="full-screen-layout-name" aria-describedby="full-screen-layout-about">
             {% for value, label in full_screen_layouts.items() %}
             <option value="{{ value }}" {% if value == full_screen.layout %}selected{% endif %}>{{ label }}</option>
             {% endfor %}
@@ -263,6 +266,14 @@
     </div>
     <span id="tilt-off-phone" class="hint">Open this page on your phone to turn it on.</span>
     <span id="tilt-on-phone" hidden><button class="button secondary" type="button"></button></span>
+</div>
+
+<div class="setting list-row">
+    <div class="about">
+        <strong>Log out</strong>
+        <span class="hint">Only logs out this browser. Daily scans and snapshots keep running.</span>
+    </div>
+    <a class="button secondary" href="{{ url_for('logout') }}">Log out</a>
 </div>
 
 <script>
