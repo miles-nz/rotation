@@ -11,9 +11,7 @@ body { max-width: 75rem; }
 <p><a class="button" href="{{ url_for('playlist_search_picker') }}">Back</a></p>
 {% else %}
 <p>
-    Found {{ results|length }} track{{ 's' if results|length != 1 else '' }}.
-    Sort by any column. Uncheck any you don't want, then add the rest to
-    a playlist.
+    {{ results|length }} track{{ 's' if results|length != 1 else '' }}
 </p>
 
 <form method="post" action="{{ url_for('playlist_search_apply') }}" id="apply-form">

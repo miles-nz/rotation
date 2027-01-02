@@ -218,10 +218,10 @@ def test_duplicate_finder(demo):
     shared = set(before["Running"]) & set(before["Late Night"])
     assert shared
     page = demo.run("/duplicates/scan", playlist_id=[ids["Running"], ids["Late Night"]])
-    # A tick means keep: untick the copies in Running.
+    # Only remove the copies in Running.
     demo.submit(
         page, "/duplicates/remove",
-        leave_out=lambda name, value: name == "not_duplicate" or name == "keep" and value.startswith(ids["Running"]),
+        leave_out=lambda name, value: name == "not_duplicate" or name == "remove" and not value.startswith(ids["Running"]),
     )
     after = demo.playlists()
     assert not shared & set(after["Running"]) & set(after["Late Night"])

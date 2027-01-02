@@ -47,8 +47,7 @@ body {
 {% macro marker(p) %}{% if p.marker_is_number %}<span class="num-marker">{{ p.marker }}</span>{% else %}{{ p.marker }}{% endif %}{% endmacro %}
 <h1>Playlist Overlap</h1>
 <p>
-    <strong>{{ main_name }}</strong>, {{ bands | length }} song{{ '' if bands | length == 1 else 's' }}
-    from top to bottom, coloured by which playlist each song is in.
+    <strong>{{ main_name }}</strong>, {{ bands | length }} song{{ '' if bands | length == 1 else 's' }} ·
     <a href="{{ url_for('playlist_overlap_picker') }}">Change playlists</a>
 </p>
 
@@ -82,7 +81,7 @@ body {
 {% if not bands %}
 <p class="hint">{{ main_name }} is empty.</p>
 {% else %}
-<p class="hint">Hover over a song, or tap it on a phone, to see what it is.</p>
+<p class="hint">Hover over a song or tap it to see what it is.</p>
 <div class="overlap-chart" id="overlap-chart" role="img"
      aria-label="{{ main_name }}: {% for p in colour_playlists %}{{ p.count }} in {{ p.name }}, {% endfor %}{{ none_count }} in none">
     {% for b in bands %}

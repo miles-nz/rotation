@@ -6,6 +6,7 @@ every playlist before and after."""
 
 from __future__ import annotations
 
+import html
 import json
 import re
 
@@ -14,6 +15,7 @@ import pytest
 import app as app_module
 import core.settings_store as settings_store
 import core.tool_defaults as tool_defaults
+import playlists.duplicates as duplicates
 import playlists.playlist_cleanup as playlist_cleanup
 import playlists.removal_history as removal_history
 import playlists.snapshots as snapshots
@@ -129,6 +131,50 @@ def test_find_more_leaves_out_what_was_hidden(demo_app):
         "destination_mode": "existing", "destination_playlist_id": demo_app.id("Empty"), "destination_playlist_name": "Empty",
     })
     assert changed(before, demo_app.playlists()) == {"Empty": ({third["tracks"][0]["uri"]}, set())}
+
+
+# --- Hiding suggestions ---
+
+
+def _filter_params(demo_app) -> dict:
+    return {
+        "playlist_id": demo_app.id("Running"), **CRITERION,
+        "destination_mode": "existing", "destination_playlist_id": demo_app.id("Empty"), "destination_playlist_name": "Empty",
+    }
+
+
+HIDERS = {
+    "duplicates": ("/duplicates/scan", "/duplicates/remove", "not_duplicate", lambda app: {"playlist_id": [app.id("Running"), app.id("Late Night")]}),
+    "playlist-filter": ("/playlist-filter/scan", "/playlist-filter/apply", "ignore", _filter_params),
+    "playlist-diff": ("/playlist-diff/scan", "/playlist-diff/add", "snooze", lambda app: {"source_id": app.id("Running"), "target_id": app.id("Empty")}),
+    "find-more": ("/find-more/scan", "/find-more/apply", "snooze", lambda app: _adder_params(app, "find_more")),
+    "find-more artist": ("/find-more/scan", "/find-more/apply", "block", lambda app: _adder_params(app, "find_more")),
+    "album-swap": ("/album-swap/detect", "/album-swap/apply", "keep_id", lambda app: {"playlist_id": app.id("Everything"), "window": "all"}),
+    "ranking-check": ("/ranking-check/scan", "/ranking-check/dismiss", "key", lambda app: {
+        "tier_id": [app.id(name) for name in TIERS], "year_id": app.id(app.library.years[1])}),
+}
+
+
+@pytest.mark.parametrize("tool", HIDERS)
+def test_what_is_hidden_can_be_unhidden(demo_app, tool):
+    scan, apply, field, params = HIDERS[tool]
+    picker = "/" + scan.split("/")[1]
+    before = demo_app.playlists()
+    page = demo_app.scan(scan, params(demo_app))
+    offered = re.findall(rf'name="{field}" value="([^"]+)"', page)
+    assert offered and "Hidden (" not in demo_app.get(picker).text
+
+    demo_app.post(apply, {field: html.unescape(offered[0])})
+    assert demo_app.playlists() == before
+    page = demo_app.get(picker).text
+    assert "Hidden (1)" in page
+    assert offered[0] not in re.findall(rf'name="{field}" value="([^"]+)"', demo_app.scan(scan, params(demo_app)))
+
+    form = re.search(r'<form class="match" method="post" action="([^"]+)">(.*?)</form>', page, re.S)
+    fields = re.findall(r'type="hidden" name="([^"]+)" value="([^"]*)"', form[2])
+    demo_app.post(form[1], {name: html.unescape(value) for name, value in fields})
+    assert "Hidden (" not in demo_app.get(picker).text
+    assert offered[0] in re.findall(rf'name="{field}" value="([^"]+)"', demo_app.scan(scan, params(demo_app)))
 
 
 # --- Playlist Filter ---
@@ -251,32 +297,26 @@ def test_cleanup_does_nothing_when_nothing_is_ticked(demo_app, cleanup):
 
 @pytest.fixture
 def copies(demo_app):
-    """What the page lists: each copy's "playlist::uri". A tick means keep."""
+    """What the page lists: each copy's "playlist::uri"."""
     page = demo_app.scan("/duplicates/scan", {"playlist_id": [demo_app.id("Running"), demo_app.id("Late Night")]})
-    found = re.findall(r'name="shown"\s+value="([^"]+)"', page)
+    found = re.findall(r'name="remove"\s+value="([^"]+)"', page)
     assert len(found) >= 4
     return found
 
 
-def test_duplicates_removes_what_was_unticked(demo_app, copies):
+def test_duplicates_removes_what_was_ticked(demo_app, copies):
     before = demo_app.playlists()
     running = demo_app.id("Running")
-    unticked = next(copy for copy in copies if copy.startswith(running))
-    kept = f"{running}::{next(uri for uri in before['Running'] if not any(uri in copy for copy in copies))}"
-    demo_app.post("/duplicates/remove", {"shown": [*copies, kept], "keep": [copy for copy in copies if copy != unticked]})
-    assert changed(before, demo_app.playlists()) == {"Running": (set(), {unticked.split("::")[1]})}
+    ticked = next(copy for copy in copies if copy.startswith(running))
+    unlisted = f"{running}::{next(uri for uri in before['Running'] if not any(uri in copy for copy in copies))}"
+    demo_app.post("/duplicates/remove", {"remove": [ticked, unlisted]})
+    assert changed(before, demo_app.playlists()) == {"Running": (set(), {ticked.split("::")[1]})}
 
 
-def test_duplicates_does_nothing_when_everything_is_kept(demo_app, copies):
-    before = demo_app.playlists()
-    demo_app.post("/duplicates/remove", {"shown": copies, "keep": copies})
-    demo_app.post("/duplicates/remove", {"shown": copies})  # the result has been used
-    assert demo_app.playlists() == before
-
-
-def test_duplicates_does_nothing_with_an_empty_form(demo_app, copies):
+def test_duplicates_does_nothing_when_nothing_is_ticked(demo_app, copies):
     before = demo_app.playlists()
     demo_app.post("/duplicates/remove")
+    demo_app.post("/duplicates/remove", {"remove": copies})  # the result has been used
     assert demo_app.playlists() == before
 
 
@@ -335,6 +375,61 @@ def test_ranking_check_moves_the_song_it_was_asked_to(demo_app, ranked):
 
     demo_app.post("/ranking-check/move", {"key": ranked["key"], "tier": ranked["moves"][-1]["tier"]})  # already moved
     assert demo_app.playlists() == after
+
+
+def _move(demo_app, song, action="move", **form):
+    return demo_app.browser.post(
+        f"/ranking-check/{action}", data={"key": song["key"], **form}, headers={"Accept": "application/json"})
+
+
+def _moving_between_tiers():
+    """Songs Ranking Check offers to take out of one ranking playlist and put in another."""
+    return [r for r in app_module._ranking_job.result["results"]
+            if not r["is_local"] and len(r["tier_uris"]) == 1 and any(m["tier"] not in r["tier_uris"] for m in r["moves"])]
+
+
+def test_undo_puts_a_moved_song_back_where_it_was(demo_app, ranked):
+    before = demo_app.playlists()
+    for song in [r for r in app_module._ranking_job.result["results"] if r["moves"] and not r["is_local"]][:12]:
+        for move in song["moves"]:
+            assert _move(demo_app, song, tier=move["tier"]).json["status"]["kind"] == "moved"
+            assert demo_app.playlists() != before
+            assert _move(demo_app, song, "undo").json == {"ok": True, "status": None}
+            assert demo_app.playlists() == before
+    assert _move(demo_app, song, "undo").status_code == 409  # nothing left to undo
+    assert demo_app.playlists() == before
+
+
+def test_undoing_moves_in_the_order_they_were_made(demo_app, ranked):
+    before = demo_app.playlists()
+    songs = [r for r in app_module._ranking_job.result["results"] if 0 in r["tier_uris"] and not r["is_local"]]
+    assert len(songs) == 2
+    for song in songs:  # both out of Tier 1, so the first one's old position no longer fits
+        _move(demo_app, song, tier=next(m["tier"] for m in song["moves"] if m["tier"] != 0))
+    for song in songs:
+        _move(demo_app, song, "undo")
+    assert demo_app.playlists() == before
+
+
+def test_undo_when_the_removal_is_no_longer_kept(demo_app, ranked):
+    before = demo_app.playlists()
+    song = _moving_between_tiers()[0]
+    _move(demo_app, song, tier=next(m["tier"] for m in song["moves"] if m["tier"] not in song["tier_uris"]))
+    removal_history.HISTORY_PATH.unlink()
+    _move(demo_app, song, "undo")
+    assert {name: sorted(uris) for name, uris in demo_app.playlists().items()} == {
+        name: sorted(uris) for name, uris in before.items()}
+
+
+def test_an_undo_that_fails_halfway_can_be_tried_again(demo_app, ranked, monkeypatch):
+    before = demo_app.playlists()
+    song = _moving_between_tiers()[0]
+    _move(demo_app, song, tier=next(m["tier"] for m in song["moves"] if m["tier"] not in song["tier_uris"]))
+    with monkeypatch.context() as patch:
+        patch.setattr(duplicates, "remove_from_playlists", lambda *_, **__: 1 / 0)
+        assert _move(demo_app, song, "undo").status_code == 502
+    assert _move(demo_app, song, "undo").json["ok"]
+    assert demo_app.playlists() == before
 
 
 def test_ranking_check_only_makes_moves_it_offered(demo_app, ranked):
@@ -530,9 +625,9 @@ def _cascade_steps(demo_app) -> list[dict]:
 def test_cascade_does_nothing_when_nothing_is_ticked(demo_app):
     before = demo_app.playlists()
     page = demo_app.finish(demo_app.post("/cascade/start", {"steps": json.dumps(_cascade_steps(demo_app))}))
-    copies = re.findall(r'name="shown"\s+value="([^"]+)"', page)
+    copies = re.findall(r'name="remove"\s+value="([^"]+)"', page)
     assert copies
-    assert demo_app.post("/cascade/step/apply", {"shown": copies, "keep": copies}).location == "/cascade/step"
+    assert demo_app.post("/cascade/step/apply").location == "/cascade/step"
     # The last of Running is the newest, which Cleanup offers to remove.
     for uri in (before["Running"][0], before["Running"][-1], before["Late Night"][0]):
         assert uri in demo_app.get("/cascade/step").text
@@ -552,9 +647,9 @@ def test_each_cascade_step_only_does_what_was_ticked(demo_app):
         assert demo_app.post("/cascade/step/apply", form).status_code == 302
         return changed(before, demo_app.playlists())
 
-    copies = re.findall(r'name="shown"\s+value="([^"]+)"', page)
-    unticked = next(copy for copy in copies if copy.startswith(running))
-    assert apply({"shown": copies, "keep": [c for c in copies if c != unticked]}) == {"Running": (set(), {unticked.split("::")[1]})}
+    copies = re.findall(r'name="remove"\s+value="([^"]+)"', page)
+    ticked = next(copy for copy in copies if copy.startswith(running))
+    assert apply({"remove": [ticked]}) == {"Running": (set(), {ticked.split("::")[1]})}
 
     demo_app.get("/cascade/step")
     first = demo_app.playlists()["Running"][0]

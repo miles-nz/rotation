@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_hide.html" import hide %}
 {% block title %}Find More Like This - rotation{% endblock %}
 {% block extra_style %}
 body { max-width: 80rem; }
@@ -6,7 +7,15 @@ body { max-width: 80rem; }
 .results-table td { white-space: normal; }
 .results-table td.nowrap { white-space: nowrap; }
 .results-table tr.artist-start td { border-top: 2px solid var(--border-light); }
-tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45; }
+tr:is(.blocked, .snoozed) td:not(:last-child), .artist-card.blocked .card-body, .snoozed :is(.preview-btn, .track-label) { opacity: 0.45; }
+.hides { display: flex; flex-direction: column; align-items: flex-start; margin: -0.35rem 0; white-space: nowrap; }
+.hides .hide { display: inline-block; margin: 0 0 0 -0.6rem; }
+.snoozed .snooze-note, .blocked .block-note { display: block; }
+.blocked .hide-item { display: none; } /* there's nothing more to hide */
+.card-head .hides { margin: -0.35rem -0.6rem 0 0; align-items: flex-end; }
+.card-head .hides .hidden-note { margin-right: 0.6rem; }
+.card-track-row .hide-item, .card-head .hides { text-align: right; }
+.card-track-row .hide-item { flex-shrink: 0; max-width: 30%; } /* so the note wraps on a phone, not the song */
 .preview-embed { display: block; }
 .preview-embed.album { height: 152px; }
 .why { color: var(--muted); font-size: var(--size-sm); }
@@ -21,11 +30,11 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
 .card-head { display: flex; gap: 0.9rem; align-items: flex-start; }
 .card-head img, .card-head .no-image { width: 64px; height: 64px; border-radius: var(--radius-md); object-fit: cover; flex: none; background: var(--secondary-bg); }
 .card-head h2 { margin: 0 0 0.2rem; font-size: var(--size-lg); }
-.card-head .card-meta { flex: 1; min-width: 0; }
+.card-head .card-meta, .card-head .card-head { flex: 1; min-width: 0; }
 .card-tracks { list-style: none; padding: 0; margin: 0.75rem 0 0; }
 .card-tracks li { padding: 0.35rem 0; border-top: 1px solid var(--border); }
-.card-track-row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
-.card-track-row .track-label { flex: 1; min-width: 12rem; }
+.card-track-row { display: flex; gap: 0.6rem; align-items: center; }
+.card-track-row .track-label { flex: 1; min-width: 0; }
 .card-tracks .preview-embed { margin-top: 0.4rem; }
 .run-notes li { margin: 0.2rem 0; }
 {% endblock %}
@@ -50,6 +59,13 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
 {%- endmacro %}
 {% macro listeners(artist) -%}
     {% if artist.listeners is not none %}{{ "{:,}".format(artist.listeners) }} listeners{% endif %}
+{%- endmacro %}
+
+{% macro hide_item(item) -%}
+    <div class="hide-item">{{ hide("snooze", item.uri, item.name, attrs={"data-hides": "item"}) }}<span class="hidden-note snooze-note">Hidden for {{ snooze_days }} days</span></div>
+{%- endmacro %}
+{% macro hide_artist(artist) -%}
+    <div>{{ hide("block", artist.key, artist.name, "Hide artist", {"data-hides": "artist", "data-artist": artist.key}) }}<span class="hidden-note block-note">Artist hidden</span></div>
 {%- endmacro %}
 
 <h1>Find More Like This</h1>
@@ -83,15 +99,6 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
 
 <p>
     {{ artists | length }} artist{{ 's' if artists | length != 1 else '' }}, most similar first{% set known_shown = artists | selectattr('known') | list | length %}{% if result.include_known %} ({{ known_shown }} you already know){% endif %}.
-    {% if result.mode == "tracks" %}
-    Tracks start ticked - untick any you don't want.
-    {% elif result.mode == "albums" %}
-    Tick the albums to add - each adds all of its tracks.
-    {% else %}
-    Tick the tracks you want.
-    {% endif %}
-    Snooze a suggestion to hide it for {{ snooze_days }} days, or never suggest an artist again.
-    Press an arrow to open a preview.
 </p>
 
 <form method="post" action="{{ url_for('find_more_apply') }}" id="apply-form">
@@ -131,12 +138,10 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
                         {{ why(artist) }}<br />{{ sources(artist) }}{{ tags(artist) }}
                         {% endif %}
                     </td>
-                    <td>
-                        <label class="side-check"><input type="checkbox" name="snooze" value="{{ t.uri }}" class="snooze-check" /> Snooze</label><br />
-                        {% if loop.first %}
-                        <label class="side-check"><input type="checkbox" name="block" value="{{ artist.key }}" class="block-check" data-artist="{{ artist.key }}" /> Never suggest artist</label>
-                        {% endif %}
-                    </td>
+                    <td><div class="hides">
+                        {{ hide_item(t) }}
+                        {% if loop.first %}{{ hide_artist(artist) }}{% endif %}
+                    </div></td>
                 </tr>
                 {% endfor %}
                 {% endfor %}
@@ -181,12 +186,10 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
                         {{ why(artist) }}<br />{{ sources(artist) }}{{ tags(artist) }}
                         {% endif %}
                     </td>
-                    <td>
-                        <label class="side-check"><input type="checkbox" name="snooze" value="{{ a.uri }}" class="snooze-check" /> Snooze</label><br />
-                        {% if loop.first %}
-                        <label class="side-check"><input type="checkbox" name="block" value="{{ artist.key }}" class="block-check" data-artist="{{ artist.key }}" /> Never suggest artist</label>
-                        {% endif %}
-                    </td>
+                    <td><div class="hides">
+                        {{ hide_item(a) }}
+                        {% if loop.first %}{{ hide_artist(artist) }}{% endif %}
+                    </div></td>
                 </tr>
                 {% endfor %}
                 {% endfor %}
@@ -199,6 +202,7 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
     <div class="artist-cards">
         {% for artist in artists %}
         <section class="artist-card" data-artist="{{ artist.key }}">
+            <div class="card-head">
             <div class="card-head card-body">
                 {% if artist.image_url %}<img src="{{ artist.image_url }}" alt="" loading="lazy" />{% else %}<div class="no-image"></div>{% endif %}
                 <div class="card-meta">
@@ -207,6 +211,8 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
                     {{ why(artist) }}<br />
                     {{ sources(artist) }}{{ tags(artist) }}
                 </div>
+            </div>
+            <div class="hides">{{ hide_artist(artist) }}</div>
             </div>
             <ul class="card-tracks card-body">
                 {% for t in artist.tracks %}
@@ -218,14 +224,11 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
                             {{ t.name }}{% if t.explicit %}<span class="explicit-badge">E</span>{% endif %}
                             <span class="why">· {{ t.album }} · {{ t.release_date }}{% if t.playcount %} · {{ "{:,}".format(t.playcount) }} plays{% endif %}</span>
                         </span>
-                        <label class="side-check"><input type="checkbox" name="snooze" value="{{ t.uri }}" class="snooze-check" /> Snooze</label>
+                        {{ hide_item(t) }}
                     </div>
                 </li>
                 {% endfor %}
             </ul>
-            <p style="margin: 0.6rem 0 0">
-                <label class="side-check"><input type="checkbox" name="block" value="{{ artist.key }}" class="block-check" data-artist="{{ artist.key }}" /> Never suggest {{ artist.name }}</label>
-            </p>
         </section>
         {% endfor %}
     </div>
@@ -274,7 +277,7 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
             {{ result.skipped.in_library }} of them are already in Liked Songs or {% if result.heard_playlists %}{{ result.heard_playlists | join(', ') }}{% else %}your playlists{% endif %}
             {%- if result.skipped.scrobbled %}, {{ result.skipped.scrobbled }} more you've scrobbled {{ result.scrobbles_to_exclude }}+ times{% endif %}
             {%- endif %}
-            {%- if result.skipped.blocked %}, and {{ result.skipped.blocked }} you've marked never to suggest{% endif %}.
+            {%- if result.skipped.blocked %}, and {{ result.skipped.blocked }} you've hidden{% endif %}.
         </li>
         {% if not result.scrobbles_checked %}
         <li>
@@ -308,24 +311,19 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
     const rows = [...document.querySelectorAll(".item-row")];
 
     function addCheck(row) { return row.querySelector(".add-check"); }
-    function snoozeCheck(row) { return row.querySelector(".snooze-check"); }
+    function snoozeCheck(row) { return row.querySelector('[name="snooze"]'); }
     function isBlocked(artistKey) {
-        return [...document.querySelectorAll(`.block-check[data-artist="${CSS.escape(artistKey)}"]`)].some((c) => c.checked);
+        return [...document.querySelectorAll(`[name="block"][data-artist="${CSS.escape(artistKey)}"]`)].some((c) => c.checked);
     }
 
-    // A row can't be both added and snoozed, and nothing by a never-suggest
-    // artist can be added or snoozed.
+    // What's hidden isn't added, and a hidden artist's songs needn't be hidden
+    // as well, so those boxes are off. Undo brings their ticks back.
     function syncRow(row) {
         const blocked = isBlocked(row.dataset.artist);
         const add = addCheck(row);
         const snooze = snoozeCheck(row);
         row.classList.toggle("blocked", blocked);
-        if (blocked) {
-            add.checked = false;
-            snooze.checked = false;
-        } else if (snooze.checked) {
-            add.checked = false;
-        }
+        row.classList.toggle("snoozed", snooze.checked && !blocked);
         add.disabled = blocked || snooze.checked;
         snooze.disabled = blocked;
         const card = row.closest(".artist-card");
@@ -339,8 +337,10 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
         selectAll.checked = enabled.length > 0 && checked === enabled.length;
         selectAll.indeterminate = checked > 0 && checked < enabled.length;
         const adding = MODE === "albums" ? `${checked} album${checked === 1 ? "" : "s"}` : trackCount(checked);
-        const hiding = document.querySelector(".snooze-check:checked, .block-check:checked");
-        document.getElementById("apply-btn").textContent = checked ? `Add ${adding}${actionBar.destination()}` : hiding ? "Save" : "Add to playlist";
+        const hiding = [...document.querySelectorAll('[data-hides="item"]:checked:not(:disabled), [data-hides="artist"]:checked')].length;
+        document.getElementById("apply-btn").textContent = actionLabel({
+            verb: "Add", count: checked, things: adding, to: actionBar.destination(), hiding, hidden: hiding, idle: "Add to playlist",
+        });
     }
 
     rows.forEach((row) => {
@@ -350,7 +350,7 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
             updateSelectAll();
         });
     });
-    document.querySelectorAll(".block-check").forEach((check) => {
+    document.querySelectorAll('[name="block"]').forEach((check) => {
         check.addEventListener("change", () => {
             rows.filter((r) => r.dataset.artist === check.dataset.artist).forEach(syncRow);
             updateSelectAll();
@@ -426,15 +426,15 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
     form.addEventListener("submit", (e) => {
         const errorEl = document.getElementById("apply-error");
         const adding = rows.some((r) => addCheck(r).checked && !addCheck(r).disabled);
-        const snoozing = rows.some((r) => snoozeCheck(r).checked);
-        const blocking = [...document.querySelectorAll(".block-check")].some((c) => c.checked);
+        const snoozing = rows.some((r) => snoozeCheck(r).checked && !snoozeCheck(r).disabled);
+        const blocking = [...document.querySelectorAll('[name="block"]')].some((c) => c.checked);
         const fail = (message) => {
             e.preventDefault();
             errorEl.textContent = message;
             errorEl.style.display = "block";
         };
         if (!adding && !snoozing && !blocking) {
-            return fail(`Tick something to add, snooze, or never suggest.`);
+            return fail("Tick something to add first.");
         }
         if (adding) {
             const mode = document.querySelector('input[name="destination_mode"]:checked').value;

@@ -15,17 +15,10 @@
 </p>
 {% endif %}
 {% if snoozed %}
-<p>
-    Snoozed {{ snoozed }} suggestion{{ 's' if snoozed != 1 else '' }} for {{ snooze_days }} days.
-</p>
+<p>Hid {{ snoozed }} suggestion{{ 's' if snoozed != 1 else '' }} for {{ snooze_days }} days.</p>
 {% endif %}
 {% if blocked %}
-<p>
-    {{ blocked }} artist{{ 's' if blocked != 1 else '' }} won't be suggested again.
-</p>
-{% endif %}
-{% if snoozed or blocked %}
-<p class="hint">You can undo these on the Find More Like This page.</p>
+<p>Hid {{ blocked }} artist{{ 's' if blocked != 1 else '' }}.</p>
 {% endif %}
 <p><a class="button" href="{{ url_for('find_more_picker') }}">Back</a>{% if added %} {{ open_button(playlist_id) }}{% endif %}</p>
 {% endblock %}

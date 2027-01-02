@@ -8,8 +8,7 @@ endblock %} {% block content %}
 </p>
 {% endif %} {% if not removals %}
 <p class="hint">
-    Everything in "{{ playlist_name }}" already matches your rule - nothing to
-    remove.
+    Everything in "{{ playlist_name }}" matches your rule.
 </p>
 {% if cascade_step %}
 <form
@@ -24,9 +23,8 @@ endblock %} {% block content %}
 </p>
 {% endif %} {% else %}
 <p>
-    Found {{ removals|length }} track{{ 's' if removals|length != 1 else '' }}
-    in "{{ playlist_name }}" that {{ "don't" if removals|length != 1 else
-    "doesn't" }} match your rule. Uncheck any you want to keep.
+    {{ removals|length }} track{{ 's' if removals|length != 1 else '' }} in "{{ playlist_name }}"
+    {{ "don't" if removals|length != 1 else "doesn't" }} match your rule
 </p>
 
 <form

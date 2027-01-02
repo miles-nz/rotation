@@ -13,17 +13,13 @@ body { max-width: 75rem; }
 
 {% if truncated %}
 <p class="warning">
-    Stopped at the {{ max_results }} most played tracks that fit (including any that
-    couldn't be matched on Spotify, listed at the bottom) - there are more. Raise the
-    minimum play count to narrow it down.
+    Only the {{ max_results }} most played are shown. Raise the minimum play count to narrow it down.
 </p>
 {% endif %}
 {% if no_history_count %}
 <p class="hint">
-    {{ no_history_count }} track{{ 's' if no_history_count != 1 else '' }} with enough
-    plays {{ 'were' if no_history_count != 1 else 'was' }} skipped because Last.fm's
-    listening history has no last-played date for {{ 'them' if no_history_count != 1 else 'it' }}
-    (usually a spelling difference between Last.fm's top tracks and your scrobble log).
+    {{ no_history_count }} more {{ 'have' if no_history_count != 1 else 'has' }} enough plays, but Last.fm has no
+    last-played date for {{ 'them' if no_history_count != 1 else 'it' }}.
 </p>
 {% endif %}
 
@@ -34,9 +30,7 @@ body { max-width: 75rem; }
 
 {% if results %}
 <p>
-    Found {{ results|length }} track{{ 's' if results|length != 1 else '' }}, most played
-    first. Sort by any column, or press an arrow to open a preview. Tracks already in your library start
-    unchecked - check any you want anyway, then add the selection to a playlist.
+    {{ results|length }} track{{ 's' if results|length != 1 else '' }}, most played first. Ones already in your library start unticked.
 </p>
 
 <form method="post" action="{{ url_for('forgotten_favourites_apply') }}" id="apply-form">

@@ -105,9 +105,9 @@ the album version in the exact position it occupied.
 - When an album has several editions, such as a deluxe, each song goes to the
   earliest one it's on. A track already on any edition is left alone, and so is a
   single that came out more than 4 years before a later edition that includes it.
-- If a match is really a different version of the song, ticking **Keep this
-  version** instead stops that track being offered again once you submit (undo it
-  under Kept versions on the Album Swap page).
+- If a match is really a different version of the song, **Hide** keeps
+  the single and stops it being offered again (bring it back under Hidden on the
+  Album Swap page).
 - Songs it swaps are added to [Scrobble Fixes](#scrobble-fixes) when their Last.fm
   scrobbles are still filed under the single.
 
@@ -167,9 +167,10 @@ small charts showing where the song sits in the yearly playlist and how its play
 compare. For each one you can:
 
 - move it to the suggested ranking playlist with one click (it's added to the
-  bottom and taken out of its other ranking playlists)
-- mark it as fine, so it isn't flagged again for 6 months while it stays where
-  it is (undo it under Dismissed songs on the Ranking Check page)
+  bottom and taken out of its other ranking playlists). **Undo** puts it back
+  where it was, though Spotify counts it as added today.
+- hide it, so it isn't flagged again for 6 months while it stays where it is
+  (bring it back under Hidden on the Ranking Check page)
 
 A switch narrows the list to songs you've played more than their rankings
 suggest, showing only those flags and the moves up. Reordering the yearly
@@ -268,8 +269,8 @@ downloaded it, rather than starting the 20-minute download itself.
 
 Each suggestion says which of the playlist's artists it's similar to and the
 Last.fm tags it shares with the playlist. Add what you want to an existing or new
-playlist, snooze a suggestion for 30 days, or never suggest an artist again (both
-can be undone on the page).
+playlist, hide a suggestion for 30 days, or hide an artist for good (bring either
+back under Hidden on the tool's own page).
 
 ### Scrobble Fixes
 
@@ -382,18 +383,17 @@ tracks that are no longer in either playlist.
 ### Duplicate Finder
 
 Pick two or more playlists and find tracks that appear in more than one of them,
-with the date each copy was added. Untick the playlist(s) to remove each
-duplicate from; a tick means the song stays there. A song that's in one playlist
-twice is listed once for it, and unticking it removes both copies: Spotify can't
-remove just one.
+with the date each copy was added. Press **Remove** beside each playlist to take
+the song out of. A song that's in one playlist twice is listed once for it, with
+**Remove both**: Spotify can't remove just one.
 
 It also catches the same song on different releases (e.g. the single and the
 album cut): same artists, same title once version suffixes like "- Remastered
 2011" are stripped, and lengths within 2 seconds.
 
-Anything you mark as not a duplicate stays hidden from later scans until another
-copy turns up (in another playlist, or on another release). Marks can be undone
-from the Duplicate Finder page.
+**Hide** keeps a song out of later scans until another copy turns up (in another
+playlist, or on another release). Bring it back under Hidden on the Duplicate
+Finder page.
 
 ### Playlist Filter
 
@@ -412,9 +412,9 @@ same song on a different release (e.g. a remaster) as a track already there. Liv
 versions, edits and remixes count as different songs, as in
 [Duplicate Finder](#duplicate-finder).
 
-Tick **Ignore** on a match to stop it being suggested for that playlist again, in
-any scan, a Cascade or the scheduled auto-scan. Unlike a Playlist Diff snooze, it
-doesn't run out. Undo it under Ignored songs on the Playlist Filter page.
+**Hide** stops a match being suggested for that playlist again, in any scan, a
+Cascade or the scheduled auto-scan. Unlike in Playlist Diff, it doesn't run out.
+Bring it back under Hidden on the Playlist Filter page.
 
 ### Playlist Cleanup
 
@@ -429,9 +429,8 @@ tracks in the sources that aren't in any target. A different version of the same
 song (same artist, album and title) counts as already there. Preview each one,
 then choose which target(s) to add it to.
 
-Tracks you don't want right now can be snoozed instead, so they aren't suggested
-again for 30 days, in any diff, a Cascade or the scheduled auto-scan. Active
-snoozes are listed on the Playlist Diff page, where they can be un-snoozed early.
+**Hide** stops a track being suggested for 30 days, in any diff, a Cascade or the
+scheduled auto-scan. Bring it back sooner under Hidden on the Playlist Diff page.
 
 ## Admin
 

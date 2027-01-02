@@ -2,10 +2,7 @@
 {% block title %}Playlist Prepend - rotation{% endblock %}
 {% block content %}
 <h1>Playlist Prepend</h1>
-<p>
-    Add every track from one playlist to the top of another, in order,
-    skipping any that are already there.
-</p>
+{% include "_messages.html" %}
 
 {% if needs_credentials %}
 {% include "_needs_spotify.html" %}
@@ -13,8 +10,7 @@
 <p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
 {% else %}
 <div id="configured-view" style="display: none">
-    <p id="configured-source"></p>
-    <p id="configured-destination"></p>
+    <p id="configured-sentence"></p>
     <p>
         <a class="button" id="scan-link" href="#">Preview</a>
         <button class="button secondary" id="edit-btn" type="button">
@@ -29,7 +25,7 @@
 
 <div id="picker-view" style="display: none">
     <fieldset>
-        <legend>Prepend tracks from</legend>
+        <legend>Add songs from</legend>
         <div class="combo" id="source-combo">
             <input
                 type="text"
@@ -43,7 +39,7 @@
     </fieldset>
 
     <fieldset>
-        <legend>Onto the top of</legend>
+        <legend>To the top of</legend>
         <div class="combo" id="destination-combo">
             <input
                 type="text"
@@ -89,10 +85,12 @@
         document.getElementById("picker-view").style.display = "none";
         document.getElementById("configured-view").style.display = "block";
 
-        document.getElementById("configured-source").textContent =
-            "Source: " + saved.sourceName;
-        document.getElementById("configured-destination").textContent =
-            "Destination: " + saved.destinationName;
+        document.getElementById("configured-sentence").replaceChildren(
+            "Add songs from ",
+            ...boldNames([saved.sourceName]),
+            " to the top of ",
+            ...boldNames([saved.destinationName]),
+        );
 
         const params = new URLSearchParams();
         params.set("source_id", saved.sourceId);
@@ -165,18 +163,18 @@
         const destination = destinationCombo.getValue();
 
         if (!source.id) {
-            errorEl.textContent = "Pick a source playlist.";
+            errorEl.textContent = "Pick a playlist to add songs from.";
             errorEl.style.display = "block";
             return null;
         }
         if (!destination.id) {
-            errorEl.textContent = "Pick a destination playlist.";
+            errorEl.textContent = "Pick a playlist to add them to.";
             errorEl.style.display = "block";
             return null;
         }
         if (source.id === destination.id) {
             errorEl.textContent =
-                "Source and destination must be different playlists.";
+                "Pick two different playlists.";
             errorEl.style.display = "block";
             return null;
         }

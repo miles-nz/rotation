@@ -5,9 +5,9 @@
 {% endblock %}
 {% block content %}
 <h1>Old Songs on Repeat</h1>
+{% include "_messages.html" %}
 <p>
-    Find your most played songs in a year that were released before it. Songs
-    already in your library are marked.
+    Your most played songs of a year that came out before it.
 </p>
 
 {% if needs_credentials %}
@@ -21,7 +21,6 @@
     <fieldset>
         <legend>Year</legend>
         <input class="number-input" type="number" name="year" id="year" min="1970" max="{{ current_year }}" value="{{ current_year }}" required />
-        <span class="hint">Songs released before this year, played during it.</span>
     </fieldset>
 
     <fieldset>
@@ -37,12 +36,11 @@
     </fieldset>
 
     <fieldset>
-        <legend>Discovery</legend>
+        <legend>First played</legend>
         <label>
             <input type="checkbox" name="discovered_only" value="1" />
-            Only songs I first discovered that year
+            Only songs I first played that year
         </label>
-        <span class="hint">Leaves out anything you'd already played before the year started.</span>
     </fieldset>
 
     <p class="hint">

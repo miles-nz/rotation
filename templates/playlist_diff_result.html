@@ -1,11 +1,13 @@
-{% extends "base.html" %} {% block title %}Playlist Diff - rotation{% endblock
-%} {% block extra_style %}
-.diff-title { font-weight: bold; margin-bottom: 0.5rem; }
-.diff-embed { border-radius: var(--radius-lg); overflow: hidden; height: 80px; margin-bottom: 0.5rem; background: var(--bg); }
+{% extends "base.html" %}
+{% from "_hide.html" import hide %}
+{% block title %}Playlist Diff - rotation{% endblock %}
+{% block extra_style %}
+.diff-title { font-weight: bold; }
+.diff-embed { border-radius: var(--radius-lg); overflow: hidden; height: 80px; margin: 0.5rem 0; background: var(--bg); }
 .diff-embed iframe { display: block; border: none; }
 .diff-target { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0; cursor: pointer; }
-{% endblock %} {% block content
-%}
+{% endblock %}
+{% block content %}
 <h1>Playlist Diff</h1>
 
 {% if cascade_step %}
@@ -14,8 +16,7 @@
 </p>
 {% endif %} {% if not missing %}
 <p class="hint">
-    Nothing found - every track in the source playlist(s) is already in the
-    target playlist(s).
+    Nothing missing.
 </p>
 {% if cascade_step %}
 <form method="post" action="{{ form_action or url_for('playlist_diff_add') }}">
@@ -25,18 +26,22 @@
 <p><a class="button" href="{{ url_for('playlist_diff_picker') }}">Back</a></p>
 {% endif %} {% else %}
 <p>
-    Found {{ missing|length }} track{{ 's' if missing|length != 1 else '' }} in
-    the source playlist(s) that {{ "aren't" if missing|length != 1 else "isn't"
-    }} in any of the target playlists. For each track, check which target
-    playlist(s) to add it to, or snooze it so it isn't suggested again for 30
-    days.
+    {{ missing|length }} track{{ 's' if missing|length != 1 else '' }} missing from
+    {{ targets | map(attribute='name') | join(', ') }}
 </p>
 
 <form method="post" action="{{ form_action or url_for('playlist_diff_add') }}">
     {% for track in missing %}
     {% set track_n = loop.index0 %}
-    <div class="diff-track list-row">
-        <div class="diff-title">{{ track.artists }} – {{ track.name }}</div>
+    <div class="diff-track hideable list-row">
+        <div class="hide-head">
+            <div>
+                <div class="diff-title">{{ track.artists }} – {{ track.name }}</div>
+                <span class="hidden-note">Hidden for 30 days</span>
+            </div>
+            {{ hide("snooze", track.uri, track.name) }}
+        </div>
+        <div class="hide-body">
         <div class="diff-embed" data-spotify-embed data-uri="{{ track.uri }}"></div>
         {# A cascade step adds each song to at most one playlist, so it gets
         radio buttons (one group per track, "Don't add" ticked to start);
@@ -64,16 +69,13 @@
             <span>Add to "{{ t.name }}"</span>
         </label>
         {% endfor %}
-        <label class="diff-target">
-            <input type="checkbox" name="snooze" value="{{ track.uri }}" />
-            <span>Don't suggest for 30 days</span>
-        </label>
+        </div>
     </div>
     {% endfor %}
     <div class="action-bar">
         <div class="buttons">
             <button class="button" type="submit" id="diff-submit">
-                Continue without adding
+                {{ 'Continue' if cascade_step else 'Add' }}
             </button>
             <a
                 class="button secondary"
@@ -89,36 +91,24 @@
 <script>
     (function () {
         const submitButton = document.getElementById("diff-submit");
-        const checkboxes = document.querySelectorAll("input[data-add]");
-        function updateLabel() {
-            // A track added to several playlists counts once.
-            const checkedCount = new Set(
-                Array.from(checkboxes)
-                    .filter((c) => c.checked)
-                    .map((c) => c.closest(".diff-track")),
-            ).size;
-            submitButton.textContent = checkedCount
-                ? `Add ${trackCount(checkedCount)}`
-                : "Continue without adding";
-        }
-        // Picking "Don't add" changes the label too, though it isn't an add input.
-        document
-            .querySelectorAll("input[data-add], input[data-add-none]")
-            .forEach((c) => c.addEventListener("change", updateLabel));
-        // Snoozing and adding are either/or for a track.
-        document.querySelectorAll('input[name="snooze"]').forEach((snooze) => {
-            snooze.addEventListener("change", () => {
-                const track = snooze.closest(".diff-track");
-                track.querySelectorAll("input[data-add]").forEach((add) => {
-                    if (snooze.checked) add.checked = false;
-                    add.disabled = snooze.checked;
-                });
-                const none = track.querySelector("input[data-add-none]");
-                if (none && snooze.checked) none.checked = true;
-                updateLabel();
+        const tracks = Array.from(document.querySelectorAll(".diff-track"));
+        const inCascade = {{ (cascade_step is defined and cascade_step is not none) | tojson }};
+        function update() {
+            let count = 0; // a track added to several playlists counts once
+            let hiding = 0;
+            tracks.forEach((track) => {
+                // A hidden track isn't added, but Undo brings back what was chosen.
+                const hidden = track.querySelector('[name="snooze"]').checked;
+                track.querySelectorAll("[data-add], [data-add-none]").forEach((c) => (c.disabled = hidden));
+                if (hidden) hiding += 1;
+                else if (track.querySelector("[data-add]:checked")) count += 1;
             });
-        });
-        updateLabel();
+            submitButton.textContent = actionLabel({ verb: "Add", count, hiding, idle: inCascade ? "Continue" : "Add" });
+            submitButton.disabled = !inCascade && !count && !hiding;
+        }
+        submitButton.form.addEventListener("change", update);
+        window.addEventListener("pageshow", update);
+        update();
     })();
 </script>
 {% endif %} {% endblock %}

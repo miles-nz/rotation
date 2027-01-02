@@ -14,19 +14,14 @@ body { max-width: 75rem; }
 <p><a class="button" href="{{ url_for('most_played_picker') }}">Back</a></p>
 {% else %}
 <p>
-    Found {{ results|length }} result{{ 's' if results|length != 1 else '' }}, most-played first.
-    Sort by any column.
-    {% if entity_type == "track" %}Uncheck any you don't want, then add the rest to a playlist.{% endif %}
+    {{ results|length }} result{{ 's' if results|length != 1 else '' }}, most played first
 </p>
 {% if truncated %}
 <p class="warning">
     Found {{ results|length }} of the {{ count }} you asked for in your top
     {{ scanned_count }} {{ entity_label }}. Try fewer conditions.
 </p>
-{% elif scanned_count > count %}
-<p class="hint">
-    Scanned your top {{ scanned_count }} {{ entity_label }} to find these {{ results|length }} matches.
-</p>
+
 {% endif %}
 {% if unresolved_count %}
 <p class="hint">

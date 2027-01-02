@@ -1,10 +1,9 @@
 {% extends "base.html" %} {% block title %}Cascade - rotation{% endblock %} {%
 block content %}
 <h1>Cascade</h1>
+{% include "_messages.html" %}
 <p>
-    Chain functions together. Every playlist your steps need is fetched once, no
-    matter how many steps use it - then each step runs in order, with a chance
-    to review before it changes anything.
+    Run several tools one after another, reviewing each step as you go.
 </p>
 
 {% if needs_credentials %}
@@ -13,7 +12,6 @@ block content %}
 <p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
 {% else %}
 <div id="configured-view" style="display: none">
-    <p>Your default Cascade runs these steps in order:</p>
     <ol id="configured-steps"></ol>
     <p>
         <button class="button" type="submit" form="default-cascade-form" id="start-default-btn">
@@ -23,8 +21,7 @@ block content %}
     </p>
     <p class="default-note">
         {% if uses_tool_defaults %}
-        These steps use the playlists saved on each function's own page. To give
-        the Cascade its own, edit the steps and save them as default again.
+        Uses the playlists saved on each tool's own page.
         {% endif %}
         <a href="#" id="clear-default-link">Clear default</a>
     </p>
@@ -32,10 +29,10 @@ block content %}
 <form id="default-cascade-form" method="post" action="{{ url_for('cascade_start_default') }}"></form>
 
 <div id="builder-view" style="display: none">
-<p><strong>Add a step</strong> (each function can be used once):</p>
+<p><strong>Add a step</strong></p>
 <div class="cascade-palette" id="palette"></div>
 
-<p class="cascade-empty" id="empty-hint">No steps yet - add one above.</p>
+<p class="cascade-empty" id="empty-hint">No steps yet</p>
 <div class="cascade-step-list" id="step-list"></div>
 
 <p class="warning" id="builder-error" style="display: none"></p>
@@ -49,8 +46,7 @@ block content %}
     </button>
 </form>
 <p class="default-note" id="save-default-note">
-    Saving as default keeps the steps, their order and their settings. The daily
-    scan uses them too.
+    The daily scan runs your default.
 </p>
 </div>
 
@@ -133,7 +129,7 @@ block content %}
                 : [null, null];
         const rows = playlistRowList(
             card,
-            "Playlists to check for duplicates",
+            "Songs in more than one of",
             playlists,
         );
         card.cascadeGetSettings = () => {
@@ -150,19 +146,11 @@ block content %}
     function buildFilterStep(card, initial) {
         const sourceRows = playlistRowList(
             card,
-            "Look in these playlists",
+            "Add songs from",
             initial && initial.sources,
         );
 
-        const criteriaFs = fieldset(card, "Find tracks where (all conditions must match)");
-        const criteriaRows = document.createElement("div");
-        criteriaFs.appendChild(criteriaRows);
-        const criteriaList = buildCriteriaListBuilder(criteriaRows, FIELD_OPERATORS, FIELD_ORDER);
-        criteriaList.reset(initial && initial.criteria);
-        const addCriteriaBtn = addButton(criteriaFs, "+ Add another condition");
-        addCriteriaBtn.addEventListener("click", () => criteriaList.addRow(null));
-
-        const destFs = fieldset(card, "Add matches to");
+        const destFs = fieldset(card, "To");
         const groupName = "dest-mode-" + Math.random().toString(36).slice(2);
         const initialMode = (initial && initial.destMode) || "existing";
         const isNewDest = initialMode === "new";
@@ -218,6 +206,14 @@ block content %}
         destDetailNew.appendChild(newNameInput);
         destFs.appendChild(destDetailNew);
 
+        const criteriaFs = fieldset(card, "Where all of these match");
+        const criteriaRows = document.createElement("div");
+        criteriaFs.appendChild(criteriaRows);
+        const criteriaList = buildCriteriaListBuilder(criteriaRows, FIELD_OPERATORS, FIELD_ORDER);
+        criteriaList.reset(initial && initial.criteria);
+        const addCriteriaBtn = addButton(criteriaFs, "+ Add another condition");
+        addCriteriaBtn.addEventListener("click", () => criteriaList.addRow(null));
+
         [existingRadio, yearRadio, newRadio].forEach((radio) => {
             radio.addEventListener("change", () => {
                 destDetailExisting.style.display =
@@ -262,11 +258,11 @@ block content %}
                 : null,
         );
 
-        const criteriaFs = fieldset(card, "Keep tracks where");
+        const criteriaFs = fieldset(card, "Keep songs where");
         const criteria = buildCriteriaBuilder(criteriaFs, FIELD_OPERATORS, FIELD_ORDER, initial);
         const hint = document.createElement("p");
         hint.className = "hint";
-        hint.textContent = "Everything that doesn't match will be removed.";
+        hint.textContent = "The rest get removed.";
         criteriaFs.appendChild(hint);
 
         card.cascadeGetSettings = () => {
@@ -279,12 +275,12 @@ block content %}
     function buildDiffStep(card, initial) {
         const sourceRows = playlistRowList(
             card,
-            "Check these playlists",
+            "Add songs from",
             initial && initial.sources,
         );
         const targetRows = playlistRowList(
             card,
-            "Are missing from these playlists",
+            "Missing from",
             initial && initial.targets,
         );
 
@@ -300,7 +296,7 @@ block content %}
     }
 
     function buildSyncStep(card, initial) {
-        const fs = fieldset(card, "Compare these two playlists against Liked Songs");
+        const fs = fieldset(card, "Make Liked Songs match these two combined");
         const comboA = playlistCombo(
             fs,
             "Playlist A",
@@ -525,7 +521,7 @@ block content %}
     updateStartButton();
 
     function names(playlists) {
-        return (playlists || []).map((p) => p.name).join(", ");
+        return new Intl.ListFormat("en-GB").format((playlists || []).map((p) => p.name));
     }
 
     // One line describing a default step's saved settings, for the
@@ -541,14 +537,14 @@ block content %}
                         : step.destMode === "this_year"
                           ? `this year's playlist, "${CURRENT_YEAR}"`
                           : step.destPlaylistName;
-                return "From " + names(step.sources) + ", where " + describeCriteria(step.criteria) + ", into " + dest;
+                return "Adds songs from " + names(step.sources) + " to " + dest + ", where " + describeCriteria(step.criteria);
             }
             case "playlist_cleanup":
-                return "Cleans " + step.playlistName + ", where " + describeCriterion(step);
+                return "Keeps songs in " + step.playlistName + " where " + describeCriterion(step) + ", and removes the rest";
             case "playlist_diff":
-                return "Adds from " + names(step.sources) + " to " + names(step.targets);
+                return "Adds songs from " + names(step.sources) + " missing from " + names(step.targets);
             case "sync":
-                return "Syncs " + step.name1 + " and " + step.name2;
+                return "Makes Liked Songs match " + step.name1 + " and " + step.name2 + " combined";
         }
         return "";
     }

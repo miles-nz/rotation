@@ -2,10 +2,9 @@
 {% block title %}Playlist Overlap - rotation{% endblock %}
 {% block content %}
 <h1>Playlist Overlap</h1>
+{% include "_messages.html" %}
 <p>
-    See one playlist song by song, coloured by which of a set of other
-    playlists each song is in - for example, where the songs in your yearly
-    playlist sit among your ranking playlists.
+    See which of your other playlists each song in a playlist is in.
 </p>
 
 {% if needs_credentials %}
@@ -38,8 +37,7 @@
                 </button>
             </p>
             <p class="default-note">
-                Your Ranking Check default. Change it on
-                <a href="{{ url_for('ranking_check_picker') }}">Ranking Check</a>.
+                From <a href="{{ url_for('ranking_check_picker') }}">Ranking Check</a>
             </p>
         </div>
         <div id="colours-editing" style="display: none">
@@ -50,8 +48,7 @@
                 </button>
             </p>
             <p class="hint">
-                Up to {{ max_colours }}. These are for this visit only. They default to your
-                <a href="{{ url_for('ranking_check_picker') }}">Ranking Check</a> playlists.
+                Up to {{ max_colours }}, for this visit only.
             </p>
         </div>
     </fieldset>

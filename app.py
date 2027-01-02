@@ -170,10 +170,7 @@ def _default_cascade_steps(sp):
 app = Flask(__name__)
 
 # Every tool that needs the full listening history says this the same way.
-HISTORY_NOTE = (
-    "The first run downloads your full listening history, which takes about 20 minutes. "
-    "After that it only fetches new plays."
-)
+HISTORY_NOTE = "The first run takes about 20 minutes, to download your full listening history."
 app.jinja_env.globals["history_note"] = HISTORY_NOTE
 
 
@@ -386,6 +383,18 @@ def _needs_spotify(*, lastfm: bool = False, back: str = "home"):
         return wrapped
 
     return decorator
+
+
+def _results_gone(picker: str):
+    """Back to a tool's own page, when the results it was showing have gone:
+    they're only in memory, so a restart loses them, and applying them uses
+    them up."""
+    flash(
+        "Those results have gone, so nothing was changed. Run it again for new ones."
+        if request.method == "POST"
+        else "Those results have gone. Run it again for new ones."
+    )
+    return redirect(url_for(picker))
 
 
 def _track_labels(sp: Spotify, uris: set[str]) -> list[str]:
@@ -1592,7 +1601,7 @@ def diff(sp):
 @_needs_spotify()
 def diff_result(sp):
     if _sync_job.result is None:
-        return redirect(url_for("diff"))
+        return _results_gone("liked_songs_sync")
     to_add, to_remove = _sync_job.result
 
     if len(to_add) + len(to_remove) > NAME_LOOKUP_THRESHOLD:
@@ -1617,7 +1626,7 @@ def diff_result(sp):
 @_needs_spotify()
 def diff_names(sp):
     if _sync_job.result is None:
-        return redirect(url_for("diff"))
+        return _results_gone("liked_songs_sync")
     to_add, to_remove = _sync_job.result
 
     return render_template(
@@ -1633,7 +1642,9 @@ def diff_names(sp):
 @app.route("/liked-songs-sync/apply", methods=["POST"])
 @_needs_spotify()
 def apply(sp):
-    to_add, to_remove = _sync_job.result or (set(), set())
+    if _sync_job.result is None:
+        return _results_gone("liked_songs_sync")
+    to_add, to_remove = _sync_job.result
     apply_diff(sp, to_add, to_remove)
     _sync_job.result = None
 
@@ -1690,7 +1701,7 @@ def duplicates_scan(sp):
 @_needs_spotify()
 def duplicates_scan_result(sp):
     if _dup_job.result is None:
-        return redirect(url_for("duplicates_picker"))
+        return _results_gone("duplicates_picker")
 
     return render_template("duplicates_result.html", duplicates=_dup_job.result)
 
@@ -1698,11 +1709,13 @@ def duplicates_scan_result(sp):
 @app.route("/duplicates/remove", methods=["POST"])
 @_needs_spotify()
 def duplicates_remove(sp):
-    removals = duplicates_module.removals_from_form(_dup_job.result or [], request.form)
+    result = _dup_job.result
+    if result is None:
+        return _results_gone("duplicates_picker")
+
+    removals = duplicates_module.removals_from_form(result, request.form)
     history_id = duplicates_module.remove_from_playlists(sp, removals)
-    marked = not_duplicates_module.mark(
-        duplicates_module.not_duplicates_from_form(_dup_job.result or [], request.form)
-    )
+    marked = not_duplicates_module.mark(duplicates_module.not_duplicates_from_form(result, request.form))
     _dup_job.result = None
 
     return render_template(
@@ -1786,7 +1799,7 @@ def playlist_filter_scan(sp):
 def playlist_filter_scan_result(sp):
     result = _filter_job.result
     if result is None:
-        return redirect(url_for("playlist_filter_picker"))
+        return _results_gone("playlist_filter_picker")
 
     destination_label = (
         result["destination_name"]
@@ -1810,7 +1823,7 @@ def playlist_filter_scan_result(sp):
 def playlist_filter_apply(sp):
     result = _filter_job.result
     if result is None:
-        return redirect(url_for("playlist_filter_picker"))
+        return _results_gone("playlist_filter_picker")
 
     ignored_count, ignored = filter_ignores_module.ignore_from_form(result, request.form)
     match_uris = {m["uri"] for m in result["matches"]} - ignored
@@ -1904,7 +1917,7 @@ def playlist_cleanup_scan(sp):
 def playlist_cleanup_scan_result(sp):
     result = _cleanup_job.result
     if result is None:
-        return redirect(url_for("playlist_cleanup_picker"))
+        return _results_gone("playlist_cleanup_picker")
 
     return render_template(
         "playlist_cleanup_result.html",
@@ -1918,7 +1931,7 @@ def playlist_cleanup_scan_result(sp):
 def playlist_cleanup_remove(sp):
     result = _cleanup_job.result
     if result is None:
-        return redirect(url_for("playlist_cleanup_picker"))
+        return _results_gone("playlist_cleanup_picker")
 
     removal_uris = {r["uri"] for r in result["removals"]}
     selected_uris = [uri for uri in request.form.getlist("track") if uri in removal_uris]
@@ -2038,7 +2051,6 @@ def snapshots_page(sp):
         last_run=snapshot_scheduler.read_last_run(),
         hour=schedule_time.shown(snapshot_scheduler.configured_hour())[1],
         hours_in_local=schedule_time.zone() is not None,
-        retention_days=snapshots_module.RETENTION_DAYS,
     )
 
 
@@ -2204,7 +2216,7 @@ def playlist_diff_scan(sp):
 def playlist_diff_scan_result(sp):
     result = _diff_job.result
     if result is None:
-        return redirect(url_for("playlist_diff_picker"))
+        return _results_gone("playlist_diff_picker")
 
     return render_template(
         "playlist_diff_result.html",
@@ -2218,7 +2230,7 @@ def playlist_diff_scan_result(sp):
 def playlist_diff_add(sp):
     result = _diff_job.result
     if result is None:
-        return redirect(url_for("playlist_diff_picker"))
+        return _results_gone("playlist_diff_picker")
 
     additions = playlist_diff_module.additions_from_form(result, request.form)
 
@@ -2302,7 +2314,7 @@ def playlist_search_scan(sp):
 def playlist_search_scan_result(sp):
     result = _search_job.result
     if result is None:
-        return redirect(url_for("playlist_search_picker"))
+        return _results_gone("playlist_search_picker")
 
     return render_template("playlist_search_result.html", results=result["results"])
 
@@ -2312,7 +2324,7 @@ def playlist_search_scan_result(sp):
 def playlist_search_apply(sp):
     result = _search_job.result
     if result is None:
-        return redirect(url_for("playlist_search_picker"))
+        return _results_gone("playlist_search_picker")
 
     return _add_ticked_results(sp, _search_job, "playlist_search_scan_result", back="playlist_search_picker")
 
@@ -2447,7 +2459,7 @@ def album_swap_detect(sp):
 def album_swap_scan_result(sp):
     result = _swap_job.result
     if result is None:
-        return redirect(url_for("album_swap_picker"))
+        return _results_gone("album_swap_picker")
 
     return render_template(
         "album_swap_result.html",
@@ -2465,7 +2477,7 @@ def album_swap_scan_result(sp):
 def album_swap_apply(sp):
     result = _swap_job.result
     if result is None:
-        return redirect(url_for("album_swap_picker"))
+        return _results_gone("album_swap_picker")
 
     swaps_by_id = {s["id"]: s for s in result["swaps"]}
     kept = {
@@ -2524,7 +2536,6 @@ def scrobble_fixes_page():
         needs_credentials=False,
         needs_lastfm=not lastfm_ready,
         fixes=scrobble_fixes_module.view() if lastfm_ready else None,
-        threshold_percent=round(scrobble_fixes_module.COVERAGE_THRESHOLD * 100),
     )
 
 
@@ -3853,7 +3864,7 @@ def most_played_scan(sp):
         result_url=url_for("most_played_scan_result"),
         back_url=url_for("most_played_picker"),
         heading="Looking up your most played…",
-        description="Reading Last.fm and matching songs on Spotify. Conditions on First Played or Last Played need your full listening history. " + HISTORY_NOTE,
+        description="Reading Last.fm and matching songs on Spotify. With First Played or Last Played conditions: " + HISTORY_NOTE[0].lower() + HISTORY_NOTE[1:],
     )
 
 
@@ -3862,7 +3873,7 @@ def most_played_scan(sp):
 def most_played_scan_result(sp):
     result = _most_played_job.result
     if result is None:
-        return redirect(url_for("most_played_picker"))
+        return _results_gone("most_played_picker")
 
     return render_template(
         "most_played_result.html",
@@ -3879,7 +3890,9 @@ def most_played_scan_result(sp):
 @_needs_spotify()
 def most_played_apply(sp):
     result = _most_played_job.result
-    if result is None or result["entity_type"] != "track":
+    if result is None:
+        return _results_gone("most_played_picker")
+    if result["entity_type"] != "track":
         return redirect(url_for("most_played_picker"))
 
     return _add_ticked_results(sp, _most_played_job, "most_played_scan_result", back="most_played_picker")
@@ -3929,7 +3942,7 @@ def forgotten_favourites_scan(sp):
 def forgotten_favourites_scan_result(sp):
     result = _forgotten_job.result
     if result is None:
-        return redirect(url_for("forgotten_favourites_picker"))
+        return _results_gone("forgotten_favourites_picker")
 
     return render_template(
         "forgotten_favourites_result.html",
@@ -3948,7 +3961,7 @@ def forgotten_favourites_scan_result(sp):
 def forgotten_favourites_apply(sp):
     result = _forgotten_job.result
     if result is None:
-        return redirect(url_for("forgotten_favourites_picker"))
+        return _results_gone("forgotten_favourites_picker")
 
     return _add_ticked_results(sp, _forgotten_job, "forgotten_favourites_scan_result", back="forgotten_favourites_picker")
 
@@ -4037,7 +4050,7 @@ def find_more_scan(sp):
 def find_more_scan_result(sp):
     result = _find_more_job.result
     if result is None:
-        return redirect(url_for("find_more_picker"))
+        return _results_gone("find_more_picker")
 
     return render_template(
         "find_more_result.html",
@@ -4052,7 +4065,7 @@ def find_more_scan_result(sp):
 def find_more_apply(sp):
     result = _find_more_job.result
     if result is None:
-        return redirect(url_for("find_more_picker"))
+        return _results_gone("find_more_picker")
 
     # Everything the form names is checked against this run's results, so
     # nothing outside them can be added, snoozed or blocked.
@@ -4157,7 +4170,7 @@ def old_songs_scan(sp):
 def old_songs_scan_result(sp):
     result = _old_songs_job.result
     if result is None:
-        return redirect(url_for("old_songs_picker"))
+        return _results_gone("old_songs_picker")
 
     return render_template(
         "old_songs_result.html",
@@ -4177,7 +4190,7 @@ def old_songs_scan_result(sp):
 def old_songs_apply(sp):
     result = _old_songs_job.result
     if result is None:
-        return redirect(url_for("old_songs_picker"))
+        return _results_gone("old_songs_picker")
 
     return _add_ticked_results(sp, _old_songs_job, "old_songs_scan_result", back="old_songs_picker")
 
@@ -4206,7 +4219,6 @@ def ranking_check_picker():
         periods=ranking_check_module.PERIODS,
         default_period=ranking_check_module.DEFAULT_PERIOD,
         dismissals=ranking_dismissals_module.list_active() if sp is not None else [],
-        dismiss_months=ranking_dismissals_module.DISMISS_MONTHS,
         current_year=local_year.current_year(),
     )
 
@@ -4235,7 +4247,7 @@ def ranking_check_scan(sp):
 def ranking_check_scan_result(sp):
     result = _ranking_job.result
     if result is None:
-        return redirect(url_for("ranking_check_picker"))
+        return _results_gone("ranking_check_picker")
 
     played_more = request.args.get("played_more") == "1"
     shown = ranking_check_module.view(result["results"], played_more)
@@ -4272,35 +4284,61 @@ def _ranking_check_back(entry: dict | None):
     return redirect(url)
 
 
+def _ranking_check_by_fetch() -> bool:
+    """The results page sends moves and undos with fetch and updates the card
+    in place, so it asks for JSON; a plain form post (no JavaScript) still gets
+    sent back to the results."""
+    return request.accept_mimetypes.best_match(["application/json", "text/html"]) == "application/json"
+
+
+def _ranking_check_answer(entry: dict | None, error: str | None = None, code: int = 200):
+    if not _ranking_check_by_fetch():
+        return _ranking_check_back(entry)
+    if error and _ranking_job.result is None:
+        error = "Those results have gone, so nothing was changed. Run the check again."
+    return jsonify({"ok": False, "error": error} if error else {"ok": True, "status": entry["status"]}), code
+
+
 @app.route("/ranking-check/move", methods=["POST"])
 @_needs_spotify()
 def ranking_check_move(sp):
-    # The results page sends moves with fetch and updates the card in place,
-    # so it asks for JSON; a plain form post (no JavaScript) still gets
-    # sent back to the results.
-    wants_json = request.accept_mimetypes.best_match(["application/json", "text/html"]) == "application/json"
     entry = _ranking_check_entry(request.form.get("key"))
     tier = request.form.get("tier", type=int)
     move = next((m for m in entry["moves"] if m["tier"] == tier), None) if entry else None
     if entry is None or entry["status"] is not None or move is None:
-        if wants_json:
-            return jsonify({"ok": False, "error": "That song can't be moved from here - reload the results."}), 409
-        return _ranking_check_back(entry)
+        return _ranking_check_answer(entry, "That song can't be moved from here - reload the results.", 409)
 
     tiers = _ranking_job.result["tiers"]
     try:
         history_id = ranking_check_module.move_song(sp, entry, tiers, tier)
     except Exception:
-        if not wants_json:
+        if not _ranking_check_by_fetch():
             raise
         logger.exception("ranking check: moving '%s' failed", entry["name"])
-        return jsonify({"ok": False, "error": "Spotify didn't accept the move - try again."}), 502
+        return _ranking_check_answer(entry, "Spotify didn't accept the move - try again.", 502)
     verb = move["label"].split(" ", 1)[0]
     done = {"Add": "Added to", "Keep": "Now only in", "Move": "Moved to"}[verb]
-    entry["status"] = {"kind": "moved", "text": f"{done} {tiers[tier]['name']}", "history_id": history_id}
-    if wants_json:
-        return jsonify({"ok": True, "status": entry["status"], "removal_history_url": url_for("removal_history")})
-    return _ranking_check_back(entry)
+    entry["status"] = {"kind": "moved", "text": f"{done} {tiers[tier]['name']}", "tier": tier, "history_id": history_id}
+    return _ranking_check_answer(entry)
+
+
+@app.route("/ranking-check/undo", methods=["POST"])
+@_needs_spotify()
+def ranking_check_undo(sp):
+    entry = _ranking_check_entry(request.form.get("key"))
+    moved = entry["status"] if entry else None
+    if moved is None or moved["kind"] != "moved":
+        return _ranking_check_answer(entry, "That move can't be undone from here - reload the results.", 409)
+
+    try:
+        ranking_check_module.undo_move(sp, entry, _ranking_job.result["tiers"], moved["tier"], moved["history_id"])
+    except Exception:
+        if not _ranking_check_by_fetch():
+            raise
+        logger.exception("ranking check: undoing the move of '%s' failed", entry["name"])
+        return _ranking_check_answer(entry, "Spotify didn't accept it - try again.", 502)
+    entry["status"] = None
+    return _ranking_check_answer(entry)
 
 
 @app.route("/ranking-check/dismiss", methods=["POST"])
@@ -4385,7 +4423,7 @@ def playlist_overlap_scan(sp):
 def playlist_overlap_scan_result(sp):
     result = _overlap_job.result
     if result is None:
-        return redirect(url_for("playlist_overlap_picker"))
+        return _results_gone("playlist_overlap_picker")
     return render_template("playlist_overlap_result.html", **result)
 
 
@@ -4603,7 +4641,7 @@ def playlist_prepend_scan(sp):
 def playlist_prepend_scan_result(sp):
     result = _prepend_job.result
     if result is None:
-        return redirect(url_for("playlist_prepend_picker"))
+        return _results_gone("playlist_prepend_picker")
 
     return render_template(
         "playlist_prepend_result.html",
@@ -4620,7 +4658,7 @@ def playlist_prepend_scan_result(sp):
 def playlist_prepend_add(sp):
     result = _prepend_job.result
     if result is None:
-        return redirect(url_for("playlist_prepend_picker"))
+        return _results_gone("playlist_prepend_picker")
 
     to_add_by_uri = {t["uri"]: t for t in result["to_add"]}
     selected_uris = [uri for uri in request.form.getlist("track") if uri in to_add_by_uri]
@@ -4740,7 +4778,7 @@ def playlist_reorder_scan(sp):
 def playlist_reorder_scan_result(sp):
     result = _reorder_job.result
     if result is None:
-        return redirect(url_for("playlist_reorder_picker"))
+        return _results_gone("playlist_reorder_picker")
 
     tracks, proposal = result["tracks"], result["proposal"]
     rows = [
@@ -4767,7 +4805,7 @@ def playlist_reorder_scan_result(sp):
 def playlist_reorder_reroll(sp):
     result = _reorder_job.result
     if result is None:
-        return redirect(url_for("playlist_reorder_picker"))
+        return _results_gone("playlist_reorder_picker")
     if result["mode"] == "shuffle":
         _set_reorder_proposal(result, playlist_reorder_module.new_seed())
     return redirect(url_for("playlist_reorder_scan_result"))
@@ -4779,7 +4817,9 @@ def playlist_reorder_apply(sp):
     result = _reorder_job.result
     destination = request.form.get("destination")
     new_name = (request.form.get("name") or "").strip()[:100]
-    if result is None or destination not in ("in_place", "new") or (destination == "new" and not new_name):
+    if result is None:
+        return _results_gone("playlist_reorder_picker")
+    if destination not in ("in_place", "new") or (destination == "new" and not new_name):
         return redirect(url_for("playlist_reorder_picker"))
 
     return _start_job(
@@ -4894,11 +4934,17 @@ def cascade_auto_run_now(sp):
     )
 
 
+def _cascade_gone():
+    """Like _results_gone, but steps before this one may have been applied."""
+    flash("The Cascade was interrupted before this step changed anything. Start it again to carry on.")
+    return redirect(url_for("cascade_picker"))
+
+
 @app.route("/cascade/step")
 @_needs_spotify()
 def cascade_step(sp):
     if _cascade_run is None:
-        return redirect(url_for("cascade_picker"))
+        return _cascade_gone()
     if _cascade_run.is_done:
         return redirect(url_for("cascade_done"))
 
@@ -4910,7 +4956,7 @@ def cascade_step(sp):
 @_needs_spotify()
 def cascade_step_apply(sp):
     if _cascade_run is None:
-        return redirect(url_for("cascade_picker"))
+        return _cascade_gone()
 
     _cascade_run.apply_current(sp, request.form)
 

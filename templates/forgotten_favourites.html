@@ -5,9 +5,9 @@
 {% endblock %}
 {% block content %}
 <h1>Forgotten Favourites</h1>
+{% include "_messages.html" %}
 <p>
-    Find songs with many plays but none recently. Songs already in your library
-    are marked.
+    Songs you've played a lot, but not recently.
 </p>
 
 {% if needs_credentials %}

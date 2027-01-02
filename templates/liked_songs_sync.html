@@ -2,7 +2,7 @@
 margin: 0.75rem 0; } .combo label { display: block; margin-bottom: 0.25rem; }
 .combo .combo-input { width: 100%; max-width: 20rem; } {% endblock %} {% block content %}
 <h1>Liked Songs Sync</h1>
-<p>Keeps your Liked Songs in sync with the union of two playlists.</p>
+{% include "_messages.html" %}
 
 {% if needs_credentials %}
 {% include "_needs_spotify.html" %}
@@ -10,7 +10,7 @@ margin: 0.75rem 0; } .combo label { display: block; margin-bottom: 0.25rem; }
 <p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
 {% else %}
 <div id="configured-view" style="display: none">
-    <p id="comparing-text"></p>
+    <p id="configured-sentence"></p>
     <p>
         <a class="button" id="refresh-link" href="#">Refresh</a>
         <button class="button secondary" id="edit-btn" type="button">
@@ -24,7 +24,7 @@ margin: 0.75rem 0; } .combo label { display: block; margin-bottom: 0.25rem; }
 </div>
 
 <div id="picker-view" style="display: none">
-    <p>Pick two playlists to compare against your Liked Songs:</p>
+    <p>Make Liked Songs match these two combined</p>
     <p id="picker-loading"><span class="spinner"></span>Loading playlists…</p>
     <div id="picker-selects" style="display: none">
         <div class="combo">
@@ -79,12 +79,11 @@ margin: 0.75rem 0; } .combo label { display: block; margin-bottom: 0.25rem; }
     function showConfigured(saved) {
         document.getElementById("picker-view").style.display = "none";
         document.getElementById("configured-view").style.display = "block";
-        document.getElementById("comparing-text").textContent =
-            "Comparing '" +
-            saved.name1 +
-            "' and '" +
-            saved.name2 +
-            "' with your Liked Songs.";
+        document.getElementById("configured-sentence").replaceChildren(
+            "Make Liked Songs match ",
+            ...boldNames([saved.name1, saved.name2]),
+            " combined",
+        );
         const refreshLink = document.getElementById("refresh-link");
         refreshLink.href =
             "{{ url_for('diff') }}?playlist_id_1=" +

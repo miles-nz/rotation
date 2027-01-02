@@ -2,10 +2,7 @@
 {% block title %}Most Played - rotation{% endblock %}
 {% block content %}
 <h1>Most Played</h1>
-<p>
-    Your most-scrobbled tracks, artists or albums. Only tracks can be added to a
-    playlist.
-</p>
+{% include "_messages.html" %}
 
 {% if needs_credentials %}
 {% include "_needs_spotify.html" %}
@@ -41,13 +38,12 @@
 </fieldset>
 
 <fieldset>
-    <legend>Where (all conditions must match)</legend>
-    <p class="hint">Conditions search beyond your top results until enough match.</p>
+    <legend>Where all of these match</legend>
     <p class="hint" id="switch-hint" style="display: none">
         Switching type clears the conditions below.
     </p>
     <p class="hint" id="history-hint" style="display: none">
-        First Played and Last Played need your full listening history.
+        For First Played and Last Played.
         {{ history_note }}
     </p>
     <div id="criteria-list"></div>

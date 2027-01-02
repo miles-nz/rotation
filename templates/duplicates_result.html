@@ -1,122 +1,122 @@
-{% extends "base.html" %} {% block title %}Duplicates - rotation{% endblock %}
+{% extends "base.html" %}
+{% from "_hide.html" import hide %}
+{% block title %}Duplicates - rotation{% endblock %}
 {% block extra_style %}
-.dup-title { font-weight: bold; margin-bottom: 0.5rem; }
-.dup-embed { border-radius: var(--radius-lg); overflow: hidden; height: 80px; margin-bottom: 0.5rem; background: var(--bg); }
+.dup-title { font-weight: bold; }
+.dup-embed { border-radius: var(--radius-lg); overflow: hidden; height: 80px; margin: 0.5rem 0; background: var(--bg); }
 .dup-embed iframe { display: block; border: none; }
-.occurrence { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; cursor: pointer; }
-.occurrence .playlist-name { flex: 1; }
-.occurrence .added-date { color: var(--muted); font-size: var(--size-sm); text-align: right; white-space: nowrap; }
-.copies-note { display: block; color: var(--muted); font-size: var(--size-sm); }
+.occurrence { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.4rem 0; }
+.occurrence .track-meta { display: block; margin-top: 0.1rem; }
+.occurrence:has(:checked) .playlist-name { color: var(--muted); text-decoration: line-through; }
+.occurrence .pill { padding: 0.45rem 1rem; }
+.occurrence .pill:has(:checked) { background: var(--accent-fill); color: var(--on-accent); }
+.pill { position: relative; }
+.pill:has(:focus-visible) { outline: 2px solid var(--accent); }
 .release + .release { margin-top: 1rem; }
-.release-title { color: var(--muted); font-size: var(--size-md); margin-bottom: 0.4rem; }
-.not-duplicate { color: var(--muted); }
-{% endblock %} {% block content %}
+.release-title { color: var(--muted); font-size: var(--size-md); margin: 0.5rem 0 0.4rem; }
+.dup-all { margin: 0.4rem 0 0; font-size: var(--size-sm); }
+{% endblock %}
+{% block content %}
 <h1>Duplicates</h1>
 
 {% if cascade_step %}
 <p class="cascade-banner">
     Step {{ cascade_step }} of {{ cascade_total }} - {{ cascade_label }}
 </p>
-{% endif %} {% if not duplicates %} {% if cascade_step %}
-<p class="hint">No duplicates found across these playlists.</p>
+{% endif %}
+{% if not duplicates %}
+<p class="hint">No duplicates found.</p>
+{% if cascade_step %}
 <form method="post" action="{{ form_action or url_for('duplicates_remove') }}">
     <button class="button" type="submit">Continue</button>
 </form>
 {% else %}
-<p class="hint">No duplicates found across the selected playlists.</p>
 <p><a class="button" href="{{ url_for('duplicates_picker') }}">Back</a></p>
-{% endif %} {% else %}
-{% set exact = duplicates|selectattr("kind", "equalto", "exact")|list %} {%
-set releases = duplicates|selectattr("kind", "equalto", "release")|list %} {%
-macro occurrence_rows(release) %} {% for occ in release.occurrences %} {# One
-row per playlist: Spotify removes every copy of a track from a playlist at once.
-#} {% set earlier = release.occurrences[:loop.index0]|map(attribute="playlist_id")|list %}
-{% if occ.playlist_id not in earlier %} {% set copies =
-release.occurrences|selectattr("playlist_id", "equalto", occ.playlist_id)|list %}
-<label class="occurrence">
-    <input
-        type="checkbox"
-        name="keep"
-        value="{{ occ.playlist_id }}::{{ release.uri }}"
-        checked
-    />
-    <input
-        type="hidden"
-        name="shown"
-        value="{{ occ.playlist_id }}::{{ release.uri }}"
-    />
-    <span class="playlist-name"
-        >{{ occ.playlist_name }}{% if copies|length > 1 %}
-        <span class="copies-note"
-            >In this playlist {{ 'twice' if copies|length == 2 else
-            copies|length ~ ' times' }}. Unticking removes {{ 'both' if
-            copies|length == 2 else 'all ' ~ copies|length }} copies.</span
-        >{% endif %}</span
-    >
-    <span class="added-date"
-        >added {% for copy in copies %}{{ copy.added_at[:10] if copy.added_at
-        else 'unknown date' }}{% if not loop.last %}<br />{% endif %}{% endfor %}</span
-    >
-</label>
-{% endif %} {% endfor %} {% endmacro %} {% macro not_duplicate_row(dup) %}
-<label class="occurrence not-duplicate">
-    <input type="checkbox" name="not_duplicate" value="{{ dup.key }}" />
-    <span>Not a duplicate - don't show again</span>
-</label>
+{% endif %}
+{% else %}
+{% set exact = duplicates | selectattr("kind", "equalto", "exact") | list %}
+{% set releases = duplicates | selectattr("kind", "equalto", "release") | list %}
+
+{% macro occurrence_rows(release) %}
+{% for occ in release.occurrences %}
+{# One row per playlist: Spotify removes every copy of a track from a playlist at once. #}
+{% set earlier = release.occurrences[:loop.index0] | map(attribute="playlist_id") | list %}
+{% if occ.playlist_id not in earlier %}
+{% set copies = release.occurrences | selectattr("playlist_id", "equalto", occ.playlist_id) | list %}
+{% set remove = "Remove" if copies | length == 1 else "Remove both" if copies | length == 2 else "Remove all " ~ copies | length %}
+<div class="occurrence">
+    <div>
+        <span class="playlist-name">{{ occ.playlist_name }}</span>
+        <span class="track-meta">Added {% for copy in copies %}{{ copy.added_at[:10] if copy.added_at else 'unknown date' }}{{ ' and ' if loop.revindex == 2 else ', ' if not loop.last }}{% endfor %}</span>
+    </div>
+    <label class="pill">
+        <input
+            type="checkbox"
+            class="visually-hidden"
+            name="remove"
+            value="{{ occ.playlist_id }}::{{ release.uri }}"
+            aria-label="{{ remove }} from {{ occ.playlist_name }}"
+        />
+        {{ remove }}
+    </label>
+</div>
+{% endif %}
+{% endfor %}
 {% endmacro %}
-<p>
-    {% if exact %}Found {{ exact|length }} track{{ 's' if exact|length != 1
-    else '' }} that {{ 'appear' if exact|length != 1 else 'appears' }} more
-    than once{% endif %}{% if exact and releases %}, and {% elif
-    releases %}Found {% endif %}{% if releases %}{{ releases|length }}
-    song{{ 's' if releases|length != 1 else '' }} on more than one
-    release{% endif %}. Untick the playlists you want to remove each from, or
-    mark it as not a duplicate so it isn't shown again unless another copy
-    turns up.
-</p>
+
+{% macro head(dup) %}
+<div class="hide-head">
+    <div>
+        <div class="dup-title">{{ dup.artists }} – {{ dup.name }}</div>
+        <span class="hidden-note">Hidden unless another copy turns up</span>
+    </div>
+    {{ hide("not_duplicate", dup.key, dup.name) }}
+</div>
+{% endmacro %}
+
+{% macro all_warning() %}
+<p class="warning dup-all" role="status" hidden>This removes every copy listed.</p>
+{% endmacro %}
+
 <form method="post" action="{{ form_action or url_for('duplicates_remove') }}">
-    {% for dup in exact %} {% set release = dup.releases[0] %}
-    <div class="dup-group list-row">
-        <div class="dup-title">{{ dup.artists }} – {{ dup.name }}</div>
-        <div class="dup-embed" data-spotify-embed data-uri="{{ release.uri }}"></div>
-        {{ occurrence_rows(release) }} {{ not_duplicate_row(dup) }}
-    </div>
-    {% endfor %} {% if releases %}
-    <h2>Same song, different release</h2>
-    <p class="hint">
-        The same artists and title, with lengths within a couple of seconds,
-        but from different albums or singles.
-    </p>
-    {% for dup in releases %}
-    <div class="dup-group list-row">
-        <div class="dup-title">{{ dup.artists }} – {{ dup.name }}</div>
-        {% for release in dup.releases %}
-        <div class="release">
-            <div class="release-title">
-                {% if release.name != dup.name %}{{ release.name }} · {% endif
-                %}{{ release.album or 'Unknown album' }} · {{
-                release.duration_ms|duration }}
-            </div>
-            <div
-                class="dup-embed"
-                data-spotify-embed
-                data-uri="{{ release.uri }}"
-            ></div>
+    {% if exact %}
+    <h2>Same track ({{ exact | length }})</h2>
+    {% for dup in exact %}
+    {% set release = dup.releases[0] %}
+    <div class="dup-group hideable list-row">
+        {{ head(dup) }}
+        <div class="hide-body">
+            <div class="dup-embed" data-spotify-embed data-uri="{{ release.uri }}"></div>
             {{ occurrence_rows(release) }}
+            {{ all_warning() }}
         </div>
-        {% endfor %} {{ not_duplicate_row(dup) }}
     </div>
-    {% endfor %} {% endif %}
+    {% endfor %}
+    {% endif %}
+    {% if releases %}
+    <h2>Same song, different release ({{ releases | length }})</h2>
+    {% for dup in releases %}
+    <div class="dup-group hideable list-row">
+        {{ head(dup) }}
+        <div class="hide-body">
+            {% for release in dup.releases %}
+            <div class="release">
+                <div class="release-title">
+                    {% if release.name != dup.name %}{{ release.name }} · {% endif %}{{ release.album or 'Unknown album' }} · {{ release.duration_ms | duration }}
+                </div>
+                <div class="dup-embed" data-spotify-embed data-uri="{{ release.uri }}"></div>
+                {{ occurrence_rows(release) }}
+            </div>
+            {% endfor %}
+            {{ all_warning() }}
+        </div>
+    </div>
+    {% endfor %}
+    {% endif %}
     <div class="action-bar">
         <div class="buttons">
-            <button class="button" type="submit" id="apply-submit">
-                Continue without removing
-            </button>
-            <a
-                class="button secondary"
-                href="{{ cancel_url or url_for('duplicates_picker') }}"
-                >Cancel</a
-            >
+            <button class="button" type="submit" id="apply-submit">{{ 'Continue' if cascade_step else 'Remove' }}</button>
+            <a class="button secondary" href="{{ cancel_url or url_for('duplicates_picker') }}">Cancel</a>
         </div>
     </div>
 </form>
@@ -125,33 +125,29 @@ release.occurrences|selectattr("playlist_id", "equalto", occ.playlist_id)|list %
 <script src="{{ url_for('static', filename='action_bar.js') }}"></script>
 <script>
     (function () {
+        const inCascade = {{ (cascade_step is defined and cascade_step is not none) | tojson }};
         const submitButton = document.getElementById("apply-submit");
-        const checkboxes = Array.from(document.querySelectorAll('input[name="keep"]'));
-        const marks = document.querySelectorAll('input[name="not_duplicate"]');
-        function updateLabel() {
-            // A track listed twice for one playlist is removed once.
-            const removing = new Set(checkboxes.filter((c) => !c.checked).map((c) => c.value)).size;
-            const anyMarked = Array.from(marks).some((c) => c.checked);
-            submitButton.textContent = removing
-                ? `Remove ${trackCount(removing)}`
-                : anyMarked
-                  ? "Save"
-                  : "Continue without removing";
-        }
-        checkboxes.forEach((c) => c.addEventListener("change", updateLabel));
-        // A song that's not a duplicate keeps every copy.
-        marks.forEach((mark) => {
-            mark.addEventListener("change", () => {
-                mark.closest(".dup-group")
-                    .querySelectorAll('input[name="keep"]')
-                    .forEach((keep) => {
-                        if (mark.checked) keep.checked = true;
-                        keep.disabled = mark.checked;
-                    });
-                updateLabel();
+        const groups = Array.from(document.querySelectorAll(".dup-group"));
+
+        function update() {
+            let removing = 0;
+            let hiding = 0;
+            groups.forEach((group) => {
+                const removes = Array.from(group.querySelectorAll('[name="remove"]'));
+                const ticked = removes.filter((c) => c.checked).length;
+                group.querySelector(".dup-all").hidden = ticked < removes.length;
+                // A hidden song keeps every copy, whatever was ticked before.
+                if (group.querySelector('[name="not_duplicate"]').checked) hiding += 1;
+                else removing += ticked;
             });
-        });
-        updateLabel();
+            submitButton.textContent = actionLabel({ verb: "Remove", count: removing, hiding, hidden: `${hiding} song${hiding === 1 ? "" : "s"}`, idle: inCascade ? "Continue" : "Remove" });
+            // A Cascade can go on to its next step with nothing chosen here.
+            submitButton.disabled = !inCascade && !removing && !hiding;
+        }
+        submitButton.form.addEventListener("change", update);
+        // Going back to the page can bring its ticks back too.
+        window.addEventListener("pageshow", update);
+        update();
     })();
 </script>
 {% endif %} {% endblock %}

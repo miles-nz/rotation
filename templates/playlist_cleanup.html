@@ -2,10 +2,7 @@
 {% block title %}Playlist Cleanup - rotation{% endblock %}
 {% block content %}
 <h1>Playlist Cleanup</h1>
-<p>
-    Pick a playlist and a rule for what to keep. Anything that doesn't match
-    gets removed.
-</p>
+{% include "_messages.html" %}
 
 {% if needs_credentials %}
 {% include "_needs_spotify.html" %}
@@ -13,8 +10,7 @@
 <p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
 {% else %}
 <div id="configured-view" style="display: none">
-    <p id="configured-playlist"></p>
-    <p id="configured-criteria"></p>
+    <p id="configured-sentence"></p>
     <p>
         <a class="button" id="scan-link" href="#">Find Tracks to Remove</a>
         <button class="button secondary" id="edit-btn" type="button">
@@ -43,11 +39,10 @@
     </fieldset>
 
     <fieldset>
-        <legend>Keep tracks where</legend>
+        <legend>Keep songs where</legend>
         <div id="criteria-container"></div>
         <p class="hint">
-            Everything in the playlist that doesn't match this rule will be
-            removed.
+            The rest get removed.
         </p>
     </fieldset>
 
@@ -86,10 +81,11 @@
         document.getElementById("picker-view").style.display = "none";
         document.getElementById("configured-view").style.display = "block";
 
-        document.getElementById("configured-playlist").textContent =
-            "Playlist: " + saved.playlistName;
-        document.getElementById("configured-criteria").textContent =
-            "Keep tracks where " + describeCriterion(saved);
+        document.getElementById("configured-sentence").replaceChildren(
+            "Keep songs in ",
+            ...boldNames([saved.playlistName]),
+            " where " + describeCriterion(saved) + ", and remove the rest",
+        );
 
         const params = new URLSearchParams();
         params.set("playlist_id", saved.playlistId);

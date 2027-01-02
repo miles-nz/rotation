@@ -131,6 +131,46 @@ def test_a_result_page_with_no_result_goes_back(demo_app, path, tool):
     assert (response.status_code, response.request.path) == (200, tool)
 
 
+# The forms on them. Restarting the app loses the results, and so does sending one twice.
+APPLIES = {
+    "/liked-songs-sync/apply": "/liked-songs-sync",
+    "/duplicates/remove": "/duplicates",
+    "/playlist-filter/apply": "/playlist-filter",
+    "/playlist-cleanup/remove": "/playlist-cleanup",
+    "/playlist-diff/add": "/playlist-diff",
+    "/playlist-search/apply": "/playlist-search",
+    "/album-swap/apply": "/album-swap",
+    "/most-played/apply": "/most-played",
+    "/forgotten-favourites/apply": "/forgotten-favourites",
+    "/find-more/apply": "/find-more",
+    "/old-songs/apply": "/old-songs",
+    "/ranking-check/move": "/ranking-check",
+    "/ranking-check/undo": "/ranking-check",
+    "/ranking-check/dismiss": "/ranking-check",
+    "/playlist-prepend/add": "/playlist-prepend",
+    "/playlist-reorder/apply": "/playlist-reorder",
+    "/playlist-reorder/reroll": "/playlist-reorder",
+    "/cascade/step/apply": "/cascade",
+}
+GONE = ("Those results have gone", "The Cascade was interrupted")
+
+
+@pytest.mark.parametrize("path, tool", APPLIES.items())
+def test_a_form_whose_results_have_gone_says_so(demo_app, path, tool):
+    before = demo_app.playlists()
+    response = demo_app.browser.post(path, data={"key": "a", "tier": 0}, follow_redirects=True)
+    assert (response.status_code, response.request.path) == (200, tool)
+    assert sum(response.text.count(message) for message in GONE) == 1
+    assert demo_app.playlists() == before
+    assert not any(message in demo_app.browser.get(tool).text for message in GONE)  # only said once
+
+
+@pytest.mark.parametrize("path, tool", [(path, tool) for path, tool in RESULTS.items() if tool in APPLIES.values() and path not in ("/playlist-reorder/apply/result", "/cascade/done")])
+def test_a_result_page_whose_results_have_gone_says_so(demo_app, path, tool):
+    page = demo_app.browser.get(path, follow_redirects=True).text
+    assert any(message in page for message in GONE)
+
+
 # --- Scans, with something missing ---
 
 CRITERION = {"field": "release_year", "operator": "is", "value": "2020", "value2": ""}

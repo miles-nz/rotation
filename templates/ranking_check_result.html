@@ -8,8 +8,9 @@
 .rank-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
 .rank-actions form { display: inline; margin: 0; }
 .rank-actions .button { margin: 0; }
-.rank-status { margin-top: 0.75rem; font-weight: 600; }
-.rank-status form { display: inline; }
+.rank-status { font-weight: 600; }
+.rank-actions [hidden], .rank-actions[hidden] { display: none; }
+.rank-undo { margin: 0 -0.6rem 0 0; }
 .rank-preview { margin-top: 0.35rem; }
 .rank-preview summary { width: fit-content; padding: 0.4rem 0.6rem 0.4rem 0; font-size: var(--size-md); color: var(--muted); }
 @media (hover: hover) { .rank-preview summary:hover { color: var(--text); } }
@@ -119,10 +120,7 @@ body { --song: #60a5fa; --sev-1: #facc15; --sev-2: #fb923c; --sev-3: #f87171; }
 <p class="hint">{{ year_playlist_name }} has too few ranked songs to compare with plays this year.</p>
 {% endif %}
 {% if dismissed_hidden %}
-<p class="hint">
-    {{ dismissed_hidden }} song{{ 's' if dismissed_hidden != 1 else '' }} you marked as fine
-    {{ 'are' if dismissed_hidden != 1 else 'is' }} hidden. <a href="{{ url_for('ranking_check_picker') }}">See the list</a>.
-</p>
+<p class="hint"><a href="{{ url_for('ranking_check_picker') }}">{{ dismissed_hidden }} hidden</a></p>
 {% endif %}
 
 {% if all_total %}
@@ -154,8 +152,7 @@ body { --song: #60a5fa; --sev-1: #facc15; --sev-2: #fb923c; --sev-3: #f87171; }
     {% else %}
     Found {{ total_flagged }} song{{ 's' if total_flagged != 1 else '' }} to check, strongest first.
     {% endif %}
-    Moving a song removes it from its other ranking playlists and adds it to the
-    bottom of the new one. {{ year_playlist_name }} isn't reordered.
+    Moving a song takes it out of its other ranking playlists.
 </p>
 <details class="how">
     <summary>How this works</summary>
@@ -182,16 +179,30 @@ body { --song: #60a5fa; --sev-1: #facc15; --sev-2: #fb923c; --sev-3: #f87171; }
 </details>
 
 {% for r in results %}
+{# A hidden one closes up to its name, as the other tools' do (see _hide.html). #}
+{% set hidden = r.status and r.status.kind == 'dismissed' %}
 <div class="rank-song list-row" id="song-{{ r.key | replace(':', '-') }}">
     <div class="rank-head">
         <div class="rank-title">
             {{ r.artists }} – {{ r.name }}{% if r.explicit %}<span class="explicit-badge">E</span>{% endif %}
         </div>
+        {% if hidden %}
+        <form class="rank-undo" method="post" action="{{ url_for('ranking_check_restore') }}">
+            <input type="hidden" name="key" value="{{ r.key }}" />
+            {% if played_more %}<input type="hidden" name="played_more" value="1" />{% endif %}
+            <input type="hidden" name="from" value="result" />
+            <button class="quiet" type="submit" aria-label="Undo hiding {{ r.name }}">Undo</button>
+        </form>
+        {% else %}
         <div class="meter meter-{{ r.strength_label | lower }}" title="Strength {{ r.score }} of {{ meter_max }}">
             <span class="meter-cells">{% for i in range(meter_max) %}<span class="meter-cell{{ ' on' if i < r.score else '' }}"></span>{% endfor %}</span>
             <span class="meter-label">{{ r.strength_label }}</span>
         </div>
+        {% endif %}
     </div>
+    {% if hidden %}
+    <div class="track-meta">Hidden until {{ r.status.until[:10] }}, unless it moves</div>
+    {% else %}
     <div class="track-meta">
         {% if r.tiers %}
         {% for t in r.tiers %}In {{ t.name }}{% if t.added %} since {{ t.added }}{% endif %}{{ ', ' if not loop.last else '' }}{% endfor %}
@@ -225,47 +236,37 @@ body { --song: #60a5fa; --sev-1: #facc15; --sev-2: #fb923c; --sev-3: #f87171; }
     <p class="rank-reorder hint">{{ line }}</p>
     {% endfor %}
 
-    {% if r.status and r.status.kind == 'moved' %}
-    <p class="rank-status">
-        ✓ {{ r.status.text }}
-        {% if r.status.history_id %}
-        <span class="track-meta">- the removal is in <a href="{{ url_for('removal_history') }}">Removal History</a></span>
-        {% endif %}
-    </p>
-    {% elif r.status and r.status.kind == 'dismissed' %}
-    <div class="rank-status">
-        Marked as fine - it won't be flagged again before {{ r.status.until[:10] }}, as long as it stays
-        {{ 'in ' ~ (r.tiers | map(attribute='name') | join(', ')) if r.tiers else 'out of the ranking playlists' }}.
-        <form method="post" action="{{ url_for('ranking_check_restore') }}">
+    {% set moved = r.status and r.status.kind == 'moved' %}
+    <div class="rank-actions rank-moved"{{ '' if moved else ' hidden' }}>
+        <span class="rank-status" role="status">{{ '✓ ' ~ r.status.text if moved else '' }}</span>
+        <form method="post" action="{{ url_for('ranking_check_undo') }}" class="in-place">
             <input type="hidden" name="key" value="{{ r.key }}" />
             {% if played_more %}<input type="hidden" name="played_more" value="1" />{% endif %}
-            <input type="hidden" name="from" value="result" />
-            <button class="button secondary" type="submit">Undo</button>
+            <button class="quiet" type="submit" data-busy="Undoing…" aria-label="Undo moving {{ r.name }}">Undo</button>
         </form>
     </div>
-    {% else %}
-    <div class="rank-actions">
+    <div class="rank-actions rank-choices"{{ ' hidden' if moved else '' }}>
         {% for m in r.moves %}
-        <form method="post" action="{{ url_for('ranking_check_move') }}" class="move-form">
+        <form method="post" action="{{ url_for('ranking_check_move') }}" class="in-place">
             <input type="hidden" name="key" value="{{ r.key }}" />
             {% if played_more %}<input type="hidden" name="played_more" value="1" />{% endif %}
             <input type="hidden" name="tier" value="{{ m.tier }}" />
-            <button class="button" type="submit">{{ m.label }}</button>
+            <button class="button" type="submit" data-busy="Moving…">{{ m.label }}</button>
         </form>
         {% endfor %}
         <form method="post" action="{{ url_for('ranking_check_dismiss') }}">
             <input type="hidden" name="key" value="{{ r.key }}" />
             {% if played_more %}<input type="hidden" name="played_more" value="1" />{% endif %}
-            <button class="button secondary" type="submit">This is fine</button>
+            <button class="quiet" type="submit" aria-label="Hide {{ r.name }}">Hide</button>
         </form>
         {% if r.is_local %}
         <span class="track-meta">Local file - Spotify can't add it to another playlist, so move it yourself.</span>
         {% endif %}
     </div>
-    {% endif %}
     <details class="rank-preview" data-uri="{{ r.uri }}">
         <summary>Preview</summary>
     </details>
+    {% endif %}
 </div>
 {% endfor %}
 
@@ -290,26 +291,29 @@ body { --song: #60a5fa; --sev-1: #facc15; --sev-2: #fb923c; --sev-3: #f87171; }
     });
 
     // Stop a second click on the same song while its form is sent.
-    document.querySelectorAll(".rank-actions form:not(.move-form)").forEach((form) => {
+    document.querySelectorAll(".rank-actions form:not(.in-place)").forEach((form) => {
         form.addEventListener("submit", () => {
             form.closest(".rank-actions").querySelectorAll("button").forEach((b) => (b.disabled = true));
         });
     });
 
-    // Moves take several seconds of Spotify calls, so they're sent without
-    // leaving the page: the card says "Moving…" and then shows the result,
-    // and other songs can be moved meanwhile (the server runs them one at a
-    // time). Without JavaScript the form still posts and comes back here.
-    document.querySelectorAll("form.move-form").forEach((form) => {
+    // Moves take several seconds of Spotify calls, so they and their Undo are
+    // sent without leaving the page: the button says "Moving…" and then the
+    // card shows the result, and other songs can be moved meanwhile (the server
+    // runs them one at a time). Without JavaScript the form still posts and
+    // comes back here.
+    document.querySelectorAll("form.in-place").forEach((form) => {
         form.addEventListener("submit", async (e) => {
             e.preventDefault();
+            const card = form.closest(".rank-song");
             const actions = form.closest(".rank-actions");
             const buttons = actions.querySelectorAll("button");
             const clicked = form.querySelector("button");
             const label = clicked.textContent;
             buttons.forEach((b) => (b.disabled = true));
-            clicked.textContent = "Moving…";
+            clicked.textContent = clicked.dataset.busy;
             actions.querySelector(".rank-error")?.remove();
+            let error = null;
             try {
                 const resp = await fetch(form.action, {
                     method: "POST",
@@ -320,34 +324,27 @@ body { --song: #60a5fa; --sev-1: #facc15; --sev-2: #fb923c; --sev-3: #f87171; }
                     window.location = "{{ url_for('home') }}";
                     return;
                 }
-                let data = null;
-                try {
-                    data = await resp.json();
-                } catch (_) {}
+                const data = await resp.json().catch(() => null);
                 if (!resp.ok || !data || !data.ok) {
-                    throw new Error((data && data.error) || "Couldn't move it - try again.");
+                    throw new Error((data && data.error) || "That didn't work - try again.");
                 }
-                const status = document.createElement("p");
-                status.className = "rank-status";
-                status.textContent = "✓ " + data.status.text;
-                if (data.status.history_id) {
-                    const note = document.createElement("span");
-                    note.className = "track-meta";
-                    note.append(" - the removal is in ");
-                    const link = document.createElement("a");
-                    link.href = data.removal_history_url;
-                    link.textContent = "Removal History";
-                    note.append(link);
-                    status.append(" ", note);
-                }
-                actions.replaceWith(status);
+                const moved = card.querySelector(".rank-moved");
+                const choices = card.querySelector(".rank-choices");
+                moved.hidden = !data.status;
+                choices.hidden = Boolean(data.status);
+                moved.querySelector(".rank-status").textContent = data.status ? "✓ " + data.status.text : "";
             } catch (err) {
-                buttons.forEach((b) => (b.disabled = false));
-                clicked.textContent = label;
-                const message = document.createElement("span");
-                message.className = "rank-error warning";
-                message.textContent = err.message;
-                actions.append(message);
+                error = document.createElement("span");
+                error.className = "rank-error warning";
+                error.textContent = err.message;
+                actions.append(error);
+            }
+            buttons.forEach((b) => (b.disabled = false));
+            clicked.textContent = label;
+            // The button that was pressed has gone, so what replaced it has the
+            // focus, unless you've moved on to another song.
+            if (!error && (document.activeElement === document.body || actions.contains(document.activeElement))) {
+                card.querySelector(".rank-actions:not([hidden]) button").focus({ preventScroll: true });
             }
         });
     });

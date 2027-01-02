@@ -5,9 +5,8 @@
 <h1>Done</h1>
 {% if destination == 'in_place' %}
 <p>
-    Reordered "{{ name }}" with {{ moves }} move{{ 's' if moves != 1 else '' }}. If it isn't what you
-    wanted, roll it back from <a href="{{ url_for('snapshots_page') }}">Snapshots</a>
-    (the snapshot from just before is tagged "before a reorder").
+    Reordered "{{ name }}" with {{ moves }} move{{ 's' if moves != 1 else '' }}. You can roll it back from
+    <a href="{{ url_for('snapshots_page') }}">Snapshots</a>.
 </p>
 {% else %}
 <p>

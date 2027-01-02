@@ -1,11 +1,9 @@
 {% extends "base.html" %}
+{% from "_hide.html" import hidden_list, hidden_row %}
 {% block title %}Duplicate Finder - rotation{% endblock %}
 {% block content %}
 <h1>Duplicate Finder</h1>
-<p>
-    Finds tracks that appear in more than one of the playlists you pick, so you
-    can remove the extra copies.
-</p>
+{% include "_messages.html" %}
 
 {% if needs_credentials %}
 {% include "_needs_spotify.html" %}
@@ -13,12 +11,11 @@
 <p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
 {% else %}
 <div id="configured-view" style="display: none">
-    <p>Checking these playlists for duplicates:</p>
-    <ul id="configured-list"></ul>
+    <p id="configured-sentence"></p>
     <p>
         <a class="button" id="scan-link" href="#">Find Duplicates</a>
         <button class="button secondary" id="edit-btn" type="button">
-            Edit playlists
+            Edit
         </button>
     </p>
     <p class="default-note">
@@ -28,7 +25,7 @@
 </div>
 
 <div id="picker-view" style="display: none">
-    <p>Pick two or more playlists to compare:</p>
+    <p>Songs in more than one of</p>
     <p id="picker-loading"><span class="spinner"></span>Loading playlists…</p>
     <div id="picker-selects" style="display: none">
         <div id="combo-list"></div>
@@ -56,27 +53,11 @@
 </div>
 
 {% if not_duplicates %}
-<h2>Not duplicates</h2>
-<p class="hint">
-    You marked these as not duplicates, so they aren't shown unless another
-    copy turns up - in another playlist, or on another release.
-</p>
-<ul>
+{% call hidden_list(not_duplicates | length) %}
     {% for m in not_duplicates %}
-    <li>
-        {{ m.artists }} – {{ m.name }}
-        <span class="track-meta">in {{ m.playlist_names | join(', ') }}</span>
-        <form
-            method="post"
-            action="{{ url_for('duplicates_unmark') }}"
-            style="display: inline"
-        >
-            <input type="hidden" name="key" value="{{ m.key }}" />
-            <button class="button secondary" type="submit">Un-mark</button>
-        </form>
-    </li>
+    {{ hidden_row(url_for('duplicates_unmark'), {"key": m.key}, m.artists ~ " – " ~ m.name, m.playlist_names | join(', ')) }}
     {% endfor %}
-</ul>
+{% endcall %}
 {% endif %}
 
 <script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>
@@ -94,13 +75,9 @@
         document.getElementById("picker-view").style.display = "none";
         document.getElementById("configured-view").style.display = "block";
 
-        const list = document.getElementById("configured-list");
-        list.innerHTML = "";
-        saved.forEach((p) => {
-            const li = document.createElement("li");
-            li.textContent = p.name;
-            list.appendChild(li);
-        });
+        document
+            .getElementById("configured-sentence")
+            .replaceChildren("Songs in more than one of ", ...boldNames(saved.map((p) => p.name)));
 
         const params = saved
             .map((p) => "playlist_id=" + encodeURIComponent(p.id))

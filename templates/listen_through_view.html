@@ -9,7 +9,6 @@
 {{ nav(view) }}
 
 {% if view == "songs" %}
-<p class="hint">Every song in the order, and where it stands. Heard songs are newest first; the rest are in the order they'll come.</p>
 <form class="lt-filter" method="get" action="{{ url_for('listen_through_songs') }}">
     <input type="hidden" name="status" value="{{ status }}" />
     <input type="search" name="q" value="{{ q }}" placeholder="Find a song, artist or album" />
@@ -38,10 +37,8 @@
 
 {% elif view == "order" %}
 <p class="hint">
-    Songs you played that weren't next in line. <strong>Played ahead</strong> is a song {{ jump_min }} or more
-    songs further on than the next one still due (a few skipped songs in between doesn't count);
-    <strong>Went back</strong> is a song you'd skipped that you then played; <strong>Played again</strong>
-    is a repeat of one you'd already heard.
+    <strong>Played ahead</strong>: {{ jump_min }} or more songs further on than the next one due.
+    <strong>Went back</strong>: a song you'd skipped, then played.
 </p>
 <p class="choices">
     {% for key, label in kinds %}
@@ -59,9 +56,7 @@
 
 {% elif view == "outside" %}
 <p class="hint">
-    What you've played since the start that isn't a song in the order: other music, songs left out of the
-    list, or a song whose name Last.fm wrote differently. Where a title matches a song in the order,
-    it's shown as "close to".
+    Everything else you've played since the start. "Close to" marks a title that matches one in the order.
 </p>
 <form class="lt-filter" method="get" action="{{ url_for('listen_through_outside') }}">
     <input type="search" name="q" value="{{ q }}" placeholder="Find an artist or song" />
@@ -79,7 +74,6 @@
 {{ pager("listen_through_outside", page, pages, {"q": q or None}) }}
 
 {% elif view == "artists" %}
-<p class="hint">Each artist's songs in the order, by the first artist credited.</p>
 <form class="lt-filter" method="get" action="{{ url_for('listen_through_artists') }}">
     <input type="hidden" name="sort" value="{{ sort }}" />
     <input type="search" name="q" value="{{ q }}" placeholder="Find an artist" />
@@ -106,10 +100,7 @@
 {{ pager("listen_through_artists", page, pages, {"sort": sort, "q": q or None}) }}
 {% elif view == "recent" %}
 <p class="hint">
-    Everything you've played since the start, newest first. <strong>In order</strong> is a song that was next
-    in line, give or take a few passed over (less than {{ jump_min }} songs ahead). <strong>Out of order</strong>
-    is a song played {{ jump_min }} or more songs ahead, a skipped song you went back to, or a repeat.
-    <strong>Outside the list</strong> isn't in the order at all.
+    <strong>Out of order</strong>: {{ jump_min }} or more songs ahead, a skipped song you went back to, or a repeat.
 </p>
 <p class="choices">
     {% for key, label in groups %}
@@ -127,8 +118,7 @@
 
 {% elif view == "days" %}
 <p class="hint">
-    Songs heard each day (a song counts on the day you first play it), and other plays: repeats, and songs
-    outside the order. Days are in your browser's timezone.
+    A song counts as heard on the day you first play it. Other plays are repeats and songs outside the order.
 </p>
 <p id="days-summary"></p>
 <table class="lt-table lt-days" id="days-table" style="display: none;">
@@ -193,8 +183,7 @@
 
 {% elif view == "albums" %}
 <p class="hint">
-    Albums you've started, by how much of the album's songs in the order you've heard (skipped songs count
-    as not heard). Albums with nothing heard aren't shown.
+    Only albums you've started. Skipped songs count as not heard.
 </p>
 <p class="choices">
     <a href="{{ url_for('listen_through_albums', sort=sort, q=q or None) }}"{% if not finished %} aria-current="true"{% endif %}>In progress {{ "{:,}".format(totals.progress) }}</a>

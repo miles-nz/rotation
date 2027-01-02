@@ -9,8 +9,7 @@ body { max-width: 75rem; }
 <p class="hint">
     Your {{ count }} most played song{{ 's' if count != 1 else '' }} of {{ year }}
     released before {{ year }}{% if min_plays %}, played at least {{ min_plays }}
-    time{{ 's' if min_plays != 1 else '' }}{% endif %}{% if discovered_only %}, first played in {{ year }}{% endif %}. Release years use the
-    version already in your playlists when there is one.
+    time{{ 's' if min_plays != 1 else '' }}{% endif %}{% if discovered_only %}, first played in {{ year }}{% endif %}.
 </p>
 
 {% if truncated %}
@@ -27,9 +26,7 @@ body { max-width: 75rem; }
 
 {% if results %}
 <p>
-    Found {{ results|length }} track{{ 's' if results|length != 1 else '' }}, most played
-    first. Sort by any column, or press an arrow to open a preview. Tracks already in your library start
-    unchecked - check any you want anyway, then add the selection to a playlist.
+    {{ results|length }} track{{ 's' if results|length != 1 else '' }}, most played first. Ones already in your library start unticked.
 </p>
 
 <form method="post" action="{{ url_for('old_songs_apply') }}" id="apply-form">

@@ -552,6 +552,19 @@ html:has(.action-bar) { scroll-padding-bottom: 6rem; }
 .list-row { border-top: 1px solid var(--border); padding: 1.1rem 0; }
 .list-row:not(:has(+ .list-row)) { border-bottom: 1px solid var(--border); }
 
+/* Hide, on a suggestion (see _hide.html): a tick box that looks like a button,
+   and becomes Undo. A .hideable closes up to what's outside its .hide-body. */
+.hide { position: relative; }
+.hide, .hidden-list .quiet { margin-right: -0.6rem; }
+.hide:has(:focus-visible) { outline: 2px solid var(--accent); }
+.hide input:not(:checked) ~ .undo-text, .hide :checked ~ .hide-text { display: none; }
+.hide-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.hidden-note { display: none; color: var(--muted); font-size: var(--size-sm); font-weight: 400; }
+.hideable:has(.hide :checked) .hide-body { display: none; }
+.hideable:has(.hide :checked) .hidden-note { display: block; }
+.hidden-list { margin-top: 1rem; }
+.hidden-list .match { flex-wrap: nowrap; justify-content: space-between; }
+
 /* A short label beside a name: .strong stands out, .caution is something to check. */
 .tag { display: inline-block; font-size: var(--size-xs); line-height: 1.4; padding: 0.05rem 0.4rem; border: 1px solid var(--border-light); border-radius: var(--radius-pill); margin-left: 0.3rem; color: var(--muted); vertical-align: 0.1em; }
 .tag.strong { border-color: var(--accent); color: var(--accent); }
@@ -621,8 +634,7 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: var(--s
   .stacks tbody tr:not(.preview-row) td.cell-artists { order: 2; flex: 0 0 100%; color: var(--text); font-size: var(--size-md); }
   .stacks tbody :is(.cell-why, .cell-actions) { flex: 0 0 100%; }
   .stacks tbody tr:not(.preview-row) td.cell-actions { order: 4; }
-  .stacks .cell-actions br { display: none; }
-  .stacks .cell-actions .side-check { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2rem; margin-right: 1rem; }
+  .stacks .cell-actions .hides { flex-flow: row wrap; gap: 0 0.6rem; margin: 0; }
   /* Their whole side of the row, so they're easy to tap. */
   .stacks tbody :is(.cell-pick, .cell-preview) { position: absolute; top: 0; }
   .stacks .cell-pick { left: 0; }

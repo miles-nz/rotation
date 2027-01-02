@@ -1,11 +1,9 @@
 {% extends "base.html" %}
+{% from "_hide.html" import hidden_list, hidden_row %}
 {% block title %}Playlist Diff - rotation{% endblock %}
 {% block content %}
 <h1>Playlist Diff</h1>
-<p>
-    Find tracks in one or more playlists that are missing from one or more
-    other playlists, and choose which ones to add.
-</p>
+{% include "_messages.html" %}
 
 {% if needs_credentials %}
 {% include "_needs_spotify.html" %}
@@ -13,10 +11,7 @@
 <p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
 {% else %}
 <div id="configured-view" style="display: none">
-    <p>Check these playlists:</p>
-    <ul id="configured-sources"></ul>
-    <p>Are missing from these playlists:</p>
-    <ul id="configured-targets"></ul>
+    <p id="configured-sentence"></p>
     <p>
         <a class="button" id="scan-link" href="#">Find Missing Tracks</a>
         <button class="button secondary" id="edit-btn" type="button">
@@ -31,7 +26,7 @@
 
 <div id="picker-view" style="display: none">
     <fieldset>
-        <legend>Check these playlists</legend>
+        <legend>Add songs from</legend>
         <div id="source-combo-list"></div>
         <p>
             <button class="button secondary" id="add-source-btn" type="button">
@@ -41,7 +36,7 @@
     </fieldset>
 
     <fieldset>
-        <legend>Are missing from these playlists</legend>
+        <legend>Missing from</legend>
         <div id="target-combo-list"></div>
         <p>
             <button class="button secondary" id="add-target-btn" type="button">
@@ -69,24 +64,11 @@
 </div>
 
 {% if snoozes %}
-<h2>Snoozed tracks</h2>
-<p class="hint">These won't be suggested by Playlist Diff until the date shown.</p>
-<ul>
+{% call hidden_list(snoozes | length) %}
     {% for s in snoozes %}
-    <li>
-        {{ s.artists }} – {{ s.name }}
-        <span class="track-meta">until {{ s.until[:10] }}</span>
-        <form
-            method="post"
-            action="{{ url_for('playlist_diff_unsnooze') }}"
-            style="display: inline"
-        >
-            <input type="hidden" name="uri" value="{{ s.uri }}" />
-            <button class="button secondary" type="submit">Un-snooze</button>
-        </form>
-    </li>
+    {{ hidden_row(url_for('playlist_diff_unsnooze'), {"uri": s.uri}, s.artists ~ " – " ~ s.name, "until " ~ s.until[:10]) }}
     {% endfor %}
-</ul>
+{% endcall %}
 {% endif %}
 
 <script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>
@@ -108,21 +90,12 @@
         document.getElementById("picker-view").style.display = "none";
         document.getElementById("configured-view").style.display = "block";
 
-        const sourceList = document.getElementById("configured-sources");
-        sourceList.innerHTML = "";
-        saved.sources.forEach((p) => {
-            const li = document.createElement("li");
-            li.textContent = p.name;
-            sourceList.appendChild(li);
-        });
-
-        const targetList = document.getElementById("configured-targets");
-        targetList.innerHTML = "";
-        saved.targets.forEach((p) => {
-            const li = document.createElement("li");
-            li.textContent = p.name;
-            targetList.appendChild(li);
-        });
+        document.getElementById("configured-sentence").replaceChildren(
+            "Add songs from ",
+            ...boldNames(saved.sources.map((p) => p.name)),
+            " missing from ",
+            ...boldNames(saved.targets.map((p) => p.name)),
+        );
 
         const params = new URLSearchParams();
         saved.sources.forEach((p) => params.append("source_id", p.id));
@@ -196,13 +169,13 @@
 
         if (sources.some((s) => !s.id)) {
             errorEl.textContent =
-                "Pick a playlist for every slot in \"Check these playlists\" (or remove empty ones).";
+                "Pick a playlist for every slot (or remove empty ones).";
             errorEl.style.display = "block";
             return null;
         }
         if (targets.some((t) => !t.id)) {
             errorEl.textContent =
-                "Pick a playlist for every slot in \"Are missing from these playlists\" (or remove empty ones).";
+                "Pick a playlist for every slot (or remove empty ones).";
             errorEl.style.display = "block";
             return null;
         }

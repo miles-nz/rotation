@@ -35,8 +35,6 @@ const OPERATOR_LABELS = {
     contains: "contains",
 };
 
-const UNIT_LABELS = { days: "day(s)", weeks: "week(s)", months: "month(s)" };
-
 // Converts the backend's {field: [operator_key, ...]} spec into the
 // {field: [{value, label}, ...]} shape the builder needs. Field display
 // order follows the object's key order, which matches the Python dict's
@@ -52,30 +50,24 @@ function fieldOperatorsFromSpec(spec) {
     return result;
 }
 
+// A condition in words, to follow "where".
 function describeCriterion(criterion) {
+    const field = FIELD_LABELS[criterion.field].toLowerCase().replace(/ \(.*\)/, "");
     if (
         criterion.field === "added_date" &&
         (criterion.operator === "within_last" || criterion.operator === "older_than")
     ) {
-        const opLabel =
-            criterion.operator === "within_last"
-                ? "was added within the last"
-                : "was added more than";
-        const suffix = criterion.operator === "within_last" ? "" : " ago";
-        return (
-            opLabel +
-            " " +
-            criterion.value +
-            " " +
-            (UNIT_LABELS[criterion.value2] || criterion.value2) +
-            suffix
-        );
+        const one = Number(criterion.value) === 1;
+        const unit = one ? criterion.value2.replace(/s$/, "") : criterion.value2;
+        return criterion.operator === "within_last"
+            ? "they were added within the last " + (one ? "" : criterion.value + " ") + unit
+            : "they were added more than " + criterion.value + " " + unit + " ago";
     }
     if (criterion.operator === "is_this_year") {
-        return FIELD_LABELS[criterion.field] + " is this year";
+        return field + " is this year";
     }
     let desc =
-        FIELD_LABELS[criterion.field] +
+        field +
         " " +
         OPERATOR_LABELS[criterion.operator] +
         " ";
@@ -84,13 +76,14 @@ function describeCriterion(criterion) {
     } else if (criterion.operator === "between") {
         desc += criterion.value + " and " + criterion.value2;
     } else {
-        desc += '"' + criterion.value + '"';
+        // Numbers and dates read better without quotes.
+        desc += /^[\d-]+$/.test(criterion.value) ? criterion.value : '"' + criterion.value + '"';
     }
-    return desc;
+    return criterion.field === "duration" ? desc + " seconds" : desc;
 }
 
 function describeCriteria(criteria) {
-    return criteria.map(describeCriterion).join(" and ");
+    return new Intl.ListFormat("en-GB").format(criteria.map(describeCriterion));
 }
 
 // Builds one field/operator/value condition row into `container`.

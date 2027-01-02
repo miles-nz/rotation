@@ -57,8 +57,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
 {% endif %}
 
 <p>
-    Play your library once, in one shuffled order. Setting this up doesn't change
-    your playlists.
+    Hear your library once, in one shuffled order.
 </p>
 
 <section class="lt-card" id="sources">
@@ -92,7 +91,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
     <p class="hint">
         Built {{ pool.built_at[:10] }} at {{ pool.built_at[11:16] }} UTC from {{ pool.sources | length }} source{{ "s" if pool.sources | length != 1 }}.
         {% if sources_changed %}<strong class="warning">Sources changed. Build the song list again.</strong>{% endif %}
-        Rebuild to include songs added to playlists since.
+        Rebuild to include songs added since.
     </p>
     {% endif %}
 </section>
@@ -101,7 +100,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
 <section class="lt-card" id="artists">
     <h2>2. Artists to filter</h2>
     <p>
-        Add an artist to keep only the songs you tick, including features.
+        Choose which of an artist's songs to keep, including features.
     </p>
     <form class="artist-add" method="post" action="{{ url_for('listen_through_artist_add') }}">
         <input type="text" name="name" id="artist-name" list="artist-suggestions" placeholder="Artist name" autocomplete="off" aria-label="Artist name" />
@@ -158,9 +157,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
             </div>
         </form>
         <p class="hint">
-            Paste a JSON object of song keys and true or false. The keys are made the way this
-            page makes them, so ticks saved by an earlier picks page line up with the songs here.
-            Imported ticks win over the ones already saved.
+            JSON, with true or false for each song key. These replace ticks already saved.
         </p>
     </details>
 </section>
@@ -169,8 +166,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
     <h2>3. Local files</h2>
     {% if swaps.files %}
     <p>
-        Swap each local file for its Spotify version. Files without an approved swap
-        are left out.
+        Files without an approved Spotify version are left out.
     </p>
     <p>
         <strong>{{ swaps.files }}</strong> local file{{ "s" if swaps.files != 1 }} in your sources:
@@ -192,13 +188,6 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
 <section class="lt-card" id="transitions">
     <h2>4. Transitions</h2>
     <p>Keep songs that run into each other on an album together in the shuffle.</p>
-    <details class="how">
-        <summary>How this works</summary>
-        <p>
-            Join or reject each pair of neighbouring album songs. You can play the join
-            first. If only one of the pair is in the list, joining adds the other.
-        </p>
-    </details>
     {% if pairs_built %}
     <p>
         <strong>{{ "{:,}".format(transitions.pairs) }}</strong> neighbouring pairs
@@ -241,9 +230,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
     <h2>6. Apply the changes</h2>
     <p>
         Keeps your {{ "{:,}".format(run_counts.heard) }} heard and
-        {{ "{:,}".format(run_counts.skipped) }} skipped songs. Replaces and reshuffles everything
-        still to come{% if transitions and transitions.chains %}, with {{ transitions.chains }}
-        joined run{{ "s" if transitions.chains != 1 }}{% endif %}, and updates up next.
+        {{ "{:,}".format(run_counts.skipped) }} skipped songs, and reshuffles everything still to come.
     </p>
     {% if swaps and swaps.undecided %}<p class="hint">{{ swaps.undecided }} local file{{ "s" if swaps.undecided != 1 }} to review. Undecided ones are left out.</p>{% endif %}
     {% if transitions and transitions.undecided %}<p class="hint">{{ "{:,}".format(transitions.undecided) }} transition{{ "s" if transitions.undecided != 1 }} to review. Undecided ones aren't joined.</p>{% endif %}
@@ -259,10 +246,8 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
 <section class="lt-card" id="start">
     <h2>6. Start</h2>
     <p>
-        Shuffles the {{ "{:,}".format(songs.counts.songs) }} songs, spreading out each artist{% if transitions and transitions.chains %} and
-        keeping {{ transitions.chains }} joined run{{ "s" if transitions.chains != 1 }} together{% endif %}, and makes an
-        <strong>up next</strong> playlist with the first {{ up_next_size }}. Play it in order, with shuffle off.
-        Songs you add to playlists later aren't included.
+        Shuffles the {{ "{:,}".format(songs.counts.songs) }} songs and makes an <strong>up next</strong> playlist
+        with the first {{ up_next_size }}. Songs you add to playlists later aren't included.
     </p>
     {% if swaps and swaps.undecided %}<p class="hint">{{ swaps.undecided }} local file{{ "s" if swaps.undecided != 1 }} to review. Undecided ones are left out.</p>{% endif %}
     {% if transitions and transitions.undecided %}<p class="hint">{{ "{:,}".format(transitions.undecided) }} transition{{ "s" if transitions.undecided != 1 }} to review. Undecided ones aren't joined.</p>{% endif %}
@@ -281,10 +266,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
     <details class="import">
         <summary>Move this setup to another copy of rotation</summary>
         <p class="hint">
-            Each copy (a local run, Railway) keeps its own setup. Download it here and import it on
-            the other copy to carry over the chosen sources, filtered artists and their ticks, local
-            file suggestions and transition suggestions, with your answers - and the listen-through, if
-            one is under way, so the file is a backup of it too. Then build the song list there.
+            Download it here, import it on the other copy, then build the song list there. It includes your answers, and the listen-through if one is under way.
         </p>
         <div class="lt-actions">
             <a class="button secondary lt-small" href="{{ url_for('listen_through_export') }}">Download {{ "backup" if run_counts else "setup" }}</a>

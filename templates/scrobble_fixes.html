@@ -42,8 +42,7 @@ details.fix-group > summary { cursor: pointer; font-weight: 600; }
 {% endfor %}
 
 <p>
-    Songs scrobbled under a single or EP that are also on an album you’ve mostly
-    played (more than {{ threshold_percent }}% of its songs). To fix one:
+    Songs scrobbled under a single or EP, from albums you’ve mostly played. To fix one:
 </p>
 <ol>
     <li>Open the song’s page on Last.fm, on a computer.</li>
@@ -55,7 +54,7 @@ details.fix-group > summary { cursor: pointer; font-weight: 600; }
 <div class="scan-row">
     <a class="button" href="{{ url_for('scrobble_fixes_scan') }}">Scan for songs to fix</a>
     <a class="button secondary" href="{{ url_for('scrobble_fixes_scan', cached=1) }}">Use saved lookups only</a>
-    <span class="hint">Saved lookups work while Spotify is limiting the app, but skip artists that haven’t been looked up yet.</span>
+    <span class="hint">Works while Spotify is limiting the app, but skips artists it hasn’t looked up yet.</span>
 </div>
 
 <h2>To fix (<span data-count="to_fix">{{ fixes.to_fix | length }}</span>)</h2>

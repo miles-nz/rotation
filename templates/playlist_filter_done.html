@@ -7,15 +7,11 @@ endblock %} {% block content %}
 {% else %}
 <p>
     Added {{ added }} track{{ 's' if added != 1 else '' }} to "{{ playlist_name
-    }}" {% if skipped %}({{ skipped }} already there, skipped){% endif %}.
+    }}"{% if skipped %} ({{ skipped }} already there, skipped){% endif %}.
 </p>
 {% endif %}
 {% if ignored_count %}
-<p>
-    Ignored {{ ignored_count }} track{{ 's' if ignored_count != 1 else '' }} -
-    {{ 'they' if ignored_count != 1 else 'it' }} won't be suggested for "{{
-    playlist_name }}" again.
-</p>
+<p>Hid {{ ignored_count }} track{{ 's' if ignored_count != 1 else '' }} for "{{ playlist_name }}".</p>
 {% endif %}
 {% if local_skipped %}
 <p class="hint">

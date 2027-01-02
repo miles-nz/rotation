@@ -108,9 +108,19 @@ def _contiguous_runs(entries: list[dict]) -> list[list[dict]]:
     return runs
 
 
-def _restore_playlist(sp: Spotify, snapshot: dict, selected: list[dict]) -> dict:
+def _place(original_uris: list[str], current_uris: list[str], position: int) -> int:
+    """Where the track that was at position goes in a playlist that's changed
+    since: after the closest track above it that's still there."""
+    for uri in reversed(original_uris[:position]):
+        if uri in current_uris:
+            return current_uris.index(uri) + 1
+    return 0
+
+
+def _restore_playlist(sp: Spotify, snapshot: dict, selected: list[dict], near: bool = False) -> dict:
     """Re-adds selected (a subset of snapshot["removed"], status "removed")
-    to the playlist and updates their status in place."""
+    to the playlist and updates their status in place. near: if the playlist
+    has changed since, put each by the tracks it was next to, not at the end."""
     playlist_id = snapshot["playlist_id"]
     current_tracks = playlist_cache_module.get_playlist(sp, playlist_id)["tracks"]
     current_uris = [t["uri"] for t in current_tracks]
@@ -155,6 +165,11 @@ def _restore_playlist(sp: Spotify, snapshot: dict, selected: list[dict]) -> dict
                     1 for p in staying_out if p < batch[0]["position"]
                 )
                 sp.playlist_add_items(playlist_id, [e["uri"] for e in batch], position=start)
+    elif near:
+        for e in to_add:
+            at = _place(snapshot["original_uris"], current_uris, e["position"])
+            sp.playlist_add_items(playlist_id, [e["uri"]], position=at)
+            current_uris.insert(at, e["uri"])
     else:
         uris = [e["uri"] for e in to_add]
         for i in range(0, len(uris), ADD_BATCH_SIZE):
@@ -172,7 +187,7 @@ def _restore_playlist(sp: Spotify, snapshot: dict, selected: list[dict]) -> dict
         "playlist %s: restored %d track(s) %s, %d already back",
         playlist_id,
         len(to_add),
-        "at their original positions" if in_place else "at the end",
+        "at their original positions" if in_place else "near them" if near else "at the end",
         len(already_back),
     )
 
@@ -189,11 +204,11 @@ def _restore_playlist(sp: Spotify, snapshot: dict, selected: list[dict]) -> dict
     }
 
 
-def restore(sp: Spotify, entry_id: str, keys: set[str] | None = None) -> dict | None:
+def restore(sp: Spotify, entry_id: str, keys: set[str] | None = None, near: bool = False) -> dict | None:
     """Restores tracks from history entry entry_id. keys: track keys
     ("playlist_id::position") to restore, or None for everything in the
     entry that's still removed. Local files are never restorable (the Web
-    API can't add them). Returns {"source", "created_at", "playlists":
+    API can't add them). near: see _restore_playlist. Returns {"source", "created_at", "playlists":
     [per-playlist summary]}, or None if the entry no longer exists."""
     with _lock:
         entries = _load()
@@ -212,7 +227,7 @@ def restore(sp: Spotify, entry_id: str, keys: set[str] | None = None) -> dict | 
                     and (keys is None or f"{snapshot['playlist_id']}::{e['position']}" in keys)
                 ]
                 if selected:
-                    summaries.append(_restore_playlist(sp, snapshot, selected))
+                    summaries.append(_restore_playlist(sp, snapshot, selected, near))
         finally:
             # Save whatever got restored even if a later playlist failed,
             # so those tracks aren't offered (and re-added) a second time.

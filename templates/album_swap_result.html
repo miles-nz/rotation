@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_hide.html" import hide %}
 {% block title %}Album Swap Results - rotation{% endblock %}
 {% block extra_style %}
 .swap-row { display: flex; align-items: flex-start; gap: 0.75rem; }
@@ -17,7 +18,6 @@
 .version-meta { color: var(--muted); }
 .version.to .version-label { color: var(--accent); }
 .swap-arrow { color: var(--muted); font-size: var(--size-lg); }
-.keep-option { display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 0.6rem; font-size: var(--size-sm); }
 @media (max-width: 600px) {
   .swap-versions { flex-direction: column; align-items: stretch; gap: 0.3rem; }
   .version { flex: none; }
@@ -52,24 +52,26 @@
 {% macro swap_row(swap) %}
 {% set renamed = swap.single.name != swap.album_track.name %}
 {% set show_track = renamed or swap.version %}
-<div class="swap-row list-row">
+<div class="swap-row hideable list-row">
     <input type="checkbox" name="swap_id" value="{{ swap.id }}" checked />
     <div class="swap-details">
+        <div class="hide-head">
         <div class="swap-head">
             <span class="swap-track">{{ swap.title or swap.album_track.name }}</span>
             {% if swap.version %}<span class="tag" title="Not the original version of the song">{{ swap.version }}</span>{% endif %}
             <span class="swap-artists">· {{ swap.single.artists }}</span>
+            <span class="hidden-note">Hidden, so the single stays</span>
         </div>
+        {{ hide("keep_id", swap.id, swap.title or swap.album_track.name, attrs={"data-uri": swap.single.uri}) }}
+        </div>
+        <div class="hide-body">
         <div class="swap-playlist">In "{{ swap.playlist_name }}", position {{ swap.position + 1 }}</div>
         <div class="swap-versions">
             {{ version("In the playlist now", "from", swap.from_release, swap.single.name, show_track) }}
             <span class="swap-arrow" aria-label="swap to">→</span>
             {{ version("Swap to", "to", swap.to_release, swap.album_track.name, show_track) }}
         </div>
-        <label class="keep-option">
-            <input type="checkbox" name="keep_id" value="{{ swap.id }}" data-uri="{{ swap.single.uri }}" />
-            Keep this version (don't ask again)
-        </label>
+        </div>
     </div>
 </div>
 {% endmacro %}
@@ -116,8 +118,7 @@
     <p>
         Found {{ swaps|length }} single version{{ 's' if swaps|length != 1 else '' }}
         across {{ albums_with_swaps|length }} album{{ 's' if albums_with_swaps|length != 1 else '' }}
-        you've switched to ({{ window_label|lower }}). Uncheck any you don't
-        want swapped, then apply.
+        you've switched to ({{ window_label|lower }}).
     </p>
     {% if other_albums %}
     <p class="hint">
@@ -151,7 +152,7 @@
         <div class="action-bar">
             <div class="buttons">
                 <button class="button" type="submit" id="apply-submit">
-                    Swap selected
+                    Swap
                 </button>
                 <a class="button secondary" href="{{ url_for('album_swap_picker') }}"
                     >Cancel</a
@@ -170,8 +171,7 @@
 {% else %}
 <p>
     Found {{ swaps|length }} single version{{ 's' if swaps|length != 1 else '' }}
-    of a track on "{{ album.name }}" by {{ album.artists }}. Uncheck any you
-    don't want swapped, then apply.
+    of a track on "{{ album.name }}" by {{ album.artists }}.
 </p>
 {{ editions_note(album) }}
 
@@ -188,7 +188,7 @@
     <div class="action-bar">
         <div class="buttons">
             <button class="button" type="submit" id="apply-submit">
-                Swap selected
+                Swap
             </button>
             <a class="button secondary" href="{{ url_for('album_swap_picker') }}"
                 >Cancel</a
@@ -204,57 +204,37 @@
 <script>
     (function () {
         const selectAll = document.getElementById("select-all");
-        const checkboxes = document.querySelectorAll('input[name="swap_id"]');
+        const checkboxes = Array.from(document.querySelectorAll('input[name="swap_id"]'));
         const keeps = Array.from(document.querySelectorAll('input[name="keep_id"]'));
         const submitButton = document.getElementById("apply-submit");
 
-        function updateSelectAll() {
-            const checkedCount = Array.from(checkboxes).filter(
-                (c) => c.checked,
-            ).length;
-            selectAll.checked = checkedCount === checkboxes.length;
-            selectAll.indeterminate =
-                checkedCount > 0 && checkedCount < checkboxes.length;
-            submitButton.textContent = checkedCount
-                ? `Swap ${trackCount(checkedCount)}`
-                : keeps.some((k) => k.checked)
-                  ? "Save"
-                  : "Continue without swapping";
+        function update() {
+            // A hidden track isn't swapped, but Undo brings its tick back.
+            keeps.forEach((k) => {
+                k.closest(".swap-row").querySelector('input[name="swap_id"]').disabled = k.checked;
+            });
+            const shown = checkboxes.filter((c) => !c.disabled);
+            const count = shown.filter((c) => c.checked).length;
+            const hiding = new Set(keeps.filter((k) => k.checked).map((k) => k.dataset.uri)).size;
+            selectAll.checked = shown.length > 0 && count === shown.length;
+            selectAll.indeterminate = count > 0 && count < shown.length;
+            submitButton.textContent = actionLabel({ verb: "Swap", count, hiding, idle: "Swap" });
+            submitButton.disabled = !count && !hiding;
         }
-
-        const rowBox = (el, name) =>
-            el.closest(".swap-row").querySelector(`input[name="${name}"]`);
 
         selectAll.addEventListener("change", () => {
-            checkboxes.forEach((c) => {
-                // Kept tracks stay kept.
-                c.checked = selectAll.checked && !rowBox(c, "keep_id").checked;
-            });
-            updateSelectAll();
+            checkboxes.filter((c) => !c.disabled).forEach((c) => (c.checked = selectAll.checked));
         });
-        // Swapping and keeping are either/or, and a track in more than one
-        // playlist is kept (or not) everywhere.
-        function setKept(uri, kept) {
-            keeps
-                .filter((k) => k.dataset.uri === uri)
-                .forEach((k) => {
-                    k.checked = kept;
-                    if (kept) rowBox(k, "swap_id").checked = false;
-                });
-        }
+        // A track in more than one playlist is hidden (or not) everywhere.
         keeps.forEach((k) =>
             k.addEventListener("change", () => {
-                setKept(k.dataset.uri, k.checked);
-                updateSelectAll();
+                keeps.filter((other) => other.dataset.uri === k.dataset.uri).forEach((other) => (other.checked = k.checked));
             }),
         );
-        checkboxes.forEach((c) =>
-            c.addEventListener("change", () => {
-                if (c.checked) setKept(rowBox(c, "keep_id").dataset.uri, false);
-                updateSelectAll();
-            }),
-        );
-        updateSelectAll();
+        // After those, as it's on the form around them.
+        submitButton.form.addEventListener("change", update);
+        window.addEventListener("pageshow", update);
+        update();
     })();
 </script>
 {% endif %}

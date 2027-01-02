@@ -5,10 +5,6 @@ object-fit: cover; background: var(--thumb-bg); flex-shrink: 0; } .result-embed 
 border-radius: var(--radius-lg); overflow: hidden; height: 80px; background: var(--bg); } .result-embed iframe { display: block; border: none; } {% endblock %} {% block
 content %}
 <h1>Track Search</h1>
-<p>
-    Search Spotify's catalog and preview any track - handy for testing the
-    embedded player.
-</p>
 
 {% if needs_credentials %}
 {% include "_needs_spotify.html" %}

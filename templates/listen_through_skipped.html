@@ -11,9 +11,8 @@
 {{ nav("skipped") }}
 {% for message in get_flashed_messages() %}<p class="notice">{{ message }}</p>{% endfor %}
 <p class="hint">
-    Songs you haven't heard while 5 of the 10 after them have been. Put one back and it goes to the
-    front of up next, and isn't counted as skipped again.{% if put_back %} You've put back {{ put_back }} so far.{% endif %}
-    If you did play one (Last.fm may have recorded it under another name), mark it as played and it counts as heard.{% if marked_played %} You've marked {{ marked_played }} so far.{% endif %}
+    Not heard, but 5 of the 10 songs after them have been. Ones you put back go to the front of up next.{% if put_back %} You've put back {{ put_back }} so far.{% endif %}
+    {% if marked_played %} You've marked {{ marked_played }} so far.{% endif %}
 </p>
 <p><strong>{{ "{:,}".format(total) }}</strong> skipped song{{ "s" if total != 1 }}</p>
 
@@ -48,8 +47,7 @@
 {% if unavailable %}
 <h2 id="unavailable">Unavailable</h2>
 <p class="hint">
-    Spotify can't play these where you are, so they're set aside rather than counted as skipped. They're
-    checked again from time to time and come back into up next if they become playable.
+    Spotify can't play these where you are. They come back into up next if that changes.
 </p>
 {% for t in unavailable %}
 <div class="lt-row"><span>{{ t.artists }} – {{ t.name }}<br /><span class="meta">{{ t.album }} · song {{ "{:,}".format(t.position) }} in the order</span></span></div>

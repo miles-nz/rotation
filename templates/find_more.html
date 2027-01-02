@@ -1,16 +1,16 @@
 {% extends "base.html" %}
+{% from "_hide.html" import hidden_list, hidden_row %}
 {% block title %}Find More Like This - rotation{% endblock %}
 {% block extra_style %}
 .number-input { width: 7rem; }
 .mode-option { display: block; margin: 0.4rem 0; }
 .mode-option .hint { display: block; margin: 0.1rem 0 0 1.5rem; }
-.hidden-list li { margin: 0.35rem 0; }
 {% endblock %}
 {% block content %}
 <h1>Find More Like This</h1>
+{% include "_messages.html" %}
 <p>
-    Find recent music by artists similar to a playlist's. Artists you already know
-    are left out.
+    Recent music by artists similar to a playlist's.
 </p>
 
 {% if needs_credentials %}
@@ -35,15 +35,15 @@
         <legend>Show</legend>
         <label class="mode-option">
             <input type="radio" name="mode" value="tracks" checked /> Tracks
-            <span class="hint">A few tracks from each suggested artist's recent releases, most played on Last.fm first.</span>
+            <span class="hint">A few recent ones by each artist.</span>
         </label>
         <label class="mode-option">
             <input type="radio" name="mode" value="albums" /> Albums
-            <span class="hint">Each suggested artist's recent albums and EPs. Adding one adds all of its tracks.</span>
+            <span class="hint">And EPs. Adding one adds all its tracks.</span>
         </label>
         <label class="mode-option">
             <input type="radio" name="mode" value="artists" /> Artists
-            <span class="hint">Each suggested artist with a few sample tracks to pick from.</span>
+            <span class="hint">With a few tracks each to try.</span>
         </label>
     </fieldset>
 
@@ -54,9 +54,7 @@
             Also suggest songs I haven't heard by artists I already know
         </label>
         <p class="hint">
-            Songs in Liked Songs or {% if heard_playlists %}your Ranking Check playlists
-            ({{ heard_playlists | map(attribute='name') | join(', ') }}){% else %}your playlists{% endif %},
-            or that you've ever scrobbled, count as heard.
+            Heard means scrobbled, or in Liked Songs or {% if heard_playlists %}{{ heard_playlists | map(attribute='name') | join(', ') }}{% else %}your playlists{% endif %}.
         </p>
     </fieldset>
 
@@ -64,7 +62,7 @@
         <legend>Released in the last</legend>
         <input class="number-input" type="number" name="years" id="years" min="1" data-start="{{ default_years }}" value="{{ default_years }}" />
         years
-        <p class="hint">Clear it to include releases of any age.</p>
+        <p class="hint">Leave blank for any age.</p>
     </fieldset>
 
     <fieldset>
@@ -72,8 +70,7 @@
         <input class="number-input" type="number" name="max_listeners" id="max-listeners" min="1" data-start="100000" data-step="10000" placeholder="No limit" />
         Last.fm listeners
         <p class="hint">
-            100,000 is well known in a scene; 2 million is mainstream. Leave blank for no
-            limit. Doesn't apply to artists you already know.
+            100,000 is well known in a scene; 2 million is mainstream.
         </p>
     </fieldset>
 
@@ -84,37 +81,15 @@
     </p>
 </form>
 
-{% if snoozes %}
-<h2>Snoozed suggestions</h2>
-<p class="hint">These won't be suggested again until the date shown.</p>
-<ul class="hidden-list">
+{% if snoozes or blocked %}
+{% call hidden_list(snoozes | length + blocked | length) %}
     {% for s in snoozes %}
-    <li>
-        {{ s.artists }} – {{ s.name }}
-        <span class="track-meta">until {{ s.until[:10] }}</span>
-        <form method="post" action="{{ url_for('find_more_unsnooze') }}" style="display: inline">
-            <input type="hidden" name="uri" value="{{ s.uri }}" />
-            <button class="button secondary" type="submit">Un-snooze</button>
-        </form>
-    </li>
+    {{ hidden_row(url_for('find_more_unsnooze'), {"uri": s.uri}, s.artists ~ " – " ~ s.name, "until " ~ s.until[:10]) }}
     {% endfor %}
-</ul>
-{% endif %}
-
-{% if blocked %}
-<h2>Never suggested</h2>
-<p class="hint">These artists are left out of every run.</p>
-<ul class="hidden-list">
     {% for b in blocked %}
-    <li>
-        {{ b.name }}
-        <form method="post" action="{{ url_for('find_more_unblock') }}" style="display: inline">
-            <input type="hidden" name="key" value="{{ b.key }}" />
-            <button class="button secondary" type="submit">Allow again</button>
-        </form>
-    </li>
+    {{ hidden_row(url_for('find_more_unblock'), {"key": b.key}, b.name, "artist") }}
     {% endfor %}
-</ul>
+{% endcall %}
 {% endif %}
 
 <script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>

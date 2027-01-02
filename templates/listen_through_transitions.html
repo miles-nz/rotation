@@ -25,16 +25,12 @@
 <h1>Transitions</h1>
 {% for message in get_flashed_messages() %}<p class="notice">{{ message }}</p>{% endfor %}
 <p>
-    Songs that sit next to each other on an album. Join a pair and the two stay together, in order,
-    when the list is shuffled; pairs that follow on from each other join into a run. Play the join
-    to hear it on your active Spotify device (needs Spotify Premium).
+    Join neighbouring album songs to keep them together, in order, in the shuffle. Playing a join needs Spotify Premium.
 </p>
 <details class="add-song" id="add-song" {% if added %}open{% endif %}>
     <summary>Add a song that's missing</summary>
     <p class="hint">
-        Search for a song or paste its Spotify link. The song goes into the list if it isn't
-        already, and its pairs with the songs either side of it on its album always show in that album
-        to join or not, even if you've never played them back to back.
+        Adds it to the list, with its neighbours on the album to join or not.
     </p>
     {{ song_search(url_for('listen_through_transitions_add'), 'list') }}
     {% if added %}
@@ -60,7 +56,6 @@
     {{ "{:,}".format(summary.pairs) }} pairs: {{ "{:,}".format(summary.joined) }} joined
     ({{ summary.chains }} run{{ "s" if summary.chains != 1 }}{% if summary.added %}, adding {{ summary.added }} song{{ "s" if summary.added != 1 }}{% endif %}),
     {{ "{:,}".format(summary.split) }} not joined, {{ "{:,}".format(summary.undecided) }} to review.
-    "Played back to back" means you've played the second song straight after the first.
 </p>
 
 <div class="choices">
@@ -130,7 +125,7 @@
     {% if page < pages %}<a class="next-link" href="{{ url_for('listen_through_transitions', status=status, evidence=evidence, q=q or None, page=page + 1) }}">Next</a>{% endif %}
 </div>
 {% endif %}
-<p class="hint">Save before moving to another page - answers you haven't saved are dropped.</p>
+<p class="hint">Save before moving to another page, or your answers are lost.</p>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script>

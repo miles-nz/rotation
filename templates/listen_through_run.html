@@ -30,7 +30,7 @@ details.end input[type="text"] { width: 6rem; }
         <div class="name">{{ up_next[0].name }}</div>
         <div class="meta">{{ up_next[0].artists }} · {{ up_next[0].album }}</div>
     </div>
-    <p class="hint">First in your up next playlist. Play it in order, with shuffle off.</p>
+    <p class="hint">Play it in order, with shuffle off.</p>
     <div class="lt-actions">
         <a class="button" href="https://open.spotify.com/playlist/{{ run.playlist_id }}" target="_blank" rel="noopener">Open {{ run.playlist_name }}</a>
     </div>
@@ -78,7 +78,7 @@ details.end input[type="text"] { width: 6rem; }
         </ul>
     </details>
     <p class="hint" id="updated">
-        {% if updating %}Updating up next now…{% else %}Up next ({{ up_next_total }} songs) updated {{ updated_ago or "not yet" }}. Updates every hour and when you open this page.{% endif %}
+        {% if updating %}Updating up next now…{% else %}Up next ({{ up_next_total }} songs) updated {{ updated_ago or "not yet" }}. Updates hourly.{% endif %}
     </p>
 </section>
 
@@ -90,7 +90,7 @@ details.end input[type="text"] { width: 6rem; }
 <section class="lt-card" id="add-song">
     <h2>Add a song</h2>
     <p class="hint" style="margin: 0;">
-        Added at a random place among the songs still to come.
+        It goes in at a random place among the songs still to come.
     </p>
     {{ song_search(url_for('listen_through_run_add'), 'run') }}
 </section>
@@ -100,16 +100,14 @@ details.end input[type="text"] { width: 6rem; }
     Heard and skipped songs are kept.
 </p>
 <p class="hint">
-    <a href="{{ url_for('listen_through_export') }}">Download a backup</a>. To restore it, import
-    the file under "Move this setup" at the bottom of the Listen Through page.
+    <a href="{{ url_for('listen_through_export') }}">Download a backup</a>. To restore it, import it under "Move this setup" on the Listen Through page.
 </p>
 
 <details class="end" id="end">
     <summary>End this listen-through</summary>
     <form method="post" action="{{ url_for('listen_through_end') }}">
         <p class="hint">
-            Forgets the shuffled order and your progress, so you can choose songs and start again.
-            The up next playlist is left as it is. This can't be undone.
+            Forgets the order and your progress, but keeps the up next playlist. This can't be undone.
         </p>
         <label>Type END to confirm: <input type="text" name="confirm" autocomplete="off" /></label>
         <div class="lt-actions"><button class="button secondary" type="submit">End it</button></div>

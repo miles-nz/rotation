@@ -18,6 +18,16 @@ async function fetchPlaylists(apiUrl, loginUrl) {
     return _playlistsCache;
 }
 
+// Names in bold, for a setup page's sentence: "Late Night, Running and Everything".
+function boldNames(names, type = "conjunction") {
+    return new Intl.ListFormat("en-GB", { type }).formatToParts(names).map((part) => {
+        if (part.type !== "element") return part.value;
+        const strong = document.createElement("strong");
+        strong.textContent = part.value;
+        return strong;
+    });
+}
+
 // A small searchable combobox: text input + filtered dropdown panel showing
 // each playlist's cover art. onPick(playlist), if given, is called when one is
 // picked.

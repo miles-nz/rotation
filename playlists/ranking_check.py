@@ -15,6 +15,7 @@ import lastfm.scrobble_history as scrobble_history
 import playlists.duplicates as duplicates
 import playlists.playlist_cache as playlist_cache_module
 import playlists.playlist_filter as playlist_filter
+import playlists.removal_history as removal_history
 
 logger = logging.getLogger(__name__)
 
@@ -905,3 +906,20 @@ def move_song(
         if not removals:
             return None
         return duplicates.remove_from_playlists(sp, removals, source=source)
+
+
+def undo_move(sp: Spotify, result: dict, tiers: list[dict], tier_index: int, history_id: str | None) -> None:
+    """Puts back a song move_song put in tiers[tier_index]. history_id is what
+    that returned. The song goes back where it was before it's taken out of
+    where it went, so failing halfway never leaves it in neither, and trying
+    again carries on."""
+    with _move_lock:
+        if history_id is not None and removal_history.restore(sp, history_id, near=True) is None:
+            # Only the last 20 removals are kept. Without it, it goes at the end.
+            for i, uris in result["tier_uris"].items():
+                if i != tier_index:
+                    playlist_filter.add_tracks_to_playlist(sp, tiers[i]["id"], uris)
+        if tier_index not in result["tier_uris"]:
+            duplicates.remove_from_playlists(
+                sp, [{"playlist_id": tiers[tier_index]["id"], "uri": result["uri"]}], source="Ranking Check"
+            )

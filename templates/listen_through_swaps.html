@@ -11,10 +11,6 @@
 {% block content %}
 <h1>Local files</h1>
 {% for message in get_flashed_messages() %}<p class="notice">{{ message }}</p>{% endfor %}
-<p>
-    Pick the Spotify version to swap each local file for, or leave it out. Nothing is used until
-    you approve it, and nothing in a playlist changes.
-</p>
 <p class="hint">
     {{ summary.files }} local files: {{ summary.approved }} swapped, {{ summary.skipped }} left out,
     {{ summary.undecided }} to review, {{ summary.unmatched }} with no match found,

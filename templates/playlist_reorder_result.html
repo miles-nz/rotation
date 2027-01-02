@@ -12,7 +12,7 @@
 
 {% if not changed %}
 <p class="hint">
-    "{{ name }}" is already in this order ({{ description }}) - nothing to change.
+    "{{ name }}" is already in this order ({{ description }}).
 </p>
 <div>
     {% if can_reroll %}
@@ -24,12 +24,10 @@
 </div>
 {% else %}
 <p>
-    "{{ name }}", {{ description }}: {{ rows | length }} song{{ 's' if rows | length != 1 else '' }}
-    in their new order. The right-hand column shows how far each has moved.
+    "{{ name }}", {{ description }}: {{ rows | length }} song{{ 's' if rows | length != 1 else '' }}.
     {% if local_count %}
     {{ local_count }} local file{{ 's' if local_count != 1 else '' }} stay{{ '' if local_count != 1 else 's' }}
-    exactly where {{ 'they are' if local_count != 1 else 'it is' }}; everything else moves around
-    {{ 'them' if local_count != 1 else 'it' }}.
+    where {{ 'they are' if local_count != 1 else 'it is' }}.
     {% endif %}
 </p>
 
@@ -42,8 +40,7 @@
                 Reorder "{{ name }}" itself
             </label>
             <br /><span class="hint">
-                Takes {{ moves }} move{{ 's' if moves != 1 else '' }}. Every song keeps its date
-                added, and the playlist is snapshotted first so you can roll it back from
+                {{ moves }} move{{ 's' if moves != 1 else '' }}. Dates added are kept, and you can roll it back from
                 <a href="{{ url_for('snapshots_page') }}">Snapshots</a>.
             </span>
         </p>
@@ -53,8 +50,7 @@
                 Write it to a new playlist
             </label>
             <br /><span class="hint">
-                Leaves "{{ name }}" alone. The new playlist is private and its songs are dated
-                as added now{% if local_count %}; local files are left out{% endif %}.
+                Private, with today as every song's date added{% if local_count %}; local files are left out{% endif %}.
             </span>
         </p>
         <p id="name-row" style="display: none">

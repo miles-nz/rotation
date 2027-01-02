@@ -1,30 +1,29 @@
-{% extends "base.html" %} {% block title %}Matches - rotation{% endblock %} {%
-block extra_style %} .version-warning { display: block; color: var(--warning);
-font-size: var(--size-sm); flex-basis: 100%; margin-left: 1.6rem; }
-#version-check-summary { color: var(--warning); } .ignore-option {
-margin-left: auto; color: var(--muted); font-size: var(--size-sm); display: flex;
-align-items: center; gap: 0.3rem; cursor: pointer; } {% endblock %} {% block
-content %}
+{% extends "base.html" %}
+{% from "_hide.html" import hide %}
+{% block title %}Matches - rotation{% endblock %}
+{% block extra_style %}
+.match { flex-wrap: nowrap; }
+.match-song { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; min-width: 0; }
+.match-song > span:first-child, .match-song .version-warning { flex-basis: 100%; }
+.version-warning, #version-check-summary { color: var(--warning); }
+.version-warning { font-size: var(--size-sm); }
+{% endblock %}
+{% block content %}
 <h1>Matches</h1>
 
 {% if cascade_step %}
 <p class="cascade-banner">
     Step {{ cascade_step }} of {{ cascade_total }} - {{ cascade_label }}
 </p>
-{% endif %} {% if not matches %} {% if already_in_destination or ignored_count %}
-<p class="hint">
-    {% if already_in_destination %}{{ already_in_destination }} track{{ 's' if
-    already_in_destination != 1 else '' }} matched your condition, but {{ 'they'
-    if already_in_destination != 1 else 'it' }} already {{ 'exist' if
-    already_in_destination != 1 else 'exists' }} in "{{ destination_label }}"{%
-    if ignored_count %}, and {% endif %}{% endif %}{% if ignored_count %}{{
-    ignored_count }} matching track{{ 's' if ignored_count != 1 else '' }} {{
-    'are' if ignored_count != 1 else 'is' }} ignored for "{{ destination_label
-    }}"{% endif %} - nothing new to add.
-</p>
-{% else %}
-<p class="hint">No tracks matched that condition.</p>
-{% endif %} {% if cascade_step %}
+{% endif %}
+{% set left_out %}
+{%- if already_in_destination %}{{ already_in_destination }} already there{% endif %}
+{%- if already_in_destination and ignored_count %} · {% endif %}
+{%- if ignored_count %}{{ ignored_count }} hidden{% endif %}
+{%- endset %}
+{% if not matches %}
+<p class="hint">{% if left_out %}Nothing new for "{{ destination_label }}": {{ left_out }}.{% else %}No tracks matched that condition.{% endif %}</p>
+{% if cascade_step %}
 <form
     method="post"
     action="{{ form_action or url_for('playlist_filter_apply') }}"
@@ -35,27 +34,14 @@ content %}
 <p><a class="button" href="{{ url_for('playlist_filter_picker') }}">Back</a></p>
 {% endif %} {% else %}
 <p>
-    {% if destination_mode == 'new' %} Found {{ matches|length }} matching
-    track{{ 's' if matches|length != 1 else '' }}. These will be added to a new
-    playlist called "{{ destination_label }}". {% else %} Found {{
-    matches|length }} track{{ 's' if matches|length != 1 else '' }} matching
-    your condition that {{ "aren't" if matches|length != 1 else "isn't" }}
-    already in "{{ destination_label }}"{% if already_in_destination %} ({{
-    already_in_destination }} matching track{{ 's' if already_in_destination !=
-    1 else '' }} already there, excluded){% endif %}{% if ignored_count %} ({{
-    ignored_count }} ignored for this playlist, hidden){% endif %}. {% endif %}
-    Uncheck any you don't want to add{% if destination_mode == 'existing' %}, or
-    tick "Ignore" to stop {{ 'them' if matches|length != 1 else 'it' }} being
-    suggested for "{{ destination_label }}" in future{% endif %}.
+    {{ matches|length }} track{{ 's' if matches|length != 1 else '' }} for
+    {% if destination_mode == 'new' %}a new playlist, {% endif %}"{{ destination_label }}"{% if left_out %} <span class="track-meta">{{ left_out }}</span>{% endif %}
 </p>
 
 {% if similar_versions %}
 <p id="version-check-summary">
-    {{ similar_versions|length }} track{{ 's' if similar_versions|length != 1
-    else '' }} may already exist in "{{ destination_label }}" on a different
-    release and {{ 'have' if similar_versions|length != 1 else 'has' }} been
-    unchecked - tick {{ 'any' if similar_versions|length != 1 else 'it' }} you
-    want to add anyway.
+    {{ similar_versions|length }} unticked, as {{ 'they' if similar_versions|length != 1 else 'it' }}
+    may already be there on a different release.
 </p>
 {% endif %}
 
@@ -65,39 +51,41 @@ content %}
 >
     <div id="matches-list">
         {% for track in matches %}
-        <label class="match">
+        <div class="match hideable">
             <input
                 type="checkbox"
                 name="track"
+                id="track-{{ loop.index }}"
                 value="{{ track.uri }}"
                 {% if track.uri not in similar_versions %}checked{% endif %}
             />
-            <span>{{ track.artists }} – {{ track.name }}</span>
-            {% if track.duration_ms is not none %}
-            <span class="track-meta">{{ track.duration_ms | duration }}</span>
-            {% endif %} {% if track.genres %}
-            <span class="track-meta">{{ track.genres | join(', ') }}</span>
-            {% endif %} {% if destination_mode == 'existing' %}
-            <span class="ignore-option">
-                <input type="checkbox" name="ignore" value="{{ track.uri }}" />
-                Ignore
-            </span>
-            {% endif %} {% if track.uri in similar_versions %}
-            <span class="version-warning">
-                ⚠ possibly already in "{{ destination_label }}" on a different
-                release: {% for candidate in similar_versions[track.uri] %} "{{
-                candidate.artists }} – {{ candidate.name }}"{% if not loop.last
-                %}, {% endif %} {% endfor %}
-            </span>
-            {% endif %}
-        </label>
+            <label class="match-song" for="track-{{ loop.index }}">
+                <span>{{ track.artists }} – {{ track.name }}</span>
+                {% if destination_mode == 'existing' %}
+                <span class="hidden-note">Hidden for "{{ destination_label }}"</span>
+                {% endif %}
+                {% if track.duration_ms is not none %}
+                <span class="track-meta hide-body">{{ track.duration_ms | duration }}</span>
+                {% endif %}
+                {% if track.genres %}
+                <span class="track-meta hide-body">{{ track.genres | join(', ') }}</span>
+                {% endif %}
+                {% if track.uri in similar_versions %}
+                <span class="version-warning hide-body">
+                    ⚠ possibly already there on a different release:
+                    {% for candidate in similar_versions[track.uri] %}"{{ candidate.artists }} – {{ candidate.name }}"{% if not loop.last %}, {% endif %}{% endfor %}
+                </span>
+                {% endif %}
+            </label>
+            {% if destination_mode == 'existing' %}{{ hide("ignore", track.uri, track.name) }}{% endif %}
+        </div>
         {% endfor %}
     </div>
 
     <div class="action-bar">
         <div class="buttons">
             <button class="button" type="submit" id="apply-submit">
-                Add to playlist
+                Add
             </button>
             <a
                 class="button secondary"
@@ -114,35 +102,23 @@ content %}
         const submitButton = document.getElementById("apply-submit");
         const checkboxes = document.querySelectorAll('input[name="track"]');
         const ignores = document.querySelectorAll('input[name="ignore"]');
+        const inCascade = {{ (cascade_step is defined and cascade_step is not none) | tojson }};
         function updateLabel() {
-            const checkedCount = Array.from(checkboxes).filter((c) => c.checked).length;
-            const anyIgnored = Array.from(ignores).some((c) => c.checked);
-            submitButton.textContent = checkedCount
-                ? `Add ${trackCount(checkedCount)}`
-                : anyIgnored
-                  ? "Save"
-                  : "Continue without adding";
+            const count = Array.from(checkboxes).filter((c) => c.checked && !c.disabled).length;
+            const hiding = Array.from(ignores).filter((c) => c.checked).length;
+            submitButton.textContent = actionLabel({ verb: "Add", count, hiding, idle: inCascade ? "Continue" : "Add" });
+            submitButton.disabled = !inCascade && !count && !hiding;
         }
-        checkboxes.forEach((c) => c.addEventListener("change", updateLabel));
-        // Ignoring and adding are either/or for a track. The ignore box sits
-        // inside the row's <label>, so stop its click from also toggling the
-        // add box.
-        ignores.forEach((ignore) => {
-            ignore.closest(".ignore-option").addEventListener("click", (e) => {
-                if (e.target !== ignore) {
-                    e.preventDefault();
-                    ignore.click();
-                }
+        // A hidden track isn't added, but Undo brings its tick back.
+        function update() {
+            ignores.forEach((ignore) => {
+                ignore.closest(".match").querySelector('input[name="track"]').disabled = ignore.checked;
             });
-            ignore.addEventListener("click", (e) => e.stopPropagation());
-            ignore.addEventListener("change", () => {
-                const add = ignore.closest(".match").querySelector('input[name="track"]');
-                if (ignore.checked) add.checked = false;
-                add.disabled = ignore.checked;
-                updateLabel();
-            });
-        });
-        updateLabel();
+            updateLabel();
+        }
+        submitButton.form.addEventListener("change", update);
+        window.addEventListener("pageshow", update);
+        update();
     })();
 </script>
 

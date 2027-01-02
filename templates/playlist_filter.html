@@ -1,11 +1,9 @@
 {% extends "base.html" %}
+{% from "_hide.html" import hidden_list, hidden_row %}
 {% block title %}Playlist Filter - rotation{% endblock %}
 {% block content %}
 <h1>Playlist Filter</h1>
-<p>
-    Find tracks in one or more playlists matching a condition, and add them to
-    another playlist.
-</p>
+{% include "_messages.html" %}
 
 {% if needs_credentials %}
 {% include "_needs_spotify.html" %}
@@ -13,10 +11,7 @@
 <p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
 {% else %}
 <div id="configured-view" style="display: none">
-    <p>Looking in:</p>
-    <ul id="configured-sources"></ul>
-    <p id="configured-criteria"></p>
-    <p id="configured-destination"></p>
+    <p id="configured-sentence"></p>
     <p>
         <a class="button" id="scan-link" href="#">Find Matches</a>
         <button class="button secondary" id="edit-btn" type="button">
@@ -31,7 +26,7 @@
 
 <div id="picker-view" style="display: none">
     <fieldset>
-        <legend>Look in these playlists</legend>
+        <legend>Add songs from</legend>
         <div id="source-combo-list"></div>
         <p>
             <button class="button secondary" id="add-source-btn" type="button">
@@ -41,17 +36,7 @@
     </fieldset>
 
     <fieldset>
-        <legend>Find tracks where (all conditions must match)</legend>
-        <div id="criteria-list"></div>
-        <p>
-            <button class="button secondary" id="add-criteria-btn" type="button">
-                + Add another condition
-            </button>
-        </p>
-    </fieldset>
-
-    <fieldset>
-        <legend>Add matches to</legend>
+        <legend>To</legend>
         <label class="dest-option">
             <input type="radio" name="dest-mode" value="existing" checked /> An
             existing playlist
@@ -73,9 +58,8 @@
             year's playlist
         </label>
         <div class="dest-detail hint" id="dest-this-year" style="display: none">
-            The one named after the current year, now "{{ current_year }}". It
-            moves on by itself each January, and is made for you if you don't
-            have one yet.
+            Now "{{ current_year }}". It moves on each January, and is made if you
+            don't have it yet.
         </div>
         <label class="dest-option">
             <input type="radio" name="dest-mode" value="new" /> A new playlist
@@ -87,6 +71,16 @@
                 placeholder="New playlist name"
             />
         </div>
+    </fieldset>
+
+    <fieldset>
+        <legend>Where all of these match</legend>
+        <div id="criteria-list"></div>
+        <p>
+            <button class="button secondary" id="add-criteria-btn" type="button">
+                + Add another condition
+            </button>
+        </p>
     </fieldset>
 
     <p id="picker-loading"><span class="spinner"></span>Loading playlists…</p>
@@ -108,28 +102,11 @@
 </div>
 
 {% if filter_ignores %}
-<h2>Ignored songs</h2>
-<p class="hint">
-    You chose not to have these suggested for a playlist again. Un-ignore one
-    to have it suggested again.
-</p>
-<ul>
+{% call hidden_list(filter_ignores | length) %}
     {% for t in filter_ignores %}
-    <li>
-        {{ t.artists }} – {{ t.name }}
-        <span class="track-meta">for "{{ t.playlist_name }}"</span>
-        <form
-            method="post"
-            action="{{ url_for('playlist_filter_unignore') }}"
-            style="display: inline"
-        >
-            <input type="hidden" name="playlist_id" value="{{ t.playlist_id }}" />
-            <input type="hidden" name="uri" value="{{ t.uri }}" />
-            <button class="button secondary" type="submit">Un-ignore</button>
-        </form>
-    </li>
+    {{ hidden_row(url_for('playlist_filter_unignore'), {"playlist_id": t.playlist_id, "uri": t.uri}, t.artists ~ " – " ~ t.name, "for " ~ t.playlist_name) }}
     {% endfor %}
-</ul>
+{% endcall %}
 {% endif %}
 
 <script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>
@@ -153,30 +130,26 @@
 
     function describeDestination(saved) {
         if (saved.destMode === "this_year") {
-            return 'Add to this year\'s playlist, "{{ current_year }}"';
+            return ["this year's playlist, ", ...boldNames(["{{ current_year }}"])];
         }
         if (saved.destMode === "new") {
-            return 'Add to new playlist "' + saved.destNewName + '"';
+            return ["a new playlist, ", ...boldNames([saved.destNewName])];
         }
-        return 'Add to "' + saved.destPlaylistName + '"';
+        return boldNames([saved.destPlaylistName]);
     }
 
     function showConfigured(saved) {
         document.getElementById("picker-view").style.display = "none";
         document.getElementById("configured-view").style.display = "block";
 
-        const list = document.getElementById("configured-sources");
-        list.innerHTML = "";
-        saved.sources.forEach((p) => {
-            const li = document.createElement("li");
-            li.textContent = p.name;
-            list.appendChild(li);
-        });
-
-        document.getElementById("configured-criteria").textContent =
-            "Where " + describeCriteria(saved.criteria);
-        document.getElementById("configured-destination").textContent =
-            describeDestination(saved);
+        document.getElementById("configured-sentence").replaceChildren(
+            "Add songs from ",
+            ...boldNames(saved.sources.map((p) => p.name)),
+            " to ",
+            ...describeDestination(saved),
+            saved.destMode === "existing" ? " where " : ", where ",
+            describeCriteria(saved.criteria),
+        );
 
         const params = new URLSearchParams();
         saved.sources.forEach((p) => params.append("playlist_id", p.id));

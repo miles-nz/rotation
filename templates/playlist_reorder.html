@@ -2,10 +2,7 @@
 {% block title %}Playlist Reorder - rotation{% endblock %}
 {% block content %}
 <h1>Playlist Reorder</h1>
-<p>
-    Sort or shuffle a playlist. You'll see the new order first, then choose
-    whether to reorder the playlist itself or write the result to a new one.
-</p>
+{% include "_messages.html" %}
 
 {% if needs_credentials %}
 {% include "_needs_spotify.html" %}
@@ -42,8 +39,7 @@
                 </button>
             </p>
             <p class="hint">
-                Later criteria only break ties in earlier ones. Songs that
-                don't have a value (such as no genre) go at the end.
+                Songs without a value, such as no genre, go at the end.
                 {% if 'plays' not in sort_fields %}Last.fm plays appear here once Last.fm is configured.{% endif %}
             </p>
         </div>

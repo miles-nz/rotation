@@ -1,0 +1,24 @@
+{# Hiding suggestions, and bringing them back. The styles are under .hide in style.css. #}
+
+{# A button that hides a suggestion once the form around it is sent, and is Undo
+   until then. label: what it hides, for a screen reader. #}
+{% macro hide(field, value, label, text="Hide", attrs={}) -%}
+<label class="quiet hide"><input type="checkbox" class="visually-hidden" name="{{ field }}" value="{{ value }}" aria-label="Hide {{ label }}"{{ attrs | xmlattr }} /><span class="hide-text">{{ text }}</span><span class="undo-text">Undo</span></label>
+{%- endmacro %}
+
+{# What's hidden, on a tool's own page, around a hidden_row for each. #}
+{% macro hidden_list(count) %}
+<details class="hidden-list">
+    <summary>Hidden ({{ count }})</summary>
+    {{ caller() }}
+</details>
+{% endmacro %}
+
+{# fields: what to send to the action to bring it back. #}
+{% macro hidden_row(action, fields, name, about="") %}
+<form class="match" method="post" action="{{ action }}">
+    {% for field, value in fields.items() %}<input type="hidden" name="{{ field }}" value="{{ value }}" />{% endfor %}
+    <span>{{ name }} <span class="track-meta">{{ about }}</span></span>
+    <button class="quiet" type="submit" aria-label="Unhide {{ name }}">Unhide</button>
+</form>
+{% endmacro %}

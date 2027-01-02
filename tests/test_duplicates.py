@@ -227,42 +227,27 @@ def test_a_mark_only_hides_its_own_group():
 # --- What the form removes -----------------------------------------------------------
 
 
-def removals(result: list[dict], shown: list[str], keep: list[str], not_duplicate=()) -> list[tuple[str, str]]:
-    form = MultiDict(
-        [("shown", v) for v in shown] + [("keep", v) for v in keep] + [("not_duplicate", v) for v in not_duplicate]
-    )
+def removals(result: list[dict], remove: list[str], not_duplicate=()) -> list[tuple[str, str]]:
+    form = MultiDict([("remove", v) for v in remove] + [("not_duplicate", v) for v in not_duplicate])
     return [(r["playlist_id"], r["uri"]) for r in duplicates.removals_from_form(result, form)]
 
 
-def test_only_unticked_copies_the_page_listed_are_removed():
+def test_only_ticked_copies_are_removed():
     result = find(playlist("p", release("1")), playlist("q", release("1")), playlist("r", release("1")))
-    assert removals(result, shown=["p::1", "q::1", "r::1"], keep=["p::1", "r::1"]) == [("q", "1")]
-    assert removals(result, shown=["p::1", "q::1"], keep=["p::1", "q::1"]) == []
-    # "r::1" is a duplicate, but the page never listed it.
-    assert removals(result, shown=["p::1", "q::1"], keep=["p::1"]) == [("q", "1")]
-
-
-def test_an_empty_form_removes_nothing():
-    result = find(playlist("p", release("1")), playlist("q", release("1")))
-    assert removals(result, shown=[], keep=[]) == []
+    assert removals(result, ["q::1"]) == [("q", "1")]
+    assert removals(result, []) == []
 
 
 def test_copies_that_are_not_in_the_results_are_never_removed():
     result = find(playlist("p", release("1")), playlist("q", release("1")))
-    assert removals(result, shown=["p::other", "other::1"], keep=[]) == []
+    assert removals(result, ["p::other", "other::1"]) == []
 
 
-def test_groups_ticked_not_a_duplicate_keep_every_copy():
+def test_hidden_groups_keep_every_copy():
     result = find(playlist("p", release("1"), release("2"), release("3", "Gypsy"), release("4", "Gypsy")))
-    shown = ["p::1", "p::2", "p::3", "p::4"]
-    assert removals(result, shown, keep=["p::1", "p::3"], not_duplicate=["1,2"]) == [("p", "4")]
+    assert removals(result, ["p::2", "p::4"], not_duplicate=["1,2"]) == [("p", "4")]
 
 
 def test_a_track_twice_in_one_playlist_is_removed_once():
     result = find(playlist("p", release("1"), release("1")))
-    assert removals(result, shown=["p::1", "p::1"], keep=["p::1"]) == [("p", "1")]
-    assert removals(result, shown=["p::1", "p::1"], keep=[]) == [("p", "1")]
-    assert removals(result, shown=["p::1", "p::1"], keep=["p::1", "p::1"]) == []
-    # The page lists it once, as unticking it removes both copies.
-    assert removals(result, shown=["p::1"], keep=[]) == [("p", "1")]
-    assert removals(result, shown=["p::1"], keep=["p::1"]) == []
+    assert removals(result, ["p::1"]) == [("p", "1")]
