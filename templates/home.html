@@ -31,11 +31,11 @@
   @media (min-width: 601px) {
     /* Each button is its own half of the glass, so the half that's pointed at
        changes like the menu button does. The shine goes over both halves. */
-    .page-head .action-group { position: relative; border-radius: 23px; -webkit-backdrop-filter: var(--float-blur); backdrop-filter: var(--float-blur); }
+    .page-head .action-group { position: relative; border-radius: var(--radius-pill); -webkit-backdrop-filter: var(--float-blur); backdrop-filter: var(--float-blur); }
     .page-head .action-group::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--float-shadow); pointer-events: none; }
     .page-head .action-group .menu-button { box-sizing: content-box; border-radius: 0; background: var(--float-bg); transition: background-color 0.15s ease; }
-    .page-head .action-group .menu-button:first-child { padding-left: 4px; border-radius: 23px 0 0 23px; }
-    .page-head .action-group .menu-button:last-child { padding-right: 4px; border-radius: 0 23px 23px 0; }
+    .page-head .action-group .menu-button:first-child { padding-left: 4px; border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
+    .page-head .action-group .menu-button:last-child { padding-right: 4px; border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
     @media (hover: hover) { .page-head .action-group .menu-button:hover { background: var(--float-hover-bg); } }
     /* Smaller than on other pages, to fit the glass, with its badge moved to match. */
     .action-group .menu-button.bell svg { width: 26px; height: 26px; stroke-width: 2.6; }
@@ -84,7 +84,7 @@
   .np-stats dd { margin: 0.15rem 0 0; font-size: var(--size-lg); font-weight: 600; line-height: 1.3; }
   .np-stats a { color: inherit; }
   .np-facts button:where(:not(.button)), .np-pending button {
-    font: inherit; font-size: var(--size-md); min-height: 40px; padding: 0 1rem; border: 1px solid var(--border-light); border-radius: 999px;
+    font: inherit; font-size: var(--size-md); min-height: 40px; padding: 0 1rem; border: 1px solid var(--border-light); border-radius: var(--radius-pill);
     background: var(--glass, none); color: inherit; cursor: pointer;
   }
   .np-page button:hover:not(:disabled) { border-color: var(--pick); }
@@ -100,11 +100,11 @@
   /* One track, with a thumb that slides to the selected period or is dragged
      there, under the labels. now_playing.js sets --at, how many segments along
      it is. */
-  .np-segments { position: relative; isolation: isolate; display: flex; padding: 3px; border-radius: 25px; background: var(--sunk-bg); box-shadow: var(--sunk-edge); touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+  .np-segments { position: relative; isolation: isolate; display: flex; padding: 3px; border-radius: var(--radius-pill); background: var(--sunk-bg); box-shadow: var(--sunk-edge); touch-action: pan-y; -webkit-user-select: none; user-select: none; }
   .np-page .np-segments button { flex: 1 1 0; min-width: 0; padding: 0; border: 0; background: none; font-weight: 500; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
   .np-page .np-segments button[aria-pressed="true"] { font-weight: 600; }
   .np-thumb {
-    position: absolute; z-index: -1; inset: 3px auto 3px 3px; width: calc((100% - 6px) / var(--count)); border-radius: 22px; pointer-events: none;
+    position: absolute; z-index: -1; inset: 3px auto 3px 3px; width: calc((100% - 6px) / var(--count)); border-radius: var(--radius-pill); pointer-events: none;
     transform: translateX(calc(var(--at, 0) * 100%)); transition: transform 0.25s cubic-bezier(0.3, 0.9, 0.3, 1);
   }
   .np-thumb, .np-page .np-ranks button.current:not(.picked) { background: var(--float-dense); box-shadow: var(--rim); -webkit-backdrop-filter: var(--float-blur); backdrop-filter: var(--float-blur); }
@@ -116,7 +116,7 @@
   .np-lists { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
   .np-lists .np-label { flex-shrink: 0; }
   /* The same size as the buttons in the menu. */
-  .np-fact .np-add { border-radius: 999px; margin-right: 0; width: 5.5rem; box-sizing: border-box; padding: 0.6rem 0.8rem; font-size: var(--size-md); text-align: center; }
+  .np-fact .np-add { border-radius: var(--radius-pill); margin-right: 0; width: 5.5rem; box-sizing: border-box; padding: 0.6rem 0.8rem; font-size: var(--size-md); text-align: center; }
   /* Names with dots between them. In boxes they'd look like buttons. */
   .np-chip { line-height: 1.5; overflow-wrap: anywhere; }
   .np-chip:has(+ .np-chip)::after { content: " ·"; color: var(--muted); }
@@ -144,7 +144,7 @@
     .tinted .np-fact .np-add:hover, .tinted .np-page .np-picker > button:hover { background: var(--float-hover-bg); }
     .np-page .np-pending button:not(.confirm, :disabled):hover { background: color-mix(in srgb, var(--text) 18%, transparent); }
     .np-page .np-pending button.confirm:not(:disabled):hover { transition: background-color 0.15s ease; background: color-mix(in srgb, var(--accent-fill) 85%, var(--bg)); }
-    .np-page .np-segments:not(.dragging) button:not([aria-pressed="true"]):hover { border-radius: 22px; background: color-mix(in srgb, var(--text) 8%, transparent); }
+    .np-page .np-segments:not(.dragging) button:not([aria-pressed="true"]):hover { border-radius: var(--radius-pill); background: color-mix(in srgb, var(--text) 8%, transparent); }
     .np-page .np-ranks button:not(.current, :disabled):hover { background: color-mix(in srgb, var(--text) 12%, var(--thin)); }
   }
   .tinted .np-art { box-shadow: 0 8px 30px rgb(0 0 0 / 0.18); }

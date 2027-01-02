@@ -36,6 +36,8 @@
   /* Its edge, on glass that's part of the page, and on glass that floats. */
   --rim: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.08);
   --fill-edge: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 0 0 1px rgb(255 255 255 / 0.14); /* on the accent colour */
+  /* The main button and progress bars: how solid the accent colour is, and the button's shadow. */
+  --fill-opacity: 80%; --fill-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
   --float-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(0 0 0 / 0.06), 0 10px 30px rgb(0 0 0 / 0.18);
   /* Text sizes: badges and chart labels, details under a name, tables and small
      controls, body text, and small headings. Bigger headings are set where they are. */
@@ -45,15 +47,16 @@
   --size-base: 1rem;
   --size-lg: 1.1rem;
   /* Corners: small images and bars, controls and boxes, large art and embeds,
-     and glass panels. Pills are 999px and circles 50%. */
+     glass panels, and anything with fully round ends. Circles are 50%. */
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 20px;
+  --radius-pill: 999px;
 }
 /* html:root so that it beats dark.css too. */
 @media (prefers-reduced-transparency: reduce) {
-  html:root { --sunk-bg: var(--secondary-bg); --float-bg: var(--panel-bg); --float-thin: var(--secondary-bg); --float-dense: color-mix(in srgb, var(--text) 22%, var(--bg)); --float-blur: none; --dropdown-bg: var(--panel-bg); --dropdown-blur: none; }
+  html:root { --fill-opacity: 100%; --sunk-bg: var(--secondary-bg); --float-bg: var(--panel-bg); --float-thin: var(--secondary-bg); --float-dense: color-mix(in srgb, var(--text) 22%, var(--bg)); --float-blur: none; --dropdown-bg: var(--panel-bg); --dropdown-blur: none; }
 }
 
 /* The app's main font. The second file has the rarer accented letters, and only
@@ -110,7 +113,7 @@ input:is([type="checkbox"], [type="radio"]):is(:checked, :indeterminate:not([typ
 :where(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
 :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea):focus { background-color: var(--float-dense); outline: 2px solid var(--accent); outline-offset: -1px; }
 input[type="search"] {
-  -webkit-appearance: none; appearance: none; border-radius: 999px; padding-left: 2.5rem;
+  -webkit-appearance: none; appearance: none; border-radius: var(--radius-pill); padding-left: 2.5rem;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M15.5 15.5 21 21'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: left 0.85rem center; background-size: 1.1rem;
 }
 input[type="search"]::-webkit-search-cancel-button {
@@ -120,7 +123,7 @@ input[type="search"]::-webkit-search-cancel-button {
 /* With its own arrow, as Safari ignores the height on its usual ones. */
 select {
   -webkit-appearance: none; appearance: none; box-sizing: border-box; max-width: 100%; min-height: 2.6rem; padding: 0.5rem 2.4rem 0.5rem 1rem;
-  border: 0; border-radius: 999px; cursor: pointer; text-overflow: ellipsis;
+  border: 0; border-radius: var(--radius-pill); cursor: pointer; text-overflow: ellipsis;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.9rem center; background-size: 1rem;
 }
 :is(input, select, textarea):disabled { opacity: 0.5; cursor: default; }
@@ -139,23 +142,23 @@ input:is([type="checkbox"], [type="radio"]):is(:checked, :indeterminate:not([typ
 input:is([type="checkbox"], [type="radio"]):is(:checked, :indeterminate:not([type="radio"]))::before { transform: none; }
 @media (hover: hover) { input:is([type="checkbox"], [type="radio"]):not(:checked, :indeterminate, :disabled):hover { background-color: color-mix(in srgb, var(--text) 12%, transparent); } }
 /* For a setting that's on or off, rather than something picked from a list. */
-input.switch[type="checkbox"] { position: relative; display: inline-block; width: 3.25rem; height: 1.9rem; border-radius: 999px; box-shadow: var(--sunk-edge); }
+input.switch[type="checkbox"] { position: relative; display: inline-block; width: 3.25rem; height: 1.9rem; border-radius: var(--radius-pill); box-shadow: var(--sunk-edge); }
 input.switch[type="checkbox"]::before {
-  position: absolute; inset: 3px auto 3px 3px; width: 1.75rem; height: auto; border-radius: 999px; clip-path: none; background: #fff;
+  position: absolute; inset: 3px auto 3px 3px; width: 1.75rem; height: auto; border-radius: var(--radius-pill); clip-path: none; background: #fff;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.25), 0 0 0 0.5px rgb(0 0 0 / 0.1); transform: none; transition: transform 0.2s cubic-bezier(0.3, 0.9, 0.3, 1);
 }
 input.switch[type="checkbox"]:checked { background-color: color-mix(in srgb, var(--text) 58%, transparent); box-shadow: var(--sunk-edge); }
 input.switch[type="checkbox"]:checked::before { background: var(--bg); transform: translateX(calc(1.5rem - 6px)); }
 
 /* A number with − and + beside it, made by controls.js. */
-.stepper { display: inline-flex; align-items: center; box-sizing: border-box; max-width: 100%; height: 2.6rem; padding: 3px; border-radius: 999px; vertical-align: middle; }
+.stepper { display: inline-flex; align-items: center; box-sizing: border-box; max-width: 100%; height: 2.6rem; padding: 3px; border-radius: var(--radius-pill); vertical-align: middle; }
 .stepper button {
   flex-shrink: 0; width: calc(2.6rem - 6px); height: calc(2.6rem - 6px); padding: 0; border: 0; border-radius: 50%;
   font-size: 1.3rem; line-height: 1; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none;
 }
 .stepper button:disabled { opacity: 0.45; cursor: default; }
 .stepper input[type="number"] {
-  -moz-appearance: textfield; appearance: textfield; flex: 0 1 auto; min-width: 0; min-height: 0; height: 100%; padding: 0 0.3rem; border-radius: 999px;
+  -moz-appearance: textfield; appearance: textfield; flex: 0 1 auto; min-width: 0; min-height: 0; height: 100%; padding: 0 0.3rem; border-radius: var(--radius-pill);
   background: none; box-shadow: none; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums;
 }
 :where(.stepper input) { width: 4rem; }
@@ -163,15 +166,15 @@ input.switch[type="checkbox"]:checked::before { background: var(--bg); transform
 .stepper input[type="number"]::placeholder { font-weight: 400; }
 
 /* Radio buttons as one track, for a few short choices. Up to four. */
-.segments { position: relative; isolation: isolate; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; max-width: 100%; box-sizing: border-box; padding: 3px; border-radius: 999px; }
+.segments { position: relative; isolation: isolate; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; max-width: 100%; box-sizing: border-box; padding: 3px; border-radius: var(--radius-pill); }
 .segments::before {
-  content: ""; position: absolute; z-index: -1; inset: 3px auto 3px 3px; width: calc((100% - 6px) / var(--count)); border-radius: 999px;
+  content: ""; position: absolute; z-index: -1; inset: 3px auto 3px 3px; width: calc((100% - 6px) / var(--count)); border-radius: var(--radius-pill);
   transform: translateX(calc(var(--at, 0) * 100%)); transition: transform 0.25s cubic-bezier(0.3, 0.9, 0.3, 1);
 }
 .segments:has(:nth-child(2) > :checked) { --at: 1; }
 .segments:has(:nth-child(3) > :checked) { --at: 2; }
 .segments:has(:nth-child(4) > :checked) { --at: 3; }
-.segments label { position: relative; display: grid; place-items: center; min-height: calc(2.6rem - 6px); padding: 0 1.1rem; border-radius: 999px; font-size: var(--size-md); font-weight: 500; cursor: pointer; }
+.segments label { position: relative; display: grid; place-items: center; min-height: calc(2.6rem - 6px); padding: 0 1.1rem; border-radius: var(--radius-pill); font-size: var(--size-md); font-weight: 500; cursor: pointer; }
 .segments label:has(:checked) { font-weight: 600; }
 .segments label:has(:focus-visible) { outline: 2px solid var(--accent); }
 html:not(.using-keys) .segments label { outline: none; }
@@ -179,7 +182,7 @@ html:not(.using-keys) .segments label { outline: none; }
 
 input[type="file"] { max-width: 100%; background: none; font-size: var(--size-md); }
 input[type="file"]::file-selector-button, .pill {
-  font: inherit; font-size: var(--size-sm); padding: 0.35rem 0.8rem; border: 0; border-radius: 999px; cursor: pointer; flex-shrink: 0;
+  font: inherit; font-size: var(--size-sm); padding: 0.35rem 0.8rem; border: 0; border-radius: var(--radius-pill); cursor: pointer; flex-shrink: 0;
 }
 input[type="file"]::file-selector-button { margin: 4px 0.8rem 10px 1px; font-size: var(--size-md); padding: 0.55rem 1.1rem; }
 .pill:disabled { opacity: 0.6; cursor: default; }
@@ -209,12 +212,11 @@ details[open] > summary::before { transform: translateY(-0.12em) rotate(45deg); 
 html:not(.using-keys) :focus:not(textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="button"], [type="submit"])) { outline: none; }
 /* The main button is tinted glass, so it stands out. A .secondary one is plain. */
 a.button, button.button {
-  font-size: var(--size-base); line-height: 1.4; padding: 0.6rem 1.2rem; border-radius: 999px; border: none; cursor: pointer; text-decoration: none;
+  font-size: var(--size-base); line-height: 1.4; padding: 0.6rem 1.2rem; border-radius: var(--radius-pill); border: none; cursor: pointer; text-decoration: none;
   display: inline-block; margin-right: 0.5rem; color: var(--on-accent); transition: background-color 0.15s ease;
-  background: color-mix(in srgb, var(--accent-fill) 80%, transparent); box-shadow: var(--fill-edge), 0 2px 8px rgb(0 0 0 / 0.18);
+  background: color-mix(in srgb, var(--accent-fill) var(--fill-opacity), transparent); box-shadow: var(--fill-edge), var(--fill-shadow);
 }
 @media (hover: hover) { :is(a, button).button:not(.secondary, :disabled):hover { background: var(--accent-fill); } }
-@media (prefers-reduced-transparency: reduce) { :is(a, button).button:not(.secondary) { background: var(--accent-fill); } }
 button.button:disabled { cursor: default; opacity: 0.6; }
 .warning { color: var(--warning); }
 .default-note { color: var(--muted); font-size: var(--size-md); }
@@ -222,7 +224,7 @@ button.button:disabled { cursor: default; opacity: 0.6; }
 .nav { margin-bottom: 1.5rem; }
 /* A link back to another page, or to the page before or after in a long list. */
 .back-link, .next-link {
-  display: inline-flex; align-items: center; gap: 0.55rem; box-sizing: border-box; min-height: 2.6rem; padding: 0 1.1rem; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 0.55rem; box-sizing: border-box; min-height: 2.6rem; padding: 0 1.1rem; border-radius: var(--radius-pill);
   font-size: var(--size-md); text-decoration: none;
 }
 .back-link::before, .next-link::after { content: ""; flex-shrink: 0; box-sizing: border-box; width: 0.55em; height: 0.55em; border: solid currentColor; border-width: 0 0 2px 2px; transform: translateX(15%) rotate(45deg); }
@@ -277,7 +279,7 @@ fieldset, .criteria-list-row > span { min-width: 0; }
    running as part of a chain, and the step-builder page itself. */
 .cascade-banner {
   display: inline-block; background: var(--banner-bg); color: var(--banner-text); font-weight: bold;
-  font-size: var(--size-sm); padding: 0.35rem 0.7rem; border-radius: 999px; margin-bottom: 1rem;
+  font-size: var(--size-sm); padding: 0.35rem 0.7rem; border-radius: var(--radius-pill); margin-bottom: 1rem;
 }
 .cascade-palette { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0 1.5rem; }
 .cascade-step-list { display: flex; flex-direction: column; gap: 0.75rem; margin: 1rem 0; }
@@ -306,7 +308,7 @@ fieldset, .criteria-list-row > span { min-width: 0; }
 /* The song that's playing, from current_song.js, next to the buttons on the right. */
 .current-song-slot { display: flex; justify-content: flex-end; flex: 1; min-width: 38px; container-type: inline-size; }
 .current-song {
-  display: flex; align-items: center; gap: 0.6rem; position: relative; min-width: 0; max-width: 22rem; height: 46px; border-radius: 999px;
+  display: flex; align-items: center; gap: 0.6rem; position: relative; min-width: 0; max-width: 22rem; height: 46px; border-radius: var(--radius-pill);
   color: var(--text); line-height: 1.25; text-decoration: none; -webkit-tap-highlight-color: transparent;
 }
 .current-song[hidden], .current-song img:not([src]) { display: none; }
@@ -362,7 +364,7 @@ fieldset, .criteria-list-row > span { min-width: 0; }
 .with-badge { display: flex; }
 .badge {
   position: absolute; top: 3px; left: 28px; min-width: 16px; height: 16px; padding: 0 0.25rem; box-sizing: border-box;
-  border-radius: 8px; background: var(--accent-fill); color: var(--on-accent); font-size: 10.5px; font-weight: 700; line-height: 16px; text-align: center;
+  border-radius: var(--radius-pill); background: var(--accent-fill); color: var(--on-accent); font-size: 10.5px; font-weight: 700; line-height: 16px; text-align: center;
 }
 .bell svg:has(+ .badge:not([hidden])) { --gap: radial-gradient(circle at 29px 4px, transparent 9.6px, #000 10.1px); -webkit-mask: var(--gap); mask: var(--gap); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -503,24 +505,24 @@ html:has(.action-bar) { scroll-padding-bottom: 6rem; }
 .tooltip :is(.when, .where) { color: var(--muted); }
 
 /* How far along something is. */
-.progress-track { box-sizing: border-box; height: 0.75rem; padding: 2px; border-radius: 999px; }
-.progress-fill { background: color-mix(in srgb, var(--accent-fill) 80%, transparent); box-shadow: var(--fill-edge); height: 100%; width: 0; border-radius: 999px; transition: width 0.4s ease; }
+.progress-track { box-sizing: border-box; height: 0.75rem; padding: 2px; border-radius: var(--radius-pill); }
+.progress-fill { background: color-mix(in srgb, var(--accent-fill) var(--fill-opacity), transparent); box-shadow: var(--fill-edge); height: 100%; width: 0; border-radius: var(--radius-pill); transition: width 0.4s ease; }
 
 /* A set of links or buttons to pick one from, such as views or filters. When
    they fit on one line controls.js adds .one-line, and they're in a groove like
    .segments. Without it only what's selected has a shape. */
 .choices { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.75rem 0; }
-.choices > :is(a, button) { font: inherit; font-size: var(--size-md); font-weight: 500; line-height: 1.4; padding: 0.55rem 0.9rem; border: 0; border-radius: 999px; background: none; color: inherit; text-decoration: none; cursor: pointer; }
+.choices > :is(a, button) { font: inherit; font-size: var(--size-md); font-weight: 500; line-height: 1.4; padding: 0.55rem 0.9rem; border: 0; border-radius: var(--radius-pill); background: none; color: inherit; text-decoration: none; cursor: pointer; }
 .choices:not(.one-line) > :is([aria-current], [aria-pressed="true"]) { background: color-mix(in srgb, var(--text) 8%, var(--float-dense)); } /* or it would be white on white */
 @media (hover: hover) { .choices > :not([aria-current], [aria-pressed="true"]):hover { background: color-mix(in srgb, var(--text) 8%, transparent); } }
-.choices.one-line:has(> [aria-current], > [aria-pressed="true"]) { width: fit-content; gap: 0; padding: 3px; border-radius: 999px; }
+.choices.one-line:has(> [aria-current], > [aria-pressed="true"]) { width: fit-content; gap: 0; padding: 3px; border-radius: var(--radius-pill); }
 
 /* Items with controls of their own, one under the other with a line between. */
 .list-row { border-top: 1px solid var(--border); padding: 1.1rem 0; }
 .list-row:not(:has(+ .list-row)) { border-bottom: 1px solid var(--border); }
 
 /* A short label beside a name: .strong stands out, .caution is something to check. */
-.tag { display: inline-block; font-size: var(--size-xs); line-height: 1.4; padding: 0.05rem 0.4rem; border: 1px solid var(--border-light); border-radius: 999px; margin-left: 0.3rem; color: var(--muted); vertical-align: 0.1em; }
+.tag { display: inline-block; font-size: var(--size-xs); line-height: 1.4; padding: 0.05rem 0.4rem; border: 1px solid var(--border-light); border-radius: var(--radius-pill); margin-left: 0.3rem; color: var(--muted); vertical-align: 0.1em; }
 .tag.strong { border-color: var(--accent); color: var(--accent); }
 .tag.caution { border-color: var(--warning); color: var(--warning); }
 
@@ -720,7 +722,7 @@ body:has(.cover-glow) :focus-visible { outline-color: var(--pick); }
 @media (min-width: 601px) {
   /* It goes past the page's edges, so everything on it is where it would be without it. */
   .tinted .panel:not(.dropdown) .menu-body {
-    --edge: 20px; margin: calc(var(--page-top) - var(--edge)) auto var(--edge); padding: var(--edge) clamp(1rem, calc((100vw - 40rem) / 2), var(--edge)); border-radius: 20px;
+    --edge: 20px; margin: calc(var(--page-top) - var(--edge)) auto var(--edge); padding: var(--edge) clamp(1rem, calc((100vw - 40rem) / 2), var(--edge)); border-radius: var(--radius-xl);
     transform-origin: calc(100% - 43px) 43px;
   }
   /* As tall as it's likely to be, so it doesn't jump when the rest arrives. */
@@ -744,7 +746,7 @@ body:has(.results-table) .cover-glow::after { --tall: 5rem; opacity: 0.65; }
   .tinted #page, .menu-open .tinted #page { transition: opacity 0.24s ease-out; }
   .tinted .panel:not(.dropdown) .menu-body {
     --from: 100vh; box-sizing: border-box; min-height: calc(100dvh - 3rem); margin-top: 3rem; padding-top: 20px;
-    border-radius: 20px 20px 0 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   }
   /* iOS paints the status bar in the page's plain colour, so the cover's
      colours fade into that at the top instead of stopping at a line, and the
