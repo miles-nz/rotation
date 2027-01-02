@@ -42,21 +42,6 @@ const ColourMonth = (() => {
     let hourTiles = [];
     let theme = {};
 
-    function cssVar(name) {
-        return getComputedStyle(document.getElementById("page")).getPropertyValue(name).trim();
-    }
-
-    function readTheme() {
-        const bg = getComputedStyle(document.body).backgroundColor;
-        theme = {
-            bg,
-            neutral: cssVar("--muted") || "#888",
-            guide: cssVar("--border") || "#ccc",
-            label: cssVar("--muted") || "#888",
-            text: getComputedStyle(document.body).color,
-        };
-    }
-
     const toLinear = (c) => {
         c /= 255;
         return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -280,40 +265,56 @@ const ColourMonth = (() => {
         ctx.closePath();
     }
 
+    // An edge just inside a tile, brighter or darker at the top than the rest.
+    function drawEdge(ctx, geo, x, y, radius, top, rest) {
+        const width = Math.max(1, geo.width / 640);
+        const gradient = ctx.createLinearGradient(0, y, 0, y + geo.tileH);
+        gradient.addColorStop(0, top);
+        gradient.addColorStop(Math.min(1, radius / geo.tileH), rest);
+        gradient.addColorStop(1, rest);
+        roundedRect(ctx, x + width / 2, y + width / 2, geo.tileW - width, geo.tileH - width, radius - width / 2);
+        ctx.strokeStyle = gradient;
+        ctx.lineWidth = width;
+        ctx.stroke();
+    }
+
+    // Like the glass in style.css: a tile with nothing played is sunk into the
+    // page (--sunk-edge), and the rest are raised from it (--rim). The colours
+    // stay solid, as they're the album's.
     function drawTile(ctx, geo, tile, x, y) {
         const radius = Math.min(geo.tileW, geo.tileH) * 0.14;
         roundedRect(ctx, x, y, geo.tileW, geo.tileH, radius);
         if (!tile.plays.length) {
-            // Nothing played: left blank, just a faint outline.
-            ctx.globalAlpha = 0.7;
-            ctx.strokeStyle = theme.guide;
-            ctx.lineWidth = Math.max(1, geo.width / 900);
-            ctx.stroke();
-            ctx.globalAlpha = 1;
+            ctx.fillStyle = theme.sunk;
+            ctx.fill();
+            if (theme.dark) drawEdge(ctx, geo, x, y, radius, "rgba(0, 0, 0, 0.3)", "rgba(255, 255, 255, 0.09)");
+            else drawEdge(ctx, geo, x, y, radius, "rgba(0, 0, 0, 0.16)", "rgba(0, 0, 0, 0.07)");
             return;
         }
-        if (!tile.label) {
-            // Played, but nothing with album art.
-            ctx.fillStyle = theme.neutral;
-            ctx.fill();
-        } else {
+        ctx.save();
+        if (layoutKey === "day") {
+            // Hour tiles are too small and close together for a shadow. It
+            // ignores the canvas's scale, so that's done by hand.
+            const unit = (geo.width / 640) * ctx.getTransform().a;
+            ctx.shadowColor = theme.dark ? "rgba(0, 0, 0, 0.35)" : "rgba(0, 0, 0, 0.18)";
+            ctx.shadowBlur = 8 * unit;
+            ctx.shadowOffsetY = 2 * unit;
+        }
+        // The grey is for plays with no album art. Anything else covers it.
+        ctx.fillStyle = tile.label ? tile.label.css : theme.neutral;
+        ctx.fill();
+        ctx.restore();
+        if (tile.label) {
             ctx.save();
             ctx.clip();
             if (styleKey === "stripes") drawStripes(ctx, geo, tile, x, y);
             else if (styleKey === "weave") drawWeave(ctx, geo, tile, x, y);
             else if (styleKey === "gradient") drawGradient(ctx, geo, tile, x, y);
-            else if (styleKey === "top") drawSolid(ctx, geo, tile.label, x, y);
-            else drawSolid(ctx, geo, tile.blend, x, y);
             ctx.restore();
         }
-        // A faint edge, so a black tile on the dark theme (or a white one
-        // on the light theme) doesn't vanish into the background.
-        roundedRect(ctx, x, y, geo.tileW, geo.tileH, radius);
-        ctx.globalAlpha = 0.7;
-        ctx.strokeStyle = theme.guide;
-        ctx.lineWidth = Math.max(1, geo.width / 900);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
+        // Also keeps a black tile from vanishing in the dark, or a white one in the light.
+        if (theme.dark) drawEdge(ctx, geo, x, y, radius, "rgba(255, 255, 255, 0.45)", "rgba(255, 255, 255, 0.16)");
+        else drawEdge(ctx, geo, x, y, radius, "rgba(255, 255, 255, 0.6)", "rgba(0, 0, 0, 0.1)");
     }
 
     // The tile's plays side by side as solid bands, in the order played,
@@ -350,11 +351,6 @@ const ColourMonth = (() => {
         ctx.fillRect(x, y, geo.tileW, geo.tileH);
     }
 
-    function drawSolid(ctx, geo, colour, x, y) {
-        ctx.fillStyle = colour.css;
-        ctx.fillRect(x, y, geo.tileW, geo.tileH);
-    }
-
     // Text that reads on a tile: dark on light tiles, light on dark ones.
     function textColourOn(tile) {
         if (!tile.label) return theme.label;
@@ -363,12 +359,10 @@ const ColourMonth = (() => {
     }
 
     function draw(ctx, geo) {
-        ctx.fillStyle = theme.bg;
-        ctx.fillRect(0, 0, geo.width, geo.height);
         ctx.textBaseline = "middle";
 
         if (layoutKey === "day") {
-            ctx.font = `${Math.round(geo.width * 0.024)}px sans-serif`;
+            ctx.font = `${Math.round(geo.width * 0.024)}px ${theme.font}`;
             ctx.textAlign = "center";
             ctx.fillStyle = theme.label;
             weekdayNames().forEach((name, i) => ctx.fillText(name, i * (geo.tileW + geo.gap) + geo.tileW / 2, geo.header * 0.45));
@@ -376,7 +370,7 @@ const ColourMonth = (() => {
             dayTiles.forEach((tile, day) => {
                 const [x, y] = tileOrigin(geo, day);
                 drawTile(ctx, geo, tile, x, y);
-                ctx.font = `${numberSize}px sans-serif`;
+                ctx.font = `${numberSize}px ${theme.font}`;
                 ctx.textAlign = "left";
                 const [nx, ny] = [x + numberSize * 0.6, y + numberSize * 0.9];
                 if (!SOLID_STYLES.includes(styleKey) && tile.label) {
@@ -396,7 +390,7 @@ const ColourMonth = (() => {
         }
 
         const fontSize = Math.round(geo.width * 0.02);
-        ctx.font = `${fontSize}px sans-serif`;
+        ctx.font = `${fontSize}px ${theme.font}`;
         ctx.fillStyle = theme.label;
         ctx.textAlign = "center";
         [0, 6, 12, 18].forEach((hour) => {
@@ -426,7 +420,7 @@ const ColourMonth = (() => {
     }
 
     function render() {
-        readTheme();
+        theme = ListeningVisuals.readTheme();
         const canvas = document.getElementById("month-canvas");
         const geo = geometry(canvas.parentElement.clientWidth);
         draw(sizeCanvas(canvas, geo), geo);
@@ -521,7 +515,9 @@ const ColourMonth = (() => {
         const canvas = document.createElement("canvas");
         canvas.width = geo.width;
         canvas.height = Math.round(geo.height);
-        draw(canvas.getContext("2d"), geo);
+        const ctx = canvas.getContext("2d");
+        ListeningVisuals.drawBackground(ctx, geo, theme);
+        draw(ctx, geo);
         canvas.toBlob((blob) => {
             const link = document.createElement("a");
             link.href = URL.createObjectURL(blob);
@@ -627,8 +623,7 @@ const ColourMonth = (() => {
                 render();
             });
         });
-        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
-        document.addEventListener("theme-changed", render); // see cover_theme.js
+        ListeningVisuals.redrawOnChange(render);
 
         const canvas = document.getElementById("month-canvas");
         canvas.addEventListener("pointermove", onPointer);

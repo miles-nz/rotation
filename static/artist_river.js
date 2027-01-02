@@ -28,23 +28,6 @@ const ArtistRiver = (() => {
     let highlighted = -1;
     let theme = {};
 
-    function cssVar(name) {
-        return getComputedStyle(document.getElementById("page")).getPropertyValue(name).trim();
-    }
-
-    function readTheme() {
-        const bg = getComputedStyle(document.body).backgroundColor;
-        const rgb = (bg.match(/\d+/g) || [255, 255, 255]).slice(0, 3).map(Number);
-        theme = {
-            bg,
-            dark: (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255 < 0.5,
-            neutral: cssVar("--muted") || "#888",
-            guide: cssVar("--border") || "#ccc",
-            label: cssVar("--muted") || "#888",
-            text: getComputedStyle(document.body).color,
-        };
-    }
-
     // An artist without album art gets a muted colour from their name, so
     // it's at least the same whatever the range.
     function nameColour(key) {
@@ -251,7 +234,7 @@ const ArtistRiver = (() => {
     // 3rd... - chosen so the labels never crowd.
     function drawAxis(ctx, geo) {
         const fontSize = Math.round(geo.width * 0.02);
-        ctx.font = `${fontSize}px sans-serif`;
+        ctx.font = `${fontSize}px ${theme.font}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         // [bucket index, the 1st of the month it contains] for each bucket
@@ -291,7 +274,8 @@ const ArtistRiver = (() => {
                 if (date.getMonth() === 0) label += ` ${date.getFullYear()}`;
             }
             ctx.fillStyle = theme.label;
-            ctx.fillText(label, Math.min(Math.max(x, fontSize * 2), geo.width - fontSize * 2), geo.top + geo.plotHeight + geo.width * 0.035);
+            const half = ctx.measureText(label).width / 2;
+            ctx.fillText(label, Math.min(Math.max(x, half), geo.width - half), geo.top + geo.plotHeight + geo.width * 0.035);
         });
     }
 
@@ -304,7 +288,7 @@ const ArtistRiver = (() => {
     // already placed are skipped.
     function drawLabels(ctx, geo) {
         const fontSize = Math.round(geo.width * 0.019);
-        ctx.font = `600 ${fontSize}px sans-serif`;
+        ctx.font = `600 ${fontSize}px ${theme.font}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.lineJoin = "round";
@@ -333,8 +317,6 @@ const ArtistRiver = (() => {
     }
 
     function draw(ctx, geo) {
-        ctx.fillStyle = theme.bg;
-        ctx.fillRect(0, 0, geo.width, geo.height);
         drawAxis(ctx, geo);
         river.series.forEach((s, i) => {
             // Everyone else is kept faint, so it shows the river's full
@@ -365,7 +347,7 @@ const ArtistRiver = (() => {
     }
 
     function render() {
-        readTheme();
+        theme = ListeningVisuals.readTheme();
         const canvas = document.getElementById("river-canvas");
         const geo = geometry(canvas.parentElement.clientWidth);
         draw(sizeCanvas(canvas, geo), geo);
@@ -457,7 +439,9 @@ const ArtistRiver = (() => {
         const canvas = document.createElement("canvas");
         canvas.width = geo.width;
         canvas.height = Math.round(geo.height);
-        draw(canvas.getContext("2d"), geo);
+        const ctx = canvas.getContext("2d");
+        ListeningVisuals.drawBackground(ctx, geo, theme);
+        draw(ctx, geo);
         highlighted = saved;
         const from = ListeningVisuals.formatDate(firstDay);
         const to = ListeningVisuals.formatDate(lastDay);
@@ -594,8 +578,7 @@ const ArtistRiver = (() => {
                 render();
             });
         });
-        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
-        document.addEventListener("theme-changed", render); // see cover_theme.js
+        ListeningVisuals.redrawOnChange(render);
 
         const canvas = document.getElementById("river-canvas");
         canvas.addEventListener("pointermove", onPointer);

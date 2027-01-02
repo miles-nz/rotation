@@ -5,8 +5,7 @@
 
 .source-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.6rem 0; }
 .source-tools input[type="search"] { flex: 1; min-width: 10rem; }
-/* Sunk into the page, as they scroll. Fainter than a box to type in, as they're big. */
-.source-list, .pick-list { overflow-y: auto; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--sunk-bg) 50%, transparent); box-shadow: var(--sunk-edge); }
+.source-list, .pick-list { overflow-y: auto; }
 .source-list { max-height: 22rem; padding: 0.25rem 0.75rem; }
 .source-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border); cursor: pointer; }
 .source-row:last-child { border-bottom: none; }
@@ -73,7 +72,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
             <button class="button secondary lt-small" type="button" id="select-shown">Tick shown</button>
             <button class="button secondary lt-small" type="button" id="clear-shown">Untick shown</button>
         </div>
-        <div class="source-list" id="source-list">
+        <div class="source-list sunk-panel" id="source-list">
             {% for p in playlists %}
             <label class="source-row" data-name="{{ p.name | lower }}">
                 <input type="checkbox" name="playlist_id" value="{{ p.id }}" {% if p.selected %}checked{% endif %} />
@@ -127,7 +126,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
                         onclick="return confirm('Stop filtering ' + this.dataset.name + '? All their songs go into the list.');">Remove artist</button>
             </div>
             {% if review.rows %}
-            <div class="pick-list">
+            <div class="pick-list sunk-panel">
                 {% for row in review.rows %}
                 <label class="pick-row">
                     <input type="hidden" name="shown" value="{{ row.key }}" />

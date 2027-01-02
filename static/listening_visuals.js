@@ -165,12 +165,49 @@ const ListeningVisuals = (() => {
         return [channel(h + 1 / 3), channel(h), channel(h - 1 / 3)].map((c) => Math.round(c * 255));
     }
 
+    // The page's colours and font, for drawing with. Most are see-through on a
+    // cover's colours, so they work on the page and on a download's background.
+    function readTheme() {
+        const body = getComputedStyle(document.body);
+        const page = getComputedStyle(document.getElementById("page"));
+        const value = (name, fallback) => page.getPropertyValue(name).trim() || fallback;
+        const [r, g, b] = (body.backgroundColor.match(/\d+/g) || [255, 255, 255]).map(Number);
+        return {
+            bg: body.backgroundColor,
+            dark: (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.5,
+            neutral: value("--muted", "#888"),
+            guide: value("--border", "#ccc"),
+            label: value("--muted", "#888"),
+            sunk: value("--sunk-bg", "#eee"),
+            text: body.color,
+            font: body.fontFamily,
+        };
+    }
+
+    // Draws again when the theme changes, or when a font arrives: a canvas
+    // doesn't update by itself once the one it asked for has loaded.
+    function redrawOnChange(render) {
+        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+        document.addEventListener("theme-changed", render); // see cover_theme.js
+        document.fonts.addEventListener("loadingdone", render);
+    }
+
+    // On the page a visual is see-through. A download has no page behind it,
+    // so it gets the page's plain colour.
+    function drawBackground(ctx, geo, theme) {
+        ctx.fillStyle = theme.bg;
+        ctx.fillRect(0, 0, geo.width, geo.height);
+    }
+
     function init(visualList) {
         visuals = visualList;
     }
 
     return {
         init,
+        readTheme,
+        redrawOnChange,
+        drawBackground,
         open,
         openSaved,
         bindTabs,

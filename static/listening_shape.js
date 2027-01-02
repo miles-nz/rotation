@@ -68,14 +68,6 @@ const ListeningShape = (() => {
     let theme = {};
     const adjustedColours = new Map();
 
-    function cssVar(name) {
-        return getComputedStyle(document.getElementById("page")).getPropertyValue(name).trim();
-    }
-
-    function luminance([r, g, b]) {
-        return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-    }
-
     // Album art's dominant colours are often muted, so coloured ones get a
     // saturation lift, and every colour's lightness is kept in a band that
     // reads well on the background (no black strokes on the dark theme or
@@ -93,16 +85,7 @@ const ListeningShape = (() => {
     }
 
     function readTheme() {
-        const bg = getComputedStyle(document.body).backgroundColor;
-        const rgb = (bg.match(/\d+/g) || [255, 255, 255]).slice(0, 3).map(Number);
-        theme = {
-            bg,
-            dark: luminance(rgb) < 0.5,
-            neutral: cssVar("--muted") || "#888",
-            guide: cssVar("--border") || "#ccc",
-            label: cssVar("--muted") || "#888",
-            text: getComputedStyle(document.body).color,
-        };
+        theme = ListeningVisuals.readTheme();
         adjustedColours.clear();
     }
 
@@ -222,7 +205,7 @@ const ListeningShape = (() => {
     }
 
     function guideFont(geo) {
-        return `${Math.round(geo.width * (geo.radial ? 0.028 : 0.022))}px sans-serif`;
+        return `${Math.round(geo.width * (geo.radial ? 0.028 : 0.022))}px ${theme.font}`;
     }
 
     // Time-of-day or day-of-week guides, with labels.
@@ -308,8 +291,6 @@ const ListeningShape = (() => {
     }
 
     function draw(ctx, geo, pixelRatio = 1) {
-        ctx.fillStyle = theme.bg;
-        ctx.fillRect(0, 0, geo.width, geo.height);
         drawGuides(ctx, geo);
 
         // One path per colour - far fewer draw calls than one per play.
@@ -473,7 +454,9 @@ const ListeningShape = (() => {
         const canvas = document.createElement("canvas");
         canvas.width = geo.width;
         canvas.height = Math.round(geo.height);
-        draw(canvas.getContext("2d"), geo);
+        const ctx = canvas.getContext("2d");
+        ListeningVisuals.drawBackground(ctx, geo, theme);
+        draw(ctx, geo);
         const slug = SHAPES[shapeKey].label.toLowerCase().replace(/\s+/g, "-");
         canvas.toBlob((blob) => {
             const link = document.createElement("a");
@@ -611,8 +594,7 @@ const ListeningShape = (() => {
                 render();
             });
         });
-        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
-        document.addEventListener("theme-changed", render); // see cover_theme.js
+        ListeningVisuals.redrawOnChange(render);
 
         const canvas = document.getElementById("shape-canvas");
         canvas.addEventListener("pointermove", onPointer);

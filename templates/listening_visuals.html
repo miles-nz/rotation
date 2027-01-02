@@ -8,7 +8,9 @@
 .month-nav .month-label { min-width: 9rem; text-align: center; font-weight: 600; }
 .month-nav button:disabled { opacity: 0.4; cursor: default; }
 .visual-summary { color: var(--muted); font-size: var(--size-md); margin: 0.5rem 0; }
-.visual-wrap { position: relative; width: 100%; max-width: 40rem; margin: 0 auto; touch-action: manipulation; }
+.visual-panel { box-sizing: border-box; max-width: 42rem; margin: 1rem auto; padding: 1rem; }
+@media (max-width: 600px) { .visual-panel { padding: 0.5rem; } }
+.visual-wrap { position: relative; width: 100%; touch-action: manipulation; }
 .visual-wrap canvas { display: block; width: 100%; height: auto; }
 .visual-wrap canvas.overlay { position: absolute; inset: 0; pointer-events: none; }
 {% endblock %}
@@ -64,10 +66,12 @@
 <p class="warning" id="shape-range-error" style="display: none"></p>
 
 <p class="visual-summary" id="shape-summary"></p>
+<div class="visual-panel sunk-panel">
 <div class="visual-wrap" id="shape-wrap">
     <canvas id="shape-canvas" role="img" aria-label="Listening Shape"></canvas>
     <canvas id="shape-overlay" class="overlay" aria-hidden="true"></canvas>
     <div class="tooltip" id="shape-tooltip"></div>
+</div>
 </div>
 <p>
     <button class="button secondary" type="button" id="shape-download">Download PNG</button>
@@ -113,10 +117,12 @@
 <p class="warning" id="river-range-error" style="display: none"></p>
 
 <p class="visual-summary" id="river-summary"></p>
+<div class="visual-panel sunk-panel">
 <div class="visual-wrap" id="river-wrap">
     <canvas id="river-canvas" role="img" aria-label="Artist river"></canvas>
     <canvas id="river-overlay" class="overlay" aria-hidden="true"></canvas>
     <div class="tooltip" id="river-tooltip"></div>
+</div>
 </div>
 <p>
     <button class="button secondary" type="button" id="river-download">Download PNG</button>
@@ -152,10 +158,12 @@
 </div>
 
 <p class="visual-summary" id="month-summary"></p>
+<div class="visual-panel sunk-panel">
 <div class="visual-wrap" id="month-wrap">
     <canvas id="month-canvas" role="img" aria-label="Colour of your month"></canvas>
     <canvas id="month-overlay" class="overlay" aria-hidden="true"></canvas>
     <div class="tooltip" id="month-tooltip"></div>
+</div>
 </div>
 <p>
     <button class="button secondary" type="button" id="month-download">Download PNG</button>

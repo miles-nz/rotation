@@ -86,6 +86,8 @@ input, select, textarea { font-size: var(--size-base); font-family: inherit; let
    has, and is with the menu's buttons below. */
 /* Sunk, for what something is chosen, typed or moves along in. */
 .stepper, .segments, .progress-track, details.how, .choices.one-line:has(> [aria-current], > [aria-pressed="true"]) { background: var(--sunk-bg); box-shadow: var(--sunk-edge); }
+/* Fainter, for something big: a list that scrolls or a chart. */
+.sunk-panel { border-radius: var(--radius-lg); background: color-mix(in srgb, var(--sunk-bg) 50%, transparent); box-shadow: var(--sunk-edge); }
 /* Raised, for what's pressed. */
 select, .stepper button, input[type="file"]::file-selector-button, .pill, a.button.secondary, button.button.secondary, .back-link, .next-link {
   background-color: var(--float-bg); box-shadow: var(--rim); color: var(--text); transition: background-color 0.15s ease;
