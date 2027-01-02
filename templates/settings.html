@@ -53,7 +53,13 @@
 .year-lists .year { width: 4.5rem; flex-shrink: 0; }
 .year-lists .combo { min-width: 0; }
 #tilt-message:empty, .settings [hidden] { display: none; }
-.tabs { margin: 0 0 1.5rem; }
+/* On the line above the first setting. They aren't .choices, which would make them look like a setting too. */
+.tabs { display: flex; gap: 1.6rem; border-bottom: 1px solid var(--border); }
+.tabs a { position: relative; padding: 0.7rem 0 0.8rem; color: var(--muted); font-weight: 500; text-decoration: none; white-space: nowrap; }
+.tabs [aria-current] { color: var(--text); }
+.tabs [aria-current]::after { content: ""; position: absolute; inset: auto 0 -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); }
+@media (hover: hover) { .tabs a:hover { color: var(--text); } }
+.settings section > .list-row:first-child { border-top: 0; }
 .settings .list-row:last-child { border-bottom: 0; }
 .list-row.log-out { border-bottom: 0; }
 .log-out .button { margin: 0; }
@@ -69,7 +75,7 @@
 .using-keys .pick:has(:focus-visible) .pic { outline: 2px solid var(--accent); outline-offset: 4px; }
 @media (max-width: 600px) {
   .picks.four { grid-template-columns: 1fr 1fr; }
-  .tabs.choices > a { padding-inline: 0.5rem; }
+  .tabs { gap: 1.25rem; }
 }
 
 /* A page in miniature. */
@@ -128,7 +134,7 @@
 {% block content %}
 {% from "_modal.html" import modal %}
 <h1>Settings</h1>
-<nav class="choices one-line tabs" aria-label="Settings">
+<nav class="tabs" aria-label="Settings">
     {% for name, label in tabs.items() %}
     <a href="{{ url_for('settings_page', tab=name) }}" data-tab="{{ name }}" {% if name == tab %}aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
