@@ -15,6 +15,7 @@ from flask import Flask, flash, get_template_attribute, jsonify, redirect, rende
 import requests
 from spotipy import Spotify, SpotifyException
 from spotipy.cache_handler import MemoryCacheHandler
+from werkzeug.exceptions import HTTPException
 
 from core.background_job import BackgroundJob
 import core.cascade_scheduler as cascade_scheduler
@@ -917,6 +918,48 @@ def _cascade_step_view(sp: Spotify, run: cascade_module.CascadeRun):
 @app.route("/health")
 def health():
     return "ok", 200
+
+
+# Pages that are one screen to the back button, which goes past all of them:
+# the views of a running listen-through, and the listening charts.
+_SHARED_SCREENS = {
+    **dict.fromkeys(
+        (
+            "listen_through_songs",
+            "listen_through_recent",
+            "listen_through_days",
+            "listen_through_albums",
+            "listen_through_artists",
+            "listen_through_order",
+            "listen_through_outside",
+            "listen_through_skipped",
+        ),
+        "listen_through_views",
+    ),
+    **dict.fromkeys(("listening_shape", "artist_river", "colour_month"), "listening_visuals"),
+}
+
+
+def _screen(endpoint: str | None) -> str | None:
+    return _SHARED_SCREENS.get(endpoint, endpoint)
+
+
+def _tool_url() -> str:
+    """The page of the tool this page is part of, which is the first part of
+    its address, or the homepage if this is that page."""
+    path = "/" + request.path.split("/")[1]
+    try:
+        endpoint, _ = app.url_map.bind("").match(path, method="GET")
+    except HTTPException:
+        return url_for("home")
+    return url_for("home") if _screen(endpoint) == _screen(request.endpoint) else path
+
+
+@app.context_processor
+def _back():
+    """For the back button (static/back.js). back_url is where it goes when
+    there's no page before this one. Some pages give their own."""
+    return {"back_url": _tool_url(), "screen": _screen(request.endpoint)}
 
 
 @app.context_processor

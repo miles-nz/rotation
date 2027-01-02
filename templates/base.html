@@ -39,7 +39,7 @@
   <script src="{{ url_for('static', filename='cover_background.js') }}"></script>
   {% endif %}
 </head>
-<body{% if show_menu %} class="has-menu{% if request.endpoint == 'home' %} on-home{% endif %}" data-home-url="{{ url_for('home') }}" data-count-url="{{ url_for('notifications_count') }}" data-state-url="{{ url_for('now_playing_state') }}"{% endif %}>
+<body{% if show_menu %} class="has-menu{% if request.endpoint == 'home' %} on-home{% endif %}" data-home-url="{{ url_for('home') }}" data-count-url="{{ url_for('notifications_count') }}" data-state-url="{{ url_for('now_playing_state') }}"{% endif %} data-screen="{{ screen }}" data-kind="{% block page_kind %}{{ 'done' if request.method == 'POST' else 'page' }}{% endblock %}">
   {% if cover_background %}
     {# Two, so one cover's colours can fade into the next's. #}
     <div class="cover-background" aria-hidden="true"><div class="cover-glow"></div><div class="cover-glow"></div></div>
@@ -48,7 +48,8 @@
   <div id="page">
     <header class="page-head">
       {% block logo %}<a class="logo-link" href="{{ url_for('home') }}" title="Home" aria-label="rotation home"><span class="logo" aria-hidden="true"></span></a>{% endblock %}
-      {% block nav %}<p class="nav nav-home"><a class="back-link" href="{{ url_for('home') }}">Home</a></p>{% endblock %}
+      {# To the screen before this one: see back.js, which finds it. The link is for when there isn't one. #}
+      {% block nav %}<p class="nav"><a class="round-button" {% block back %}href="{{ back_url }}" data-back{% endblock %} title="Back"><span class="visually-hidden">Back</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14.5 5l-7 7 7 7" /></svg></a></p>{% endblock %}
       {% if show_menu %}
         {% if request.endpoint != 'home' %}<div class="current-song-slot"></div>{% endif %}
         <div class="page-actions">
@@ -90,5 +91,7 @@
     <script src="{{ url_for('static', filename='menu.js') }}" defer></script>
     <script src="{{ url_for('static', filename='time_zone.js') }}" data-url="{{ url_for('save_browser_time_zone') }}" data-saved="{{ new_year_utc_offset }}" data-saved-zone="{{ browser_zone or '' }}" data-zone="{{ time_zone or '' }}"></script>
   {% endif %}
+  {# After the page's own scripts, as they can ask something before it's left. #}
+  <script src="{{ url_for('static', filename='back.js') }}" defer></script>
 </body>
 </html>

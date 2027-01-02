@@ -90,6 +90,67 @@ def test_every_modal_opened_is_on_its_page():
         assert "confirm(" not in text, f"{name} uses the browser's own confirm box"
 
 
+# --- The back button. static/back.js takes it from here. ---
+
+
+def _page_kind(page: str) -> str:
+    return re.search(r'<body[^>]* data-kind="(\w+)">', page)[1]
+
+
+def _back_link(page: str) -> str:
+    links = re.findall(r'<a class="round-button" href="([^"]+)" data-back title="Back">', page)
+    assert len(links) == 1
+    return links[0]
+
+
+@pytest.mark.parametrize("path", [path for path in PAGES if path != "/"])
+def test_every_page_but_the_homepage_has_a_back_button(demo_app, path):
+    response = demo_app.browser.get(path, follow_redirects=True)
+    if response.request.path == "/":
+        assert "data-back" not in response.text
+    if response.request.path == "/" or response.mimetype != "text/html" or "<body" not in response.text:
+        return  # or it isn't a page
+    back = _back_link(response.text)
+    assert back != response.request.path
+    assert demo_app.browser.get(back).status_code == 200
+
+
+def test_a_scan_and_its_results_go_back_to_the_tool(demo_app):
+    ids = [demo_app.id(name) for name in list(demo_app.playlists())[:2]]
+    progress = demo_app.get("/duplicates/scan", {"playlist_id": ids})
+    results = demo_app.finish(progress)
+    assert (_page_kind(progress.text), _back_link(progress.text)) == ("passing", "/duplicates")
+    assert (_page_kind(results), _back_link(results)) == ("results", "/duplicates")
+    done = demo_app.post("/duplicates/remove")
+    assert (done.status_code, _page_kind(done.text), _back_link(done.text)) == (200, "done", "/duplicates")
+
+
+def test_every_page_says_what_kind_it_is():
+    """Results, Done and progress pages have to, or the back button would go to them."""
+    kinds = {"_result": "results", "_done": "done", "_applied": "done", "progress": "passing", "_busy": "passing"}
+    templates = Path(app_module.app.root_path) / "templates"
+    # These only ever answer a form, which makes them done.
+    by_post = {name for name in (path.stem for path in templates.glob("*_done.html"))} - {
+        "cascade_done", "playlist_reorder_done", "snapshots_run_done"}
+    for path in templates.glob("*.html"):
+        for ending, kind in kinds.items():
+            if path.stem.endswith(ending) and path.stem not in by_post:
+                assert f"{{% block page_kind %}}{kind}{{% endblock %}}" in path.read_text(), path.name
+
+
+@pytest.mark.parametrize("path, back", [
+    ("/listen-through/songs", "/listen-through"),
+    ("/listen-through/list/x", "/listen-through"),
+    ("/listening-visuals/river", "/"),
+    ("/snapshots/a/b/compare", "/snapshots"),
+    ("/jobs/cascade", "/"),
+    ("/duplicates", "/"),
+])
+def test_where_back_goes_when_a_page_was_opened_directly(path, back):
+    with app_module.app.test_request_context(path):
+        assert app_module._tool_url() == back
+
+
 # --- Results, before there are any ---
 
 RESULTS = {

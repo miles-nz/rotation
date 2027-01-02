@@ -1,5 +1,6 @@
 {% extends "base.html" %} {% block title %}Roll back {{ result.name }} -
-rotation{% endblock %} {% block extra_style %}
+rotation{% endblock %}
+{% block page_kind %}results{% endblock %} {% block extra_style %}
   .match .track-meta { flex-basis: 100%; }
   .snapshot-status { color: var(--muted); font-size: var(--size-sm); margin-left: auto; }
 {% endblock %} {% block content %} {% set snapshot = result.snapshot %}

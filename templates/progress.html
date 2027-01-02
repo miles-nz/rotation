@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ heading | default('Working…') }} - rotation{% endblock %}
+{% block page_kind %}passing{% endblock %}
 {% block extra_style %}
 /* Room for a bar and the latest message, so the button under them stays put. */
 #now { min-height: 4.6rem; margin: 1.5rem 0; }
@@ -138,7 +139,8 @@ summary { cursor: pointer; color: var(--muted); font-size: var(--size-md); }
         renderLines(data.lines);
 
         if (data.status === "done") {
-            window.location = RESULT_URL;
+            // In place of this page, as going back to it would start again.
+            window.location.replace(RESULT_URL);
         } else if (data.status === "error") {
             fail(data.error || "No reason was given. The details below may help.");
         } else if (data.status === "cancelled") {

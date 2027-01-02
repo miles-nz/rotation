@@ -69,9 +69,10 @@
     const leave = document.getElementById("leave");
     const leaveLink = leave.querySelector("a");
     let sending = null; // the other form that was submitted, as {form, submitter}, if it wasn't a link
-    function ask(e, href, other = null) {
+    function ask(e, href, other = null, goesBack = false) {
         e.preventDefault();
         leaveLink.href = href;
+        leaveLink.toggleAttribute("data-back", goesBack); // see back.js
         sending = other;
         leave.showModal();
     }
@@ -79,7 +80,7 @@
         const link = e.target.closest("a[href]");
         if (!link || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || link.target === "_blank") return;
         if (!link.closest(".modal")) {
-            if (unsaved()) ask(e, link.href);
+            if (unsaved()) ask(e, link.href, null, link.hasAttribute("data-back"));
             return;
         }
         // It's already been asked, here or by Log out.

@@ -232,7 +232,7 @@ button.button:disabled { cursor: default; opacity: 0.6; }
 .default-note { color: var(--muted); font-size: var(--size-md); }
 .hint { color: var(--muted); }
 .nav { margin-bottom: 1.5rem; }
-/* A link back to another page, or to the page before or after in a long list. */
+/* Links to the page before or after in a long list. Going back a screen is the round button in base.html. */
 .back-link, .next-link {
   display: inline-flex; align-items: center; gap: 0.55rem; box-sizing: border-box; min-height: 2.6rem; padding: 0 1.1rem; border-radius: var(--radius-pill);
   font-size: var(--size-md); text-decoration: none;
