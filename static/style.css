@@ -89,8 +89,8 @@ input, select, textarea { font-size: var(--size-base); font-family: inherit; let
    hundreds, and they scroll with what's behind them. What floats over the page
    has, and is with the menu's buttons below. */
 /* Sunk, for what something is chosen, typed or moves along in. */
-.stepper, .segments, .progress-track, details.how, .choices.one-line:has(> [aria-current], > [aria-pressed="true"]) { background: var(--sunk-bg); box-shadow: var(--sunk-edge); }
-/* Fainter, for something big: a list that scrolls or a chart. */
+.stepper, .segments, .progress-track, .choices.one-line:has(> [aria-current], > [aria-pressed="true"]) { background: var(--sunk-bg); box-shadow: var(--sunk-edge); }
+/* Fainter, for something big: a list to choose from that scrolls. */
 .sunk-panel { border-radius: var(--radius-lg); background: color-mix(in srgb, var(--sunk-bg) 50%, transparent); box-shadow: var(--sunk-edge); }
 /* Raised, for what's pressed. */
 select, .stepper button, input[type="file"]::file-selector-button, .pill, a.button.secondary, button.button.secondary, .back-link, .next-link {
@@ -469,7 +469,7 @@ fieldset, .criteria-list-row > span { min-width: 0; }
 }
 
 /* Rules and scoring behind a page, closed until asked for. */
-details.how { margin: 0.5rem 0 1rem; padding: 0 1rem; border-radius: var(--radius-lg); color: var(--muted); font-size: var(--size-md); }
+details.how { margin: 0.5rem 0 1rem; color: var(--muted); font-size: var(--size-md); }
 details.how summary { padding: 0.6rem 0; }
 
 /* A message about what just happened, or something to act on. */

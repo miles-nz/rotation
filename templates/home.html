@@ -121,7 +121,7 @@
   .np-chip { line-height: 1.5; overflow-wrap: anywhere; }
   .np-chip:has(+ .np-chip)::after { content: " ·"; color: var(--muted); }
   .np-picker { flex-basis: 100%; display: flex; gap: 0.5rem; }
-  .np-pending { background: var(--glass, none); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding: 0.8rem 1rem; margin-bottom: 0.7rem; border: 1px solid var(--pick); border-radius: var(--radius-xl); }
+  .np-pending { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding: 0.8rem 1rem; margin-bottom: 0.7rem; border: 1px solid var(--pick); border-radius: var(--radius-xl); }
   .np-pending p { margin: 0; flex: 1; min-width: 12rem; }
   .np-pending div { display: flex; gap: 0.5rem; }
   .np-message { margin: 0; }
@@ -132,17 +132,17 @@
 
   /* Glass like the menu button's, but lying on the page, so with less shadow.
      What confirms something stays solid. */
-  .tinted :is(.np-pending, .np-add, .np-picker > button) {
+  .tinted :is(.np-add, .np-picker > button) {
     background: var(--float-bg); box-shadow: var(--rim); -webkit-backdrop-filter: var(--float-blur); backdrop-filter: var(--float-blur);
   }
-  .tinted :is(.np-pending, .np-picker > button, .np-pending button:not(.confirm)) { border-color: transparent; }
-  .tinted .np-pending button:not(.confirm) { background: var(--secondary-bg); }
+  .tinted :is(.np-picker > button, .np-pending button:not(.confirm)) { border-color: transparent; }
+  .tinted .np-pending button:not(.confirm) { background: var(--float-bg); box-shadow: var(--rim); }
   /* Those in the accent colour only fade while pointed at: it fades by itself
      when the cover changes, and a second fade would hold them back. */
   .np-page :is(.np-segments, .np-ranks, .np-picker, .np-pending) button:not(.confirm) { transition: background-color 0.15s ease; }
   @media (hover: hover) {
     .tinted .np-fact .np-add:hover, .tinted .np-page .np-picker > button:hover { background: var(--float-hover-bg); }
-    .np-page .np-pending button:not(.confirm, :disabled):hover { background: color-mix(in srgb, var(--text) 18%, transparent); }
+    .np-page .np-pending button:not(.confirm, :disabled):hover { background: var(--float-hover-bg); }
     .np-page .np-pending button.confirm:not(:disabled):hover { transition: background-color 0.15s ease; background: color-mix(in srgb, var(--accent-fill) 85%, var(--bg)); }
     .np-page .np-segments:not(.dragging) button:not([aria-pressed="true"]):hover { border-radius: var(--radius-pill); background: color-mix(in srgb, var(--text) 8%, transparent); }
     .np-page .np-ranks button:not(.current, :disabled):hover { background: color-mix(in srgb, var(--text) 12%, var(--thin)); }
