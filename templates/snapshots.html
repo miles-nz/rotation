@@ -15,7 +15,7 @@
     <time class="local-time" datetime="{{ last_run.at }}">{{ last_run.at[:16] | replace('T', ' ') }} UTC</time>{% else %}No run has worked yet{% endif %}
 </p>
 
-<form method="post" action="{{ url_for('snapshots_run') }}">
+<form method="post" action="{{ url_for('snapshots.run_now') }}">
     <p>
         <button class="button secondary" type="submit">Snapshot now</button>
     </p>
@@ -39,7 +39,7 @@
     <ul class="snapshot-list">
         {% for s in p.snapshots %}
         <li>
-            <a href="{{ url_for('snapshot_compare', playlist_id=p.id, snapshot_id=s.id) }}"
+            <a href="{{ url_for('snapshots.compare', playlist_id=p.id, snapshot_id=s.id) }}"
                 ><time class="local-time" datetime="{{ s.taken_at }}"
                     >{{ s.taken_at[:16] | replace('T', ' ') }} UTC</time
                 ></a

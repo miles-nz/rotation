@@ -9,7 +9,7 @@
 {% elif needs_lastfm %}
 {% include "_needs_lastfm.html" %}
 {% elif not logged_in %}
-<p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
+<p><a class="button" href="{{ url_for('login.login') }}">Log in with Spotify</a></p>
 {% else %}
 <fieldset>
     <legend>Show my most played</legend>
@@ -131,7 +131,7 @@
             params.append("value", c.value);
             params.append("value2", c.value2 || "");
         });
-        window.location = "{{ url_for('most_played_scan') }}?" + params.toString();
+        window.location = "{{ url_for('most_played.scan') }}?" + params.toString();
     });
 </script>
 {% endif %} {% endblock %}

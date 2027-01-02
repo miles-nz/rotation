@@ -10,7 +10,7 @@ from playlists.playlist_filter import FIELD_OPERATORS, attach_genres, matches_al
 
 logger = logging.getLogger(__name__)
 
-# Re-exported so app.py only has one place to import the field/operator
+# Re-exported so routes/playlist_search.py only has one place to import the field/operator
 # spec from, regardless of which tool's picker it's building.
 __all__ = ["FIELD_OPERATORS", "search"]
 

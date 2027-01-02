@@ -9,7 +9,7 @@ block content %}
 {% if needs_credentials %}
 {% include "_needs_spotify.html" %}
 {% elif not logged_in %}
-<p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
+<p><a class="button" href="{{ url_for('login.login') }}">Log in with Spotify</a></p>
 {% else %}
 <div id="configured-view" style="display: none">
     <ol id="configured-steps"></ol>
@@ -26,7 +26,7 @@ block content %}
         <a href="#" id="clear-default-link">Clear default</a>
     </p>
 </div>
-<form id="default-cascade-form" method="post" action="{{ url_for('cascade_start_default') }}"></form>
+<form id="default-cascade-form" method="post" action="{{ url_for('cascade.start_default') }}"></form>
 
 <div id="builder-view" style="display: none">
 <p><strong>Add a step</strong></p>
@@ -36,7 +36,7 @@ block content %}
 <div class="cascade-step-list" id="step-list"></div>
 
 <p class="warning" id="builder-error" style="display: none"></p>
-<form id="cascade-form" method="post" action="{{ url_for('cascade_start') }}">
+<form id="cascade-form" method="post" action="{{ url_for('cascade.start') }}">
     <input type="hidden" name="steps" id="steps-json" />
     <button class="button" type="button" id="start-btn" disabled>
         Start Cascade
@@ -429,7 +429,7 @@ block content %}
     let playlistsReady = false;
     async function ensurePlaylistsLoaded() {
         if (playlistsReady) return;
-        await fetchPlaylists("{{ url_for('api_playlists') }}", "{{ url_for('login') }}");
+        await fetchPlaylists("{{ url_for('all_playlists.api_playlists') }}", "{{ url_for('login.login') }}");
         playlistsReady = true;
     }
 
@@ -605,7 +605,7 @@ block content %}
         if (!steps) return;
         btn.disabled = true;
         try {
-            await postToolDefault("{{ url_for('save_default', tool='cascade') }}", steps);
+            await postToolDefault("{{ url_for('settings.save_default', tool='cascade') }}", steps);
             note.textContent = "Saved as your default, with each step's settings.";
         } catch (e) {
             note.textContent = e.message;
@@ -617,7 +617,7 @@ block content %}
     document.getElementById("clear-default-link").addEventListener("click", async (e) => {
         e.preventDefault();
         try {
-            await postToolDefault("{{ url_for('save_default', tool='cascade') }}", null);
+            await postToolDefault("{{ url_for('settings.save_default', tool='cascade') }}", null);
             showBuilder();
         } catch (err) {
             e.target.textContent = err.message;

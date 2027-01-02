@@ -9,13 +9,13 @@ body { max-width: 75rem; }
 
 {% if not results %}
 <p class="hint">No tracks matched.</p>
-<p><a class="button" href="{{ url_for('playlist_search_picker') }}">Back</a></p>
+<p><a class="button" href="{{ url_for('playlist_search.picker') }}">Back</a></p>
 {% else %}
 <p>
     {{ results|length }} track{{ 's' if results|length != 1 else '' }}
 </p>
 
-<form method="post" action="{{ url_for('playlist_search_apply') }}" id="apply-form">
+<form method="post" action="{{ url_for('playlist_search.apply') }}" id="apply-form">
     <div class="results-table-wrap">
         <table class="results-table" id="results-table">
             <thead>
@@ -75,7 +75,7 @@ body { max-width: 75rem; }
         <p class="warning" id="apply-error" style="display: none"></p>
         <div class="buttons">
             <button class="button" type="submit" id="apply-submit">Add to playlist</button>
-            <a class="button secondary" href="{{ url_for('playlist_search_picker') }}">Cancel</a>
+            <a class="button secondary" href="{{ url_for('playlist_search.picker') }}">Cancel</a>
         </div>
     </div>
 </form>
@@ -199,8 +199,8 @@ body { max-width: 75rem; }
     (async () => {
         try {
             await fetchPlaylists(
-                "{{ url_for('api_playlists') }}",
-                "{{ url_for('login') }}",
+                "{{ url_for('all_playlists.api_playlists') }}",
+                "{{ url_for('login.login') }}",
             );
         } catch (e) {
             // Combo will just show no matches; "a new playlist" still works.

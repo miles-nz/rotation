@@ -19,5 +19,5 @@ endblock %} {% block content %}
     skipped (Spotify can't add them).
 </p>
 {% endif %}
-<p><a class="button" href="{{ url_for('playlist_filter_picker') }}">Back</a>{% if added %} {{ open_button(playlist_id) }}{% endif %}</p>
+<p><a class="button" href="{{ url_for('playlist_filter.picker') }}">Back</a>{% if added %} {{ open_button(playlist_id) }}{% endif %}</p>
 {% endblock %}

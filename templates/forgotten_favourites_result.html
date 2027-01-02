@@ -26,7 +26,7 @@ body { max-width: 75rem; }
 
 {% if not results and not unmatched %}
 <p class="hint">Nothing matched - try a lower play count or fewer months.</p>
-<p><a class="button" href="{{ url_for('forgotten_favourites_picker') }}">Back</a></p>
+<p><a class="button" href="{{ url_for('forgotten_favourites.picker') }}">Back</a></p>
 {% else %}
 
 {% if results %}
@@ -34,7 +34,7 @@ body { max-width: 75rem; }
     {{ results|length }} track{{ 's' if results|length != 1 else '' }}, most played first. Ones already in your library start unticked.
 </p>
 
-<form method="post" action="{{ url_for('forgotten_favourites_apply') }}" id="apply-form">
+<form method="post" action="{{ url_for('forgotten_favourites.apply') }}" id="apply-form">
     <div class="results-table-wrap">
         <table class="results-table" id="results-table">
             <thead id="results-thead"></thead>
@@ -80,7 +80,7 @@ body { max-width: 75rem; }
         <p class="warning" id="apply-error" style="display: none"></p>
         <div class="buttons">
             <button class="button" type="submit" id="apply-submit">Add to playlist</button>
-            <a class="button secondary" href="{{ url_for('forgotten_favourites_picker') }}">Back</a>
+            <a class="button secondary" href="{{ url_for('forgotten_favourites.picker') }}">Back</a>
         </div>
     </div>
 </form>
@@ -112,7 +112,7 @@ body { max-width: 75rem; }
 {% endif %}
 
 {% if not results %}
-<p><a class="button secondary" href="{{ url_for('forgotten_favourites_picker') }}">Back</a></p>
+<p><a class="button secondary" href="{{ url_for('forgotten_favourites.picker') }}">Back</a></p>
 {% endif %}
 
 <script src="{{ url_for('static', filename='playlist_picker.js') }}"></script>
@@ -283,7 +283,7 @@ body { max-width: 75rem; }
         let destCombo = null;
         (async () => {
             try {
-                await fetchPlaylists("{{ url_for('api_playlists') }}", "{{ url_for('login') }}");
+                await fetchPlaylists("{{ url_for('all_playlists.api_playlists') }}", "{{ url_for('login.login') }}");
             } catch (e) {
                 // Combo will just show no matches; "a new playlist" still works.
             }

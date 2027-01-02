@@ -21,7 +21,7 @@
 {% elif needs_lastfm %}
 {% include "_needs_lastfm.html" %}
 {% elif not logged_in %}
-<p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
+<p><a class="button" href="{{ url_for('login.login') }}">Log in with Spotify</a></p>
 {% elif view is none %}
 <p class="hint" id="loading">Loading…</p>
 <script src="{{ url_for('static', filename='listening_visuals.js') }}"></script>

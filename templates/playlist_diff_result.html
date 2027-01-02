@@ -20,18 +20,18 @@
     Nothing missing.
 </p>
 {% if cascade_step %}
-<form method="post" action="{{ form_action or url_for('playlist_diff_add') }}">
+<form method="post" action="{{ form_action or url_for('playlist_diff.add') }}">
     <button class="button" type="submit">Continue</button>
 </form>
 {% else %}
-<p><a class="button" href="{{ url_for('playlist_diff_picker') }}">Back</a></p>
+<p><a class="button" href="{{ url_for('playlist_diff.picker') }}">Back</a></p>
 {% endif %} {% else %}
 <p>
     {{ missing|length }} track{{ 's' if missing|length != 1 else '' }} missing from
     {{ targets | map(attribute='name') | join(', ') }}
 </p>
 
-<form method="post" action="{{ form_action or url_for('playlist_diff_add') }}">
+<form method="post" action="{{ form_action or url_for('playlist_diff.add') }}">
     {% for track in missing %}
     {% set track_n = loop.index0 %}
     <div class="diff-track hideable list-row">
@@ -80,7 +80,7 @@
             </button>
             <a
                 class="button secondary"
-                href="{{ cancel_url or url_for('playlist_diff_picker') }}"
+                href="{{ cancel_url or url_for('playlist_diff.picker') }}"
                 >Cancel</a
             >
         </div>

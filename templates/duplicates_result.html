@@ -28,11 +28,11 @@
 {% if not duplicates %}
 <p class="hint">No duplicates found.</p>
 {% if cascade_step %}
-<form method="post" action="{{ form_action or url_for('duplicates_remove') }}">
+<form method="post" action="{{ form_action or url_for('duplicates.remove') }}">
     <button class="button" type="submit">Continue</button>
 </form>
 {% else %}
-<p><a class="button" href="{{ url_for('duplicates_picker') }}">Back</a></p>
+<p><a class="button" href="{{ url_for('duplicates.picker') }}">Back</a></p>
 {% endif %}
 {% else %}
 {% set exact = duplicates | selectattr("kind", "equalto", "exact") | list %}
@@ -79,7 +79,7 @@
 <p class="warning dup-all" role="status" hidden>This removes every copy listed.</p>
 {% endmacro %}
 
-<form method="post" action="{{ form_action or url_for('duplicates_remove') }}">
+<form method="post" action="{{ form_action or url_for('duplicates.remove') }}">
     {% if exact %}
     <h2>Same track ({{ exact | length }})</h2>
     {% for dup in exact %}
@@ -117,7 +117,7 @@
     <div class="action-bar">
         <div class="buttons">
             <button class="button" type="submit" id="apply-submit">{{ 'Continue' if cascade_step else 'Remove' }}</button>
-            <a class="button secondary" href="{{ cancel_url or url_for('duplicates_picker') }}">Cancel</a>
+            <a class="button secondary" href="{{ cancel_url or url_for('duplicates.picker') }}">Cancel</a>
         </div>
     </div>
 </form>

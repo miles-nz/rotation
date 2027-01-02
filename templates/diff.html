@@ -40,14 +40,14 @@ endblock %} {% block content %}
 <p class="empty">Nothing to remove.</p>
 {% endif %} {% if not names_loaded and (add_count or remove_count) %}
 <p>
-    <a class="button secondary" href="{{ url_for('diff_names') }}"
+    <a class="button secondary" href="{{ url_for('liked_songs_sync.diff_names') }}"
         >Show track names</a
     >
 </p>
 {% endif %}
 
 <form
-    action="{{ form_action or url_for('apply') }}"
+    action="{{ form_action or url_for('liked_songs_sync.apply') }}"
     method="post"
     style="margin-top: 2rem"
 >
@@ -56,7 +56,7 @@ endblock %} {% block content %}
     </button>
     <a
         class="button secondary"
-        href="{{ cancel_url or url_for('liked_songs_sync') }}"
+        href="{{ cancel_url or url_for('liked_songs_sync.picker') }}"
         >Cancel</a
     >
 </form>

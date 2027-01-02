@@ -5,5 +5,5 @@ endblock %} {% block content %}
     Added {{ added }} track{{ 's' if added != 1 else '' }}, removed {{ removed
     }} track{{ 's' if removed != 1 else '' }}.
 </p>
-<p><a class="button" href="{{ url_for('liked_songs_sync') }}">Back</a></p>
+<p><a class="button" href="{{ url_for('liked_songs_sync.picker') }}">Back</a></p>
 {% endblock %}

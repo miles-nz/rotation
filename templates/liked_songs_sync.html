@@ -7,7 +7,7 @@ margin: 0.75rem 0; } .combo label { display: block; margin-bottom: 0.25rem; }
 {% if needs_credentials %}
 {% include "_needs_spotify.html" %}
 {% elif not logged_in %}
-<p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
+<p><a class="button" href="{{ url_for('login.login') }}">Log in with Spotify</a></p>
 {% else %}
 <div id="configured-view" style="display: none">
     <p id="configured-sentence"></p>
@@ -86,7 +86,7 @@ margin: 0.75rem 0; } .combo label { display: block; margin-bottom: 0.25rem; }
         );
         const refreshLink = document.getElementById("refresh-link");
         refreshLink.href =
-            "{{ url_for('diff') }}?playlist_id_1=" +
+            "{{ url_for('liked_songs_sync.diff') }}?playlist_id_1=" +
             encodeURIComponent(saved.id1) +
             "&playlist_id_2=" +
             encodeURIComponent(saved.id2);
@@ -117,8 +117,8 @@ margin: 0.75rem 0; } .combo label { display: block; margin-bottom: 0.25rem; }
         const errorEl = document.getElementById("picker-error");
         try {
             await fetchPlaylists(
-                "{{ url_for('api_playlists') }}",
-                "{{ url_for('login') }}",
+                "{{ url_for('all_playlists.api_playlists') }}",
+                "{{ url_for('login.login') }}",
             );
         } catch (e) {
             document.getElementById("picker-loading").style.display = "none";
@@ -180,7 +180,7 @@ margin: 0.75rem 0; } .combo label { display: block; margin-bottom: 0.25rem; }
     }
 
     setupDefaultControls({
-        url: "{{ url_for('save_default', tool='liked_songs_sync') }}",
+        url: "{{ url_for('settings.save_default', tool='liked_songs_sync') }}",
         hasStored: getSaved() !== null,
         collect: collectSelection,
         apply: (selection) => {

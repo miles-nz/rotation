@@ -13,13 +13,13 @@ endblock %} {% block content %}
 {% if cascade_step %}
 <form
     method="post"
-    action="{{ form_action or url_for('playlist_cleanup_remove') }}"
+    action="{{ form_action or url_for('playlist_cleanup.remove') }}"
 >
     <button class="button" type="submit">Continue</button>
 </form>
 {% else %}
 <p>
-    <a class="button" href="{{ url_for('playlist_cleanup_picker') }}">Back</a>
+    <a class="button" href="{{ url_for('playlist_cleanup.picker') }}">Back</a>
 </p>
 {% endif %} {% else %}
 <p>
@@ -29,7 +29,7 @@ endblock %} {% block content %}
 
 <form
     method="post"
-    action="{{ form_action or url_for('playlist_cleanup_remove') }}"
+    action="{{ form_action or url_for('playlist_cleanup.remove') }}"
 >
     <div id="matches-list">
         {% for track in removals %}
@@ -61,7 +61,7 @@ endblock %} {% block content %}
             </button>
             <a
                 class="button secondary"
-                href="{{ cancel_url or url_for('playlist_cleanup_picker') }}"
+                href="{{ cancel_url or url_for('playlist_cleanup.picker') }}"
                 >Cancel</a
             >
         </div>

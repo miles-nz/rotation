@@ -7,7 +7,7 @@
 {% if destination == 'in_place' %}
 <p>
     Reordered "{{ name }}" with {{ moves }} move{{ 's' if moves != 1 else '' }}. You can roll it back from
-    <a href="{{ url_for('snapshots_page') }}">Snapshots</a>.
+    <a href="{{ url_for('snapshots.page') }}">Snapshots</a>.
 </p>
 {% else %}
 <p>
@@ -16,5 +16,5 @@
     (Spotify can't add them){% endif %}.
 </p>
 {% endif %}
-<p><a class="button" href="{{ url_for('playlist_reorder_picker') }}">Back</a>{% if moves or added %} {{ open_button(playlist_id) }}{% endif %}</p>
+<p><a class="button" href="{{ url_for('playlist_reorder.picker') }}">Back</a>{% if moves or added %} {{ open_button(playlist_id) }}{% endif %}</p>
 {% endblock %}

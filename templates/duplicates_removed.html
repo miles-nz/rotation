@@ -4,15 +4,15 @@
 {% set hidden = "hid " ~ marked_count ~ " song" ~ ("s" if marked_count != 1 else "") %}
 <h1>{{ removed ~ " and " ~ hidden if removed_count and marked_count else hidden | capitalize if marked_count else removed }}</h1>
 {% if history_id %}
-<form method="post" action="{{ url_for('removal_history_restore', entry_id=history_id) }}">
+<form method="post" action="{{ url_for('removal_history.restore', entry_id=history_id) }}">
     <input type="hidden" name="all" value="1" />
     <p>
-        <a class="button" href="{{ url_for('duplicates_picker') }}">Back</a>
+        <a class="button" href="{{ url_for('duplicates.picker') }}">Back</a>
         <button class="button secondary" type="submit">{{ 'Undo removal' if marked_count else 'Undo' }}</button>
     </p>
 </form>
-<p class="hint"><a href="{{ url_for('removal_history') }}">Removal History</a></p>
+<p class="hint"><a href="{{ url_for('removal_history.page') }}">Removal History</a></p>
 {% else %}
-<p><a class="button" href="{{ url_for('duplicates_picker') }}">Back</a></p>
+<p><a class="button" href="{{ url_for('duplicates.picker') }}">Back</a></p>
 {% endif %}
 {% endblock %}

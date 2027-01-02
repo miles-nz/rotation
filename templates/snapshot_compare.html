@@ -27,7 +27,7 @@ restorable = result.removed | rejectattr('is_local') | list %}
 <h2>Removed since ({{ result.removed | length }})</h2>
 <form
     method="post"
-    action="{{ url_for('snapshot_restore', playlist_id=result.playlist_id, snapshot_id=snapshot.id) }}"
+    action="{{ url_for('snapshots.restore', playlist_id=result.playlist_id, snapshot_id=snapshot.id) }}"
 >
     {% for t in result.removed %}
     <label class="match">
@@ -79,11 +79,11 @@ restorable = result.removed | rejectattr('is_local') | list %}
     {% if not same_order and (result.added or result.removed or not liked) %}
     <a
         class="button"
-        href="{{ url_for('snapshot_rollback_confirm', playlist_id=result.playlist_id, snapshot_id=snapshot.id) }}"
+        href="{{ url_for('snapshots.rollback_confirm', playlist_id=result.playlist_id, snapshot_id=snapshot.id) }}"
         >Roll back to this snapshot…</a
     >
     {% endif %}
-    <a class="button secondary" href="{{ url_for('snapshots_page') }}"
+    <a class="button secondary" href="{{ url_for('snapshots.page') }}"
         >Snapshots</a
     >
 </p>

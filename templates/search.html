@@ -9,7 +9,7 @@ content %}
 {% if needs_credentials %}
 {% include "_needs_spotify.html" %}
 {% elif not logged_in %}
-<p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
+<p><a class="button" href="{{ url_for('login.login') }}">Log in with Spotify</a></p>
 {% else %}
 <input
     type="search"
@@ -70,11 +70,11 @@ content %}
 
         try {
             const resp = await fetch(
-                "{{ url_for('api_search') }}?q=" + encodeURIComponent(query),
+                "{{ url_for('track_search.api_search') }}?q=" + encodeURIComponent(query),
                 { signal: controller.signal },
             );
             if (resp.status === 401) {
-                window.location = "{{ url_for('login') }}";
+                window.location = "{{ url_for('login.login') }}";
                 return;
             }
             const tracks = await resp.json();

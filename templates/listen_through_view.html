@@ -8,15 +8,15 @@
 {{ nav(view) }}
 
 {% if view == "songs" %}
-<form class="lt-filter" method="get" action="{{ url_for('listen_through_songs') }}">
+<form class="lt-filter" method="get" action="{{ url_for('listen_through_views.songs') }}">
     <input type="hidden" name="status" value="{{ status }}" />
     <input type="search" name="q" value="{{ q }}" placeholder="Find a song, artist or album" />
     <button class="button" type="submit">Search</button>
-    {% if q %}<a href="{{ url_for('listen_through_songs', status=status) }}">Clear</a>{% endif %}
+    {% if q %}<a href="{{ url_for('listen_through_views.songs', status=status) }}">Clear</a>{% endif %}
 </form>
 <p class="choices">
     {% for key, label in statuses %}
-    <a href="{{ url_for('listen_through_songs', status=key, q=q or None) }}"{% if key == status %} aria-current="true"{% endif %}>{{ label }}{% if key == "all" %} {{ "{:,}".format(counts.total) }}{% else %} {{ "{:,}".format(counts[key]) }}{% endif %}</a>
+    <a href="{{ url_for('listen_through_views.songs', status=key, q=q or None) }}"{% if key == status %} aria-current="true"{% endif %}>{{ label }}{% if key == "all" %} {{ "{:,}".format(counts.total) }}{% else %} {{ "{:,}".format(counts[key]) }}{% endif %}</a>
     {% endfor %}
 </p>
 <p><strong>{{ "{:,}".format(total) }}</strong> song{{ "s" if total != 1 }}{% if q %} matching "{{ q }}"{% endif %}</p>
@@ -32,7 +32,7 @@
 </div>
 {% endfor %}
 {% if not rows %}<p class="hint">No songs.</p>{% endif %}
-{{ pager("listen_through_songs", page, pages, {"status": status, "q": q or None}) }}
+{{ pager("listen_through_views.songs", page, pages, {"status": status, "q": q or None}) }}
 
 {% elif view == "order" %}
 <p class="hint">
@@ -41,7 +41,7 @@
 </p>
 <p class="choices">
     {% for key, label in kinds %}
-    <a href="{{ url_for('listen_through_order', kind=key) }}"{% if key == kind %} aria-current="true"{% endif %}>{{ label }} {{ "{:,}".format(totals[key]) }}</a>
+    <a href="{{ url_for('listen_through_views.order', kind=key) }}"{% if key == kind %} aria-current="true"{% endif %}>{{ label }} {{ "{:,}".format(totals[key]) }}</a>
     {% endfor %}
 </p>
 {% for t in rows %}
@@ -51,16 +51,16 @@
 </div>
 {% endfor %}
 {% if not rows %}<p class="hint">Nothing here.</p>{% endif %}
-{{ pager("listen_through_order", page, pages, {"kind": kind}) }}
+{{ pager("listen_through_views.order", page, pages, {"kind": kind}) }}
 
 {% elif view == "outside" %}
 <p class="hint">
     Everything else you've played since the start. "Close to" marks a title that matches one in the order.
 </p>
-<form class="lt-filter" method="get" action="{{ url_for('listen_through_outside') }}">
+<form class="lt-filter" method="get" action="{{ url_for('listen_through_views.outside') }}">
     <input type="search" name="q" value="{{ q }}" placeholder="Find an artist or song" />
     <button class="button" type="submit">Search</button>
-    {% if q %}<a href="{{ url_for('listen_through_outside') }}">Clear</a>{% endif %}
+    {% if q %}<a href="{{ url_for('listen_through_views.outside') }}">Clear</a>{% endif %}
 </form>
 <p><strong>{{ "{:,}".format(total) }}</strong> song{{ "s" if total != 1 }}, played {{ "{:,}".format(plays) }} time{{ "s" if plays != 1 }}{% if q %} matching "{{ q }}"{% endif %}</p>
 {% for t in rows %}
@@ -70,40 +70,40 @@
 </div>
 {% endfor %}
 {% if not rows %}<p class="hint">Everything you've played since the start is in the order.</p>{% endif %}
-{{ pager("listen_through_outside", page, pages, {"q": q or None}) }}
+{{ pager("listen_through_views.outside", page, pages, {"q": q or None}) }}
 
 {% elif view == "artists" %}
-<form class="lt-filter" method="get" action="{{ url_for('listen_through_artists') }}">
+<form class="lt-filter" method="get" action="{{ url_for('listen_through_views.artists') }}">
     <input type="hidden" name="sort" value="{{ sort }}" />
     <input type="search" name="q" value="{{ q }}" placeholder="Find an artist" />
     <button class="button" type="submit">Search</button>
-    {% if q %}<a href="{{ url_for('listen_through_artists', sort=sort) }}">Clear</a>{% endif %}
+    {% if q %}<a href="{{ url_for('listen_through_views.artists', sort=sort) }}">Clear</a>{% endif %}
 </form>
 <p><strong>{{ "{:,}".format(total) }}</strong> artist{{ "s" if total != 1 }}{% if q %} matching "{{ q }}"{% endif %}</p>
 {% if rows %}
 <table class="lt-table">
     <tr>
         {% for key, label in [("name", "Artist"), ("total", "Songs"), ("heard", "Heard"), ("left", "Left")] %}
-        <th><a href="{{ url_for('listen_through_artists', sort=key, q=q or None) }}">{{ label }}{% if key == sort %} ↓{% endif %}</a></th>
+        <th><a href="{{ url_for('listen_through_views.artists', sort=key, q=q or None) }}">{{ label }}{% if key == sort %} ↓{% endif %}</a></th>
         {% if key == "heard" %}<th>Skipped</th>{% endif %}
         {% endfor %}
     </tr>
     {% for g in rows %}
     <tr>
-        <td><a href="{{ url_for('listen_through_songs', q=g.name) }}" style="color: inherit;">{{ g.name }}</a></td>
+        <td><a href="{{ url_for('listen_through_views.songs', q=g.name) }}" style="color: inherit;">{{ g.name }}</a></td>
         <td>{{ g.total }}</td><td>{{ g.heard }}</td><td>{{ g.skipped }}{% if g.unavailable %} (+{{ g.unavailable }} unavailable){% endif %}</td><td>{{ g.left }}</td>
     </tr>
     {% endfor %}
 </table>
 {% endif %}
-{{ pager("listen_through_artists", page, pages, {"sort": sort, "q": q or None}) }}
+{{ pager("listen_through_views.artists", page, pages, {"sort": sort, "q": q or None}) }}
 {% elif view == "recent" %}
 <p class="hint">
     <strong>Out of order</strong>: {{ jump_min }} or more songs ahead, a skipped song you went back to, or a repeat.
 </p>
 <p class="choices">
     {% for key, label in groups %}
-    <a href="{{ url_for('listen_through_recent', group=key) }}"{% if key == group %} aria-current="true"{% endif %}>{{ label }} {{ "{:,}".format(totals[key]) }}</a>
+    <a href="{{ url_for('listen_through_views.recent', group=key) }}"{% if key == group %} aria-current="true"{% endif %}>{{ label }} {{ "{:,}".format(totals[key]) }}</a>
     {% endfor %}
 </p>
 {% for t in rows %}
@@ -113,7 +113,7 @@
 </div>
 {% endfor %}
 {% if not rows %}<p class="hint">Nothing here.</p>{% endif %}
-{{ pager("listen_through_recent", page, pages, {"group": group}) }}
+{{ pager("listen_through_views.recent", page, pages, {"group": group}) }}
 
 {% elif view == "days" %}
 <p class="hint">
@@ -185,23 +185,23 @@
     Only albums you've started. Skipped songs count as not heard.
 </p>
 <p class="choices">
-    <a href="{{ url_for('listen_through_albums', sort=sort, q=q or None) }}"{% if not finished %} aria-current="true"{% endif %}>In progress {{ "{:,}".format(totals.progress) }}</a>
-    <a href="{{ url_for('listen_through_albums', show='finished', sort=sort, q=q or None) }}"{% if finished %} aria-current="true"{% endif %}>Finished {{ "{:,}".format(totals.finished) }}</a>
+    <a href="{{ url_for('listen_through_views.albums', sort=sort, q=q or None) }}"{% if not finished %} aria-current="true"{% endif %}>In progress {{ "{:,}".format(totals.progress) }}</a>
+    <a href="{{ url_for('listen_through_views.albums', show='finished', sort=sort, q=q or None) }}"{% if finished %} aria-current="true"{% endif %}>Finished {{ "{:,}".format(totals.finished) }}</a>
 </p>
-<form class="lt-filter" method="get" action="{{ url_for('listen_through_albums') }}">
+<form class="lt-filter" method="get" action="{{ url_for('listen_through_views.albums') }}">
     {% if finished %}<input type="hidden" name="show" value="finished" />{% endif %}
     <select name="sort" onchange="this.form.submit()" aria-label="Sort by">
         {% for key, label in sorts %}<option value="{{ key }}"{% if key == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}
     </select>
     <input type="search" name="q" value="{{ q }}" placeholder="Find an album or artist" />
     <button class="button" type="submit">Search</button>
-    {% if q %}<a href="{{ url_for('listen_through_albums', show='finished' if finished else None, sort=sort) }}">Clear</a>{% endif %}
+    {% if q %}<a href="{{ url_for('listen_through_views.albums', show='finished' if finished else None, sort=sort) }}">Clear</a>{% endif %}
 </form>
 <p><strong>{{ "{:,}".format(total) }}</strong> album{{ "s" if total != 1 }}{% if q %} matching "{{ q }}"{% endif %}</p>
 {% for a in rows %}
 <div class="lt-row">
     <span>
-        <a href="{{ url_for('listen_through_songs', q=a.name) }}" style="color: inherit;">{{ a.name }}</a> – {{ a.artist }}
+        <a href="{{ url_for('listen_through_views.songs', q=a.name) }}" style="color: inherit;">{{ a.name }}</a> – {{ a.artist }}
         <span class="lt-share"><span style="width: {{ (a.share * 100) | int }}%;"></span></span>
         <span class="meta">{{ a.heard }} of {{ a.total }} heard{% if a.skipped %} · {{ a.skipped }} skipped{% endif %}{% if a.unavailable %} · {{ a.unavailable }} unavailable{% endif %}{% if a.left %} · {{ a.left }} left{% endif %}</span>
     </span>
@@ -209,6 +209,6 @@
 </div>
 {% endfor %}
 {% if not rows %}<p class="hint">{% if finished %}No finished albums yet.{% else %}No albums in progress.{% endif %}</p>{% endif %}
-{{ pager("listen_through_albums", page, pages, {"show": "finished" if finished else None, "sort": sort, "q": q or None}) }}
+{{ pager("listen_through_views.albums", page, pages, {"show": "finished" if finished else None, "sort": sort, "q": q or None}) }}
 {% endif %}
 {% endblock %}

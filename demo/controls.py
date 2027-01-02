@@ -63,12 +63,18 @@ wait();
 
 
 def add_to(app_module, library, spotify, connection) -> None:
+    # Not at the top: serve.py swaps Spotify for the made-up one before these are imported.
+    from web.appearance import THEMES
+    from web.defaults import default_cascade_steps
+    from web.login_check import PUBLIC_ENDPOINTS
+    from web.navigation import current_notifications
+
     app = app_module.app
 
     def page(rule: str, **options):
         def register(view):
             app.add_url_rule(rule, view.__name__, view, **options)
-            app_module._PUBLIC_ENDPOINTS.add(view.__name__)
+            PUBLIC_ENDPOINTS.add(view.__name__)
             return view
 
         return register
@@ -86,17 +92,17 @@ def add_to(app_module, library, spotify, connection) -> None:
 
     def login():
         session.pop("demo_logged_out", None)
-        return redirect(url_for("home"))
+        return redirect(url_for("home.page"))
 
-    real_logout = app.view_functions["logout"]
+    real_logout = app.view_functions["login.logout"]
 
     def logout():
         response = real_logout()
         session["demo_logged_out"] = True
         return response
 
-    app.view_functions["login"] = app.view_functions["callback"] = login
-    app.view_functions["logout"] = logout
+    app.view_functions["login.login"] = app.view_functions["login.callback"] = login
+    app.view_functions["login.logout"] = logout
 
     # --- Covers ---
 
@@ -126,7 +132,7 @@ def add_to(app_module, library, spotify, connection) -> None:
         return spotify._queue[spotify._position]
 
     def state() -> dict:
-        notify = [n["kind"] for n in app_module._notifications()]
+        notify = [n["kind"] for n in current_notifications()]
         track = song_now()
         return {
             "play": spotify.play, "song": track["name"], "uri": track["uri"], "cover": cover_of(track),
@@ -141,7 +147,7 @@ def add_to(app_module, library, spotify, connection) -> None:
             cascade_scheduler.clear_pending_review()
         elif cascade_scheduler.load_pending_review() is None:
             failed = "cascade_failed" in wanted
-            cascade_scheduler.scan(spotify, app_module._default_cascade_steps)
+            cascade_scheduler.scan(spotify, default_cascade_steps)
             if failed:  # a scan that works clears it
                 job_failures.record(job_failures.CASCADE_SCAN)
         if "scrobble_fixes" not in wanted:
@@ -175,7 +181,7 @@ def add_to(app_module, library, spotify, connection) -> None:
         empty for none). A GET, for doing it from a script, answers with the
         state instead of going back to the page."""
         given = request.values
-        allowed = {"play": PLAY, "spotify": CONNECTION, "theme": app_module.THEMES, "cover": [*NAMED, "none"]}
+        allowed = {"play": PLAY, "spotify": CONNECTION, "theme": THEMES, "cover": [*NAMED, "none"]}
         for name, choices in allowed.items():
             if name in given and given[name] not in choices:
                 return jsonify({"error": f"{name} must be one of: {', '.join(choices)}"}), 400

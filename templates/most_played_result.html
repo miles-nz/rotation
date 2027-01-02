@@ -12,7 +12,7 @@ body { max-width: 75rem; }
 <p class="hint">
     Nothing matched, even after scanning your top {{ scanned_count }} {{ entity_label }}.
 </p>
-<p><a class="button" href="{{ url_for('most_played_picker') }}">Back</a></p>
+<p><a class="button" href="{{ url_for('most_played.picker') }}">Back</a></p>
 {% else %}
 <p>
     {{ results|length }} result{{ 's' if results|length != 1 else '' }}, most played first
@@ -32,7 +32,7 @@ body { max-width: 75rem; }
 </p>
 {% endif %}
 
-<form method="post" action="{{ url_for('most_played_apply') }}" id="apply-form">
+<form method="post" action="{{ url_for('most_played.apply') }}" id="apply-form">
     <div class="results-table-wrap">
         <table class="results-table" id="results-table">
             <thead id="results-thead"></thead>
@@ -79,12 +79,12 @@ body { max-width: 75rem; }
         <p class="warning" id="apply-error" style="display: none"></p>
         <div class="buttons">
             <button class="button" type="submit" id="apply-submit">Add to playlist</button>
-            <a class="button secondary" href="{{ url_for('most_played_picker') }}">Back</a>
+            <a class="button secondary" href="{{ url_for('most_played.picker') }}">Back</a>
         </div>
     </div>
     {% else %}
     <p style="margin-top: 1.5rem">
-        <a class="button secondary" href="{{ url_for('most_played_picker') }}">Back</a>
+        <a class="button secondary" href="{{ url_for('most_played.picker') }}">Back</a>
     </p>
     {% endif %}
 </form>
@@ -273,7 +273,7 @@ body { max-width: 75rem; }
         let destCombo = null;
         (async () => {
             try {
-                await fetchPlaylists("{{ url_for('api_playlists') }}", "{{ url_for('login') }}");
+                await fetchPlaylists("{{ url_for('all_playlists.api_playlists') }}", "{{ url_for('login.login') }}");
             } catch (e) {
                 // Combo will just show no matches; "a new playlist" still works.
             }

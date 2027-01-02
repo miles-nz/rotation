@@ -15,9 +15,9 @@
 {% elif needs_lastfm %}
 {% include "_needs_lastfm.html" %}
 {% elif not logged_in %}
-<p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
+<p><a class="button" href="{{ url_for('login.login') }}">Log in with Spotify</a></p>
 {% else %}
-<form method="get" action="{{ url_for('old_songs_scan') }}" id="picker-form">
+<form method="get" action="{{ url_for('old_songs.scan') }}" id="picker-form">
     <fieldset>
         <legend>Year</legend>
         <input class="number-input" type="number" name="year" id="year" min="1970" max="{{ current_year }}" value="{{ current_year }}" required />

@@ -85,7 +85,7 @@ def _block_network(port: int) -> None:
     socket.getaddrinfo = getaddrinfo
 
 
-def _seed(app_module, library, track_dict) -> None:
+def _seed(spotify, library, track_dict) -> None:
     """Saves what the app would have built up by now."""
     import core.settings_store as settings_store
     import core.tool_defaults as tool_defaults
@@ -136,7 +136,7 @@ def _seed(app_module, library, track_dict) -> None:
     scrobble_history.sync()
 
     # The homepage only says where a song is from copies of playlists it has.
-    playlist_cache.get_playlists(app_module.get_authenticated_client(), list(library.playlists))
+    playlist_cache.get_playlists(spotify, list(library.playlists))
 
     # A month of snapshots, so there's something to compare and roll back to.
     now = datetime.now(timezone.utc)
@@ -193,7 +193,7 @@ def build(port: int):
     def get_authenticated_client(long_running=False, cancel_check=None):
         return throttled(connection, cancel_check, **({} if long_running else {"max_wait": INTERACTIVE_MAX_WAIT}))
 
-    # Before app.py imports it by name, as the schedulers already have.
+    # Before routes/ and web/ import it by name, as the schedulers already have.
     spotify_client.get_authenticated_client = get_authenticated_client
     lastfm_client._get = lastfm.fake_get
     listenbrainz_client.get_similar_artists = lastfm.listenbrainz_similar
@@ -211,7 +211,7 @@ def build(port: int):
     # Cookies are shared between ports, so with the usual name this would log
     # the browser out of the real app.
     app.config["SESSION_COOKIE_NAME"] = "rotation_demo_session"
-    _seed(app_module, library, track_dict)
+    _seed(get_authenticated_client(), library, track_dict)
     controls.add_to(app_module, library, spotify, connection)
     return app
 

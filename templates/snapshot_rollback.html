@@ -65,14 +65,14 @@ rotation{% endblock %}
 
 <form
     method="post"
-    action="{{ url_for('snapshot_rollback', playlist_id=result.playlist_id, snapshot_id=snapshot.id) }}"
+    action="{{ url_for('snapshots.rollback', playlist_id=result.playlist_id, snapshot_id=snapshot.id) }}"
 >
     <input type="hidden" name="signature" value="{{ plan.current_signature }}" />
     <p style="margin-top: 1.5rem">
         <button class="button" type="submit">Roll back</button>
         <a
             class="button secondary"
-            href="{{ url_for('snapshot_compare_result', playlist_id=result.playlist_id, snapshot_id=snapshot.id) }}"
+            href="{{ url_for('snapshots.compare_result', playlist_id=result.playlist_id, snapshot_id=snapshot.id) }}"
             >Cancel</a
         >
     </p>
@@ -99,7 +99,7 @@ rotation{% endblock %}
 <p>
     <a
         class="button secondary"
-        href="{{ url_for('snapshot_compare_result', playlist_id=result.playlist_id, snapshot_id=snapshot.id) }}"
+        href="{{ url_for('snapshots.compare_result', playlist_id=result.playlist_id, snapshot_id=snapshot.id) }}"
         >Back</a
     >
 </p>

@@ -9,6 +9,8 @@ import pytest
 
 import app as app_module
 import core.settings_store as settings_store
+from conftest import set_up_spotify
+from web.appearance import BACKGROUNDS, THEMES
 
 REPO = Path(__file__).resolve().parent.parent
 FORM = {"cascade_auto_hour": "5", "snapshot_hour": "4", "full_screen_layout": "side"}
@@ -16,7 +18,7 @@ FORM = {"cascade_auto_hour": "5", "snapshot_hour": "4", "full_screen_layout": "s
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.setattr(app_module, "SPOTIFY_OWNER_ID", "owner")
+    monkeypatch.setenv("SPOTIFY_OWNER_ID", "owner")
     client = app_module.app.test_client()
     with client.session_transaction() as session:
         session["user_id"] = "owner"
@@ -51,7 +53,7 @@ def test_saving_a_theme(client, theme, expected):
 
 
 def test_only_the_cover_theme_loads_its_script(client):
-    for theme in app_module.THEMES:
+    for theme in THEMES:
         settings_store.put("theme", theme)
         html = client.get("/settings").get_data(as_text=True)
         assert ("cover_theme.js" in html) == (theme == "cover")
@@ -63,8 +65,7 @@ def test_only_the_cover_theme_loads_its_script(client):
     (False, "cover", {"art_colours.js"}),  # still needed to tell light covers from dark
 ])
 def test_the_homepage_only_loads_the_cover_scripts_it_needs(client, monkeypatch, on, theme, scripts):
-    monkeypatch.setattr(app_module, "_credentials_configured", lambda: True)
-    monkeypatch.setattr(app_module, "get_authenticated_client", lambda *args, **kwargs: object())
+    set_up_spotify(monkeypatch)
     settings_store.put("cover_background", on)
     settings_store.put("theme", theme)
     html = client.get("/").get_data(as_text=True)
@@ -96,14 +97,14 @@ def test_settings_shows_every_background(client):
 
 def test_backgrounds_match_the_ones_that_can_be_drawn():
     script = (REPO / "static" / "art_background.js").read_text()
-    assert re.search(r"const KINDS = \{ (.*?) \};", script)[1].split(", ") == [name for name in app_module.BACKGROUNDS if name != "glow"]
+    assert re.search(r"const KINDS = \{ (.*?) \};", script)[1].split(", ") == [name for name in BACKGROUNDS if name != "glow"]
 
 
 def test_every_moving_part_has_its_animation():
     script = (REPO / "static" / "art_background.js").read_text()
     css = (REPO / "static" / "full_screen.css").read_text()
     moving = re.search(r"const MOVING = \{ (.*?) \};", script)[1]
-    assert re.findall(r"(\w+): moving", moving) == [name for name in app_module.BACKGROUNDS if name != "glow"]
+    assert re.findall(r"(\w+): moving", moving) == [name for name in BACKGROUNDS if name != "glow"]
     used = set(re.findall(r'part\(\s*"(fs-\w+)"', script)) - {"fs-rib"} | {f"fs-float-{i}" for i in (1, 2, 3)}
     assert used == {"fs-bob", "fs-roll", "fs-slide", "fs-drift", "fs-float-1", "fs-float-2", "fs-float-3"}
     for name in used:
@@ -146,5 +147,5 @@ def test_settings_can_preview_the_colours_either_way(client, on):
 
 def test_settings_has_how_each_theme_looks(client):
     html = client.get("/settings").get_data(as_text=True)
-    for name, option in app_module.THEMES.items():
+    for name, option in THEMES.items():
         assert f'data-media="{option["dark_media"]}" data-scheme="{option["color_scheme"]}" name="theme" value="{name}"' in html

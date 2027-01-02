@@ -7,7 +7,7 @@
 {% if needs_credentials %}
 {% include "_needs_spotify.html" %}
 {% elif not logged_in %}
-<p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
+<p><a class="button" href="{{ url_for('login.login') }}">Log in with Spotify</a></p>
 {% else %}
 <div id="configured-view" style="display: none">
     <p id="configured-sentence"></p>
@@ -94,7 +94,7 @@
         params.set("value", saved.value);
         params.set("value2", saved.value2 || "");
         document.getElementById("scan-link").href =
-            "{{ url_for('playlist_cleanup_scan') }}?" + params.toString();
+            "{{ url_for('playlist_cleanup.scan') }}?" + params.toString();
     }
 
     let playlistCombo = null;
@@ -114,8 +114,8 @@
         const errorEl = document.getElementById("picker-error");
         try {
             await fetchPlaylists(
-                "{{ url_for('api_playlists') }}",
-                "{{ url_for('login') }}",
+                "{{ url_for('all_playlists.api_playlists') }}",
+                "{{ url_for('login.login') }}",
             );
         } catch (e) {
             document.getElementById("picker-loading").style.display = "none";
@@ -190,7 +190,7 @@
     }
 
     setupDefaultControls({
-        url: "{{ url_for('save_default', tool='playlist_cleanup') }}",
+        url: "{{ url_for('settings.save_default', tool='playlist_cleanup') }}",
         hasStored: getSaved() !== null,
         collect: collectSelection,
         apply: (selection) => {

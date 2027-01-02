@@ -236,17 +236,17 @@
   {% if needs_credentials %}
 {% include "_needs_spotify.html" %}
   {% elif not logged_in %}
-    <p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
+    <p><a class="button" href="{{ url_for('login.login') }}">Log in with Spotify</a></p>
   {% else %}
     <div class="np-page" id="now-playing"
-         data-state-url="{{ url_for('now_playing_state') }}"
-         data-song-url="{{ url_for('now_playing_song') }}"
-         {% if lastfm_ready %}data-tags-url="{{ url_for('now_playing_tags') }}"{% endif %}
-         data-control-url="{{ url_for('now_playing_control') }}"
-         data-rank-url="{{ url_for('now_playing_rank') }}"
-         data-add-url="{{ url_for('now_playing_add') }}"
-         data-playlists-url="{{ url_for('api_playlists') }}"
-         data-login-url="{{ url_for('login') }}">
+         data-state-url="{{ url_for('now_playing.state') }}"
+         data-song-url="{{ url_for('now_playing.song') }}"
+         {% if lastfm_ready %}data-tags-url="{{ url_for('now_playing.tags') }}"{% endif %}
+         data-control-url="{{ url_for('now_playing.control') }}"
+         data-rank-url="{{ url_for('now_playing.rank') }}"
+         data-add-url="{{ url_for('now_playing.add') }}"
+         data-playlists-url="{{ url_for('all_playlists.api_playlists') }}"
+         data-login-url="{{ url_for('login.login') }}">
       <p class="hint" data-np="empty">Checking what's playing…</p>
 
       {# On a phone these are two screens: the song, then everything about it. #}
@@ -294,7 +294,7 @@
           <div data-plays><dt>Artist plays</dt><dd data-np="artist-plays"></dd></div>
           <div data-plays><dt>Artist rank</dt><dd data-np="artist-rank"></dd></div>
           <div data-plays><dt>First scrobbled</dt><dd data-np="first-scrobbled"></dd></div>
-          <div data-np="listen-stat"><dt>Listen Through</dt><dd><a href="{{ url_for('listen_through_page') }}" data-np="listen"></a></dd></div>
+          <div data-np="listen-stat"><dt>Listen Through</dt><dd><a href="{{ url_for('listen_through.page') }}" data-np="listen"></a></dd></div>
         </dl>
         <div class="np-fact" data-np="tags-row">
           <div class="np-lists">
@@ -319,7 +319,7 @@
         <div class="np-fact np-ranking" data-np="ranking-row">
           <span class="np-label" data-np="ranking-label">Ranking</span>
           <div class="np-ranks" data-np="ranks" role="group" aria-label="Ranking"></div>
-          <a data-np="ranking-setup" href="{{ url_for('ranking_check_picker') }}">Choose your ranking playlists</a>
+          <a data-np="ranking-setup" href="{{ url_for('ranking_check.picker') }}">Choose your ranking playlists</a>
         </div>
       </section>
       <div data-np="pending"></div>

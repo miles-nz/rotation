@@ -8,7 +8,7 @@
 {% if needs_credentials %}
 {% include "_needs_spotify.html" %}
 {% elif not logged_in %}
-<p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
+<p><a class="button" href="{{ url_for('login.login') }}">Log in with Spotify</a></p>
 {% else %}
 <div id="configured-view" style="display: none">
     <p id="configured-sentence"></p>
@@ -55,7 +55,7 @@
 {% if not_duplicates %}
 {% call hidden_list(not_duplicates | length) %}
     {% for m in not_duplicates %}
-    {{ hidden_row(url_for('duplicates_unmark'), {"key": m.key}, m.artists ~ " – " ~ m.name, m.playlist_names | join(', ')) }}
+    {{ hidden_row(url_for('duplicates.unmark'), {"key": m.key}, m.artists ~ " – " ~ m.name, m.playlist_names | join(', ')) }}
     {% endfor %}
 {% endcall %}
 {% endif %}
@@ -83,7 +83,7 @@
             .map((p) => "playlist_id=" + encodeURIComponent(p.id))
             .join("&");
         document.getElementById("scan-link").href =
-            "{{ url_for('duplicates_scan') }}?" + params;
+            "{{ url_for('duplicates.scan') }}?" + params;
     }
 
     const rowManager = createComboRowManager(
@@ -110,8 +110,8 @@
         const errorEl = document.getElementById("picker-error");
         try {
             await fetchPlaylists(
-                "{{ url_for('api_playlists') }}",
-                "{{ url_for('login') }}",
+                "{{ url_for('all_playlists.api_playlists') }}",
+                "{{ url_for('login.login') }}",
             );
         } catch (e) {
             document.getElementById("picker-loading").style.display = "none";
@@ -162,7 +162,7 @@
     }
 
     setupDefaultControls({
-        url: "{{ url_for('save_default', tool='duplicates') }}",
+        url: "{{ url_for('settings.save_default', tool='duplicates') }}",
         hasStored: getSaved() !== null,
         collect: collectSelection,
         apply: (selection) => {

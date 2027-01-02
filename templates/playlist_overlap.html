@@ -10,9 +10,9 @@
 {% if needs_credentials %}
 {% include "_needs_spotify.html" %}
 {% elif not logged_in %}
-<p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
+<p><a class="button" href="{{ url_for('login.login') }}">Log in with Spotify</a></p>
 {% else %}
-<form method="get" action="{{ url_for('playlist_overlap_scan') }}" id="picker-form">
+<form method="get" action="{{ url_for('playlist_overlap.scan') }}" id="picker-form">
     <fieldset>
         <legend>Playlist to show</legend>
         <div class="combo">
@@ -37,7 +37,7 @@
                 </button>
             </p>
             <p class="default-note">
-                From <a href="{{ url_for('ranking_check_picker') }}">Ranking Check</a>
+                From <a href="{{ url_for('ranking_check.picker') }}">Ranking Check</a>
             </p>
         </div>
         <div id="colours-editing" style="display: none">
@@ -102,7 +102,7 @@
         const errorEl = document.getElementById("picker-error");
         let playlists = [];
         try {
-            playlists = await fetchPlaylists("{{ url_for('api_playlists') }}", "{{ url_for('login') }}");
+            playlists = await fetchPlaylists("{{ url_for('all_playlists.api_playlists') }}", "{{ url_for('login.login') }}");
         } catch (e) {
             errorEl.textContent = "Failed to load your playlists. Check your connection and try again.";
             errorEl.style.display = "block";

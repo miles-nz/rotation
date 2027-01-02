@@ -14,7 +14,7 @@
 <p class="hint">
     {% if left_out %}Nothing new to add: {{ left_out }}.{% else %}"{{ source_name }}" has no tracks to add.{% endif %}
 </p>
-<p><a class="button" href="{{ url_for('playlist_prepend_picker') }}">Back</a></p>
+<p><a class="button" href="{{ url_for('playlist_prepend.picker') }}">Back</a></p>
 {% else %}
 <p>
     {{ to_add|length }} track{{ 's' if to_add|length != 1 else '' }} from "{{ source_name }}" to the top of
@@ -22,7 +22,7 @@
 </p>
 {% if left_out %}<p class="hint">Left out: {{ left_out }}</p>{% endif %}
 
-<form method="post" action="{{ url_for('playlist_prepend_add') }}">
+<form method="post" action="{{ url_for('playlist_prepend.add') }}">
     <ol id="prepend-list">
         {% for track in to_add %}
         <li>
@@ -49,7 +49,7 @@
     <div class="action-bar">
         <div class="buttons">
             <button class="button" type="submit" id="apply-submit">Add to top of "{{ destination_name }}"</button>
-            <a class="button secondary" href="{{ url_for('playlist_prepend_picker') }}">Cancel</a>
+            <a class="button secondary" href="{{ url_for('playlist_prepend.picker') }}">Cancel</a>
         </div>
     </div>
 </form>

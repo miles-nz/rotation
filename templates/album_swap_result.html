@@ -98,7 +98,7 @@
         ({{ window_label|lower }}). A song counts once it has more than one
         album-version play after you'd played the single.
     </p>
-    <p><a class="button" href="{{ url_for('album_swap_picker') }}">Back</a></p>
+    <p><a class="button" href="{{ url_for('album_swap.picker') }}">Back</a></p>
     {% elif not swaps %}
     <p>
         You've switched to {{ albums|length }} album{{ 's' if albums|length != 1 else '' }}
@@ -113,7 +113,7 @@
         </li>
         {% endfor %}
     </ul>
-    <p><a class="button" href="{{ url_for('album_swap_picker') }}">Back</a></p>
+    <p><a class="button" href="{{ url_for('album_swap.picker') }}">Back</a></p>
     {% else %}
     {% set albums_with_swaps = albums | selectattr("id", "in", swaps | map(attribute="album_id") | list) | list %}
     <p>
@@ -128,7 +128,7 @@
     </p>
     {% endif %}
 
-    <form method="post" action="{{ url_for('album_swap_apply') }}" id="apply-form">
+    <form method="post" action="{{ url_for('album_swap.apply') }}" id="apply-form">
         <div class="select-all-row">
             <input type="checkbox" id="select-all" checked />
             <label for="select-all">Select all</label>
@@ -155,7 +155,7 @@
                 <button class="button" type="submit" id="apply-submit">
                     Swap
                 </button>
-                <a class="button secondary" href="{{ url_for('album_swap_picker') }}"
+                <a class="button secondary" href="{{ url_for('album_swap.picker') }}"
                     >Cancel</a
                 >
             </div>
@@ -168,7 +168,7 @@
     No single versions of a track on "{{ album.name }}" were found in the
     selected playlists.
 </p>
-<p><a class="button" href="{{ url_for('album_swap_picker') }}">Back</a></p>
+<p><a class="button" href="{{ url_for('album_swap.picker') }}">Back</a></p>
 {% else %}
 <p>
     Found {{ swaps|length }} single version{{ 's' if swaps|length != 1 else '' }}
@@ -176,7 +176,7 @@
 </p>
 {{ editions_note(album) }}
 
-<form method="post" action="{{ url_for('album_swap_apply') }}" id="apply-form">
+<form method="post" action="{{ url_for('album_swap.apply') }}" id="apply-form">
     <div class="select-all-row">
         <input type="checkbox" id="select-all" checked />
         <label for="select-all">Select all</label>
@@ -191,7 +191,7 @@
             <button class="button" type="submit" id="apply-submit">
                 Swap
             </button>
-            <a class="button secondary" href="{{ url_for('album_swap_picker') }}"
+            <a class="button secondary" href="{{ url_for('album_swap.picker') }}"
                 >Cancel</a
             >
         </div>

@@ -22,7 +22,7 @@
 {% if needs_credentials %}
 {% include "_needs_spotify.html" %}
 {% elif not logged_in %}
-<p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
+<p><a class="button" href="{{ url_for('login.login') }}">Log in with Spotify</a></p>
 {% else %}
 
 <div id="album-picker">
@@ -111,7 +111,7 @@
 {% if kept_versions %}
 {% call hidden_list(kept_versions | length) %}
     {% for k in kept_versions %}
-    {{ hidden_row(url_for('album_swap_unkeep'), {"uri": k.uri}, k.artists ~ " – " ~ k.name, "on " ~ k.release_name if k.release_name else "") }}
+    {{ hidden_row(url_for('album_swap.unkeep'), {"uri": k.uri}, k.artists ~ " – " ~ k.name, "on " ~ k.release_name if k.release_name else "") }}
     {% endfor %}
 {% endcall %}
 {% endif %}
@@ -159,10 +159,10 @@
 
         try {
             const resp = await fetch(
-                "{{ url_for('api_album_tracks') }}?album_id=" + encodeURIComponent(album.id),
+                "{{ url_for('album_swap.api_album_tracks') }}?album_id=" + encodeURIComponent(album.id),
             );
             if (resp.status === 401) {
-                window.location = "{{ url_for('login') }}";
+                window.location = "{{ url_for('login.login') }}";
                 return;
             }
             const data = await resp.json();
@@ -191,7 +191,7 @@
     {% if not needs_lastfm %}
     (async () => {
         try {
-            const resp = await fetch("{{ url_for('api_recent_albums') }}");
+            const resp = await fetch("{{ url_for('album_swap.api_recent_albums') }}");
             if (resp.status === 401) return;
             const albums = await resp.json();
             if (!albums.length) return;
@@ -267,11 +267,11 @@
         currentController = controller;
         try {
             const resp = await fetch(
-                "{{ url_for('api_search_albums') }}?q=" + encodeURIComponent(query),
+                "{{ url_for('album_swap.api_search_albums') }}?q=" + encodeURIComponent(query),
                 { signal: controller.signal },
             );
             if (resp.status === 401) {
-                window.location = "{{ url_for('login') }}";
+                window.location = "{{ url_for('login.login') }}";
                 return;
             }
             renderAlbumResults(await resp.json());
@@ -343,8 +343,8 @@
         document.getElementById("picker-loading").style.display = "block";
         try {
             await fetchPlaylists(
-                "{{ url_for('api_playlists') }}",
-                "{{ url_for('login') }}",
+                "{{ url_for('all_playlists.api_playlists') }}",
+                "{{ url_for('login.login') }}",
             );
             playlistRowManager.reset(currentPlaylists || [null]);
             playlistsLoaded = true;
@@ -381,7 +381,7 @@
         if (!playlists) return;
         const errorEl = document.getElementById("picker-error");
         try {
-            currentPlaylists = await postToolDefault("{{ url_for('save_default', tool='album_swap') }}", playlists);
+            currentPlaylists = await postToolDefault("{{ url_for('settings.save_default', tool='album_swap') }}", playlists);
         } catch (e) {
             errorEl.textContent = e.message;
             errorEl.style.display = "block";
@@ -397,7 +397,7 @@
         e.preventDefault();
         const note = document.getElementById("default-note");
         try {
-            await postToolDefault("{{ url_for('save_default', tool='album_swap') }}", null);
+            await postToolDefault("{{ url_for('settings.save_default', tool='album_swap') }}", null);
             note.textContent = "Default cleared - these playlists are for this visit only.";
             e.target.style.display = "none";
         } catch (err) {
@@ -414,7 +414,7 @@
         const params = new URLSearchParams();
         params.append("album_id", selectedAlbum.id);
         playlists.forEach((p) => params.append("playlist_id", p.id));
-        window.location = "{{ url_for('album_swap_scan') }}?" + params.toString();
+        window.location = "{{ url_for('album_swap.scan') }}?" + params.toString();
     });
 
     if (canDetect) {
@@ -430,7 +430,7 @@
             const params = new URLSearchParams();
             params.append("window", document.getElementById("detect-window").value);
             playlists.forEach((p) => params.append("playlist_id", p.id));
-            window.location = "{{ url_for('album_swap_detect') }}?" + params.toString();
+            window.location = "{{ url_for('album_swap.detect') }}?" + params.toString();
         });
     }
 </script>

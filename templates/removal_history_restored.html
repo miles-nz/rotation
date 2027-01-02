@@ -21,9 +21,9 @@ block content %} {% if summary is none %}
 <p class="hint">Restored tracks show today as their "date added".</p>
 {% endif %} {% endif %}
 <p>
-    <a class="button" href="{{ url_for('removal_history') }}"
+    <a class="button" href="{{ url_for('removal_history.page') }}"
         >Removal History</a
     >
-    <a class="button secondary" href="{{ url_for('home') }}">Home</a>
+    <a class="button secondary" href="{{ url_for('home.page') }}">Home</a>
 </p>
 {% endblock %}

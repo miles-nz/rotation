@@ -8,15 +8,19 @@ import time
 import pytest
 
 import app as app_module
+import playlists.cascade as cascade
 import playlists.snapshots as snapshots
+import routes.cascade as cascade_routes
+import routes.duplicates as duplicates_routes
+from conftest import set_up_spotify
+from web.jobs import JOBS
 
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.setattr(app_module, "SPOTIFY_OWNER_ID", "owner")
-    monkeypatch.setattr(app_module, "_credentials_configured", lambda: True)
-    monkeypatch.setattr(app_module, "get_authenticated_client", lambda *args, **kwargs: object())
-    monkeypatch.setattr(app_module, "_cascade_run", None)
+    monkeypatch.setenv("SPOTIFY_OWNER_ID", "owner")
+    set_up_spotify(monkeypatch)
+    monkeypatch.setattr(cascade_routes, "_cascade_run", None)
     client = app_module.app.test_client()
     with client.session_transaction() as session:
         session["user_id"] = "owner"
@@ -36,7 +40,7 @@ def gate():
     gate = threading.Event()
     yield gate
     gate.set()
-    for job in app_module._JOBS.values():
+    for job in JOBS.values():
         wait_for(job)
 
 
@@ -51,7 +55,7 @@ def slow_scan(monkeypatch, gate):
 
         return target
 
-    monkeypatch.setattr(app_module, "_run_duplicate_scan", run)
+    monkeypatch.setattr(duplicates_routes, "_run_duplicate_scan", run)
 
 
 FIRST = "/duplicates/scan?playlist_id=a&playlist_id=b"
@@ -70,8 +74,8 @@ def test_a_second_scan_is_refused(client, slow_scan, gate):
     watching = client.get("/jobs/dup").get_data(as_text=True)
     assert "/duplicates/scan/result" in watching
     gate.set()
-    wait_for(app_module._dup_job)
-    assert app_module._dup_job.result == ["a", "b"]
+    wait_for(JOBS["dup"])
+    assert JOBS["dup"].result == ["a", "b"]
     assert client.get(SECOND).status_code == 200
 
 
@@ -99,7 +103,7 @@ def test_a_rollback_is_refused_while_snapshots_are_being_taken(client, gate, mon
     # The page to watch is for the job that's running, not the one refused.
     assert "/snapshots/run/result" in client.get("/jobs/snapshot").get_data(as_text=True)
     gate.set()
-    wait_for(app_module._snapshot_job)
+    wait_for(JOBS["snapshot"])
     assert rolled_back == []
 
 
@@ -110,14 +114,14 @@ def test_a_refused_cascade_leaves_the_first_one_intact(client, gate, monkeypatch
         gate.wait(5)
         fetched.append(run)
 
-    monkeypatch.setattr(app_module.cascade_module.CascadeRun, "prefetch", prefetch)
+    monkeypatch.setattr(cascade.CascadeRun, "prefetch", prefetch)
     steps = '[{"type": "duplicates", "playlist_ids": ["%s", "b"]}]'
     assert client.post("/cascade/start", data={"steps": steps % "a"}).status_code == 200
     assert client.post("/cascade/start", data={"steps": steps % "z"}).status_code == 409
     gate.set()
-    wait_for(app_module._cascade_job)
-    assert fetched == [app_module._cascade_run]
-    assert app_module._cascade_run.steps[0]["playlist_ids"] == ["a", "b"]
+    wait_for(JOBS["cascade"])
+    assert fetched == [cascade_routes._cascade_run]
+    assert cascade_routes._cascade_run.steps[0]["playlist_ids"] == ["a", "b"]
 
 
 @pytest.mark.parametrize("name", ["nothing", "old-songs"])
@@ -127,7 +131,7 @@ def test_watching_a_job_that_has_not_run_goes_home(client, name):
 
 
 def test_every_job_has_a_status_and_can_be_cancelled(client):
-    for name in app_module._JOBS:
+    for name in JOBS:
         assert client.get(f"/jobs/{name}/status").json["status"] in ("idle", "done", "cancelled", "error"), name
         assert client.post(f"/jobs/{name}/cancel").json == {"ok": True}, name
 

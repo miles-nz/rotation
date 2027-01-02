@@ -49,7 +49,7 @@ body {
 <h1>Playlist Overlap</h1>
 <p>
     <strong>{{ main_name }}</strong>, {{ bands | length }} song{{ '' if bands | length == 1 else 's' }} ·
-    <a href="{{ url_for('playlist_overlap_picker') }}">Change playlists</a>
+    <a href="{{ url_for('playlist_overlap.picker') }}">Change playlists</a>
 </p>
 
 <ol class="overlap-scale">

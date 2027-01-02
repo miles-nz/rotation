@@ -2,14 +2,14 @@
 {% macro nav(active) %}
 <p class="choices">
     {% for key, label, endpoint in [
-        ("songs", "Songs", "listen_through_songs"),
-        ("recent", "Recent plays", "listen_through_recent"),
-        ("days", "Per day", "listen_through_days"),
-        ("albums", "Albums", "listen_through_albums"),
-        ("artists", "Artists", "listen_through_artists"),
-        ("order", "Out of order", "listen_through_order"),
-        ("outside", "Outside the list", "listen_through_outside"),
-        ("skipped", "Skipped", "listen_through_skipped"),
+        ("songs", "Songs", "listen_through_views.songs"),
+        ("recent", "Recent plays", "listen_through_views.recent"),
+        ("days", "Per day", "listen_through_views.days"),
+        ("albums", "Albums", "listen_through_views.albums"),
+        ("artists", "Artists", "listen_through_views.artists"),
+        ("order", "Out of order", "listen_through_views.order"),
+        ("outside", "Outside the list", "listen_through_views.outside"),
+        ("skipped", "Skipped", "listen_through_views.skipped"),
     ] %}
     <a href="{{ url_for(endpoint) }}"{% if key == active %} aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}

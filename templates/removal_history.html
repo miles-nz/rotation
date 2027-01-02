@@ -36,7 +36,7 @@ selectattr('status', 'equalto', 'removed') | rejectattr('is_local') | list %}
     <div class="history-entry-body">
         <form
             method="post"
-            action="{{ url_for('removal_history_restore', entry_id=entry.id) }}"
+            action="{{ url_for('removal_history.restore', entry_id=entry.id) }}"
         >
             {% for p in entry.playlists %} {% if entry.playlists | length > 1
             %}

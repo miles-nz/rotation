@@ -11,10 +11,10 @@
 <h1>{{ title }}</h1>
 <p class="hint">{{ blurb }}</p>
 
-<form class="lt-search" method="get" action="{{ url_for('listen_through_list', kind=kind) }}">
+<form class="lt-search" method="get" action="{{ url_for('listen_through.song_list', kind=kind) }}">
     <input type="search" name="q" value="{{ q }}" placeholder="Search artist, song or album" aria-label="Search" />
     <button class="button secondary" type="submit">Search</button>
-    {% if q %}<a class="button secondary" href="{{ url_for('listen_through_list', kind=kind) }}">Clear</a>{% endif %}
+    {% if q %}<a class="button secondary" href="{{ url_for('listen_through.song_list', kind=kind) }}">Clear</a>{% endif %}
 </form>
 
 <p><strong>{{ "{:,}".format(total) }}</strong> {{ "result" if q else "song" }}{{ "s" if total != 1 }}</p>
@@ -43,9 +43,9 @@
 
 {% if pages > 1 %}
 <div class="lt-pager">
-    {% if page > 1 %}<a class="back-link" href="{{ url_for('listen_through_list', kind=kind, q=q or None, page=page - 1) }}">Previous</a>{% endif %}
+    {% if page > 1 %}<a class="back-link" href="{{ url_for('listen_through.song_list', kind=kind, q=q or None, page=page - 1) }}">Previous</a>{% endif %}
     <span>Page {{ page }} of {{ pages }}</span>
-    {% if page < pages %}<a class="next-link" href="{{ url_for('listen_through_list', kind=kind, q=q or None, page=page + 1) }}">Next</a>{% endif %}
+    {% if page < pages %}<a class="next-link" href="{{ url_for('listen_through.song_list', kind=kind, q=q or None, page=page + 1) }}">Next</a>{% endif %}
 </div>
 {% endif %}
 {% endblock %}

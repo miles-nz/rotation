@@ -61,8 +61,8 @@ details.end input[type="text"] { width: 6rem; }
     <h2>Progress</h2>
     <div class="stats">
         <div class="stat"><span class="num">{{ "{:,}".format(counts.heard) }}</span><span class="label">heard</span></div>
-        <a href="{{ url_for('listen_through_skipped') }}"><span class="num">{{ "{:,}".format(counts.skipped) }}</span><span class="label">skipped</span></a>
-        {% if counts.unavailable %}<a href="{{ url_for('listen_through_skipped') }}#unavailable"><span class="num">{{ "{:,}".format(counts.unavailable) }}</span><span class="label">unavailable</span></a>{% endif %}
+        <a href="{{ url_for('listen_through_views.skipped') }}"><span class="num">{{ "{:,}".format(counts.skipped) }}</span><span class="label">skipped</span></a>
+        {% if counts.unavailable %}<a href="{{ url_for('listen_through_views.skipped') }}#unavailable"><span class="num">{{ "{:,}".format(counts.unavailable) }}</span><span class="label">unavailable</span></a>{% endif %}
         <div class="stat"><span class="num">{{ "{:,}".format(counts.left) }}</span><span class="label">left</span></div>
     </div>
     <div class="progress-track" aria-hidden="true"><div class="progress-fill" style="width: {{ '%.1f' % (done_share * 100) }}%"></div></div>
@@ -92,20 +92,20 @@ details.end input[type="text"] { width: 6rem; }
     <p class="hint" style="margin: 0;">
         It goes in at a random place among the songs still to come.
     </p>
-    {{ song_search(url_for('listen_through_run_add'), 'run') }}
+    {{ song_search(url_for('listen_through_run.add_song'), 'run') }}
 </section>
 
 <p class="hint">
-    <a href="{{ url_for('listen_through_page', setup=1) }}">Change the song list</a>.
+    <a href="{{ url_for('listen_through.page', setup=1) }}">Change the song list</a>.
     Heard and skipped songs are kept.
 </p>
 <p class="hint">
-    <a href="{{ url_for('listen_through_export') }}">Download a backup</a>. To restore it, import it under "Move this setup" on the Listen Through page.
+    <a href="{{ url_for('listen_through.export') }}">Download a backup</a>. To restore it, import it under "Move this setup" on the Listen Through page.
 </p>
 
 <details class="end" id="end">
     <summary>End this listen-through</summary>
-    <form method="post" action="{{ url_for('listen_through_end') }}">
+    <form method="post" action="{{ url_for('listen_through_run.end') }}">
         <p class="hint">
             Forgets the order and your progress, but keeps the up next playlist. This can't be undone.
         </p>
@@ -119,7 +119,7 @@ details.end input[type="text"] { width: 6rem; }
     // Reload once the update this page started has finished, to show it.
     const poll = setInterval(async () => {
         try {
-            const response = await fetch("{{ url_for('api_listen_through_updating') }}");
+            const response = await fetch("{{ url_for('listen_through_run.api_updating') }}");
             const data = await response.json();
             if (!data.updating) { clearInterval(poll); location.reload(); }
         } catch (err) { clearInterval(poll); }

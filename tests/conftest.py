@@ -4,6 +4,7 @@ import atexit
 import os
 import shutil
 import socket
+import sys
 import tempfile
 from pathlib import Path
 
@@ -86,6 +87,24 @@ def no_network(monkeypatch) -> None:
     monkeypatch.setattr(socket, "getaddrinfo", blocked)
     monkeypatch.setattr(socket.socket, "connect", blocked)
     monkeypatch.setattr(socket.socket, "connect_ex", blocked)
+
+
+def replace_in_routes(monkeypatch, name: str, value) -> None:
+    """Replaces something every file in routes/ and web/ imports by name."""
+    found = [m for key, m in list(sys.modules.items()) if key.startswith(("routes.", "web.")) and hasattr(m, name)]
+    assert found, f"nothing in routes/ or web/ uses {name}"
+    for module in found:
+        monkeypatch.setattr(module, name, value)
+
+
+def set_up_spotify(monkeypatch, client=None) -> None:
+    """Spotify's settings filled in and someone logged in. client: what the
+    app gets to talk to Spotify with, if the test needs it to do anything."""
+    for name in ("SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET"):
+        monkeypatch.setenv(name, "demo")
+    monkeypatch.setenv("SPOTIFY_REDIRECT_URI", "http://127.0.0.1:1/callback")
+    client = client or object()
+    replace_in_routes(monkeypatch, "get_authenticated_client", lambda *args, **kwargs: client)
 
 
 def make_track(name: str = "Song", **fields) -> dict:

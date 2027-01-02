@@ -8,7 +8,7 @@
 {% if needs_credentials %}
 {% include "_needs_spotify.html" %}
 {% elif not logged_in %}
-<p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
+<p><a class="button" href="{{ url_for('login.login') }}">Log in with Spotify</a></p>
 {% else %}
 <div id="configured-view" style="display: none">
     <p id="configured-sentence"></p>
@@ -66,7 +66,7 @@
 {% if snoozes %}
 {% call hidden_list(snoozes | length) %}
     {% for s in snoozes %}
-    {{ hidden_row(url_for('playlist_diff_unsnooze'), {"uri": s.uri}, s.artists ~ " – " ~ s.name, "until " ~ s.until[:10]) }}
+    {{ hidden_row(url_for('playlist_diff.unsnooze'), {"uri": s.uri}, s.artists ~ " – " ~ s.name, "until " ~ s.until[:10]) }}
     {% endfor %}
 {% endcall %}
 {% endif %}
@@ -101,7 +101,7 @@
         saved.sources.forEach((p) => params.append("source_id", p.id));
         saved.targets.forEach((p) => params.append("target_id", p.id));
         document.getElementById("scan-link").href =
-            "{{ url_for('playlist_diff_scan') }}?" + params.toString();
+            "{{ url_for('playlist_diff.scan') }}?" + params.toString();
     }
 
     const sourceRowManager = createComboRowManager(
@@ -134,8 +134,8 @@
         const errorEl = document.getElementById("picker-error");
         try {
             await fetchPlaylists(
-                "{{ url_for('api_playlists') }}",
-                "{{ url_for('login') }}",
+                "{{ url_for('all_playlists.api_playlists') }}",
+                "{{ url_for('login.login') }}",
             );
         } catch (e) {
             document.getElementById("picker-loading").style.display = "none";
@@ -187,7 +187,7 @@
     }
 
     setupDefaultControls({
-        url: "{{ url_for('save_default', tool='playlist_diff') }}",
+        url: "{{ url_for('settings.save_default', tool='playlist_diff') }}",
         hasStored: getSaved() !== null,
         collect: collectSelection,
         apply: (selection) => {

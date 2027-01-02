@@ -7,7 +7,7 @@
 {% if needs_credentials %}
 {% include "_needs_spotify.html" %}
 {% elif not logged_in %}
-<p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
+<p><a class="button" href="{{ url_for('login.login') }}">Log in with Spotify</a></p>
 {% else %}
 <div id="configured-view" style="display: none">
     <p id="configured-sentence"></p>
@@ -116,7 +116,7 @@
         });
         saved.excludes.forEach((p) => params.append("exclude_playlist_id", p.id));
         document.getElementById("scan-link").href =
-            "{{ url_for('playlist_search_scan') }}?" + params.toString();
+            "{{ url_for('playlist_search.scan') }}?" + params.toString();
     }
 
     const sourceRowManager = createComboRowManager(
@@ -161,8 +161,8 @@
         const errorEl = document.getElementById("picker-error");
         try {
             await fetchPlaylists(
-                "{{ url_for('api_playlists') }}",
-                "{{ url_for('login') }}",
+                "{{ url_for('all_playlists.api_playlists') }}",
+                "{{ url_for('login.login') }}",
             );
         } catch (e) {
             document.getElementById("picker-loading").style.display = "none";
@@ -226,7 +226,7 @@
     }
 
     setupDefaultControls({
-        url: "{{ url_for('save_default', tool='playlist_search') }}",
+        url: "{{ url_for('settings.save_default', tool='playlist_search') }}",
         hasStored: getSaved() !== null,
         collect: collectSelection,
         apply: (selection) => {

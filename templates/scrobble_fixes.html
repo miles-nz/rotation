@@ -52,8 +52,8 @@ details.fix-group > summary { cursor: pointer; font-weight: 600; }
 </ol>
 
 <div class="scan-row">
-    <a class="button" href="{{ url_for('scrobble_fixes_scan') }}">Scan for songs to fix</a>
-    <a class="button secondary" href="{{ url_for('scrobble_fixes_scan', cached=1) }}">Use saved lookups only</a>
+    <a class="button" href="{{ url_for('scrobble_fixes.scan') }}">Scan for songs to fix</a>
+    <a class="button secondary" href="{{ url_for('scrobble_fixes.scan', cached=1) }}">Use saved lookups only</a>
     <span class="hint">Works while Spotify is limiting the app, but skips artists it hasn’t looked up yet.</span>
 </div>
 

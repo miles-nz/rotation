@@ -15,6 +15,7 @@ import pytest
 from werkzeug.datastructures import MultiDict
 
 import app as app_module
+import routes.cascade as cascade_routes
 import core.cascade_scheduler as cascade_scheduler
 import core.snapshot_scheduler as snapshot_scheduler
 import lastfm.lastfm_client as lastfm_client
@@ -24,6 +25,7 @@ import listen_through.swaps as swaps
 import listen_through.transitions as transitions
 import listenbrainz.listenbrainz_client as listenbrainz_client
 import spotify.now_playing as now_playing
+from web.jobs import JOBS
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "demo"))
 from fake_lastfm import FakeLastfm  # noqa: E402
@@ -82,13 +84,15 @@ def _made_library() -> bytes:
 @pytest.fixture
 def demo_app(monkeypatch):
     """The app with Spotify and Last.fm set up, logged in, and nothing saved."""
+    from conftest import set_up_spotify  # conftest.py imports this file
+
     library = pickle.loads(_made_library())
     spotify, lastfm = FakeSpotify(library), FakeLastfm(library)
-    for name in ("SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", "LASTFM_API_KEY", "LASTFM_USERNAME"):
+    for name in ("LASTFM_API_KEY", "LASTFM_USERNAME"):
         monkeypatch.setenv(name, "demo")
-    monkeypatch.setenv("SPOTIFY_REDIRECT_URI", "http://127.0.0.1:1/callback")
-    monkeypatch.setattr(app_module, "SPOTIFY_OWNER_ID", ME)
-    for module in (app_module, cascade_scheduler, snapshot_scheduler):
+    monkeypatch.setenv("SPOTIFY_OWNER_ID", ME)
+    set_up_spotify(monkeypatch, spotify)
+    for module in (cascade_scheduler, snapshot_scheduler):
         monkeypatch.setattr(module, "get_authenticated_client", lambda *args, **kwargs: spotify)
     monkeypatch.setattr(lastfm_client, "_get", lastfm.fake_get)
     monkeypatch.setattr(listenbrainz_client, "get_similar_artists", lastfm.listenbrainz_similar)
@@ -98,8 +102,8 @@ def demo_app(monkeypatch):
     monkeypatch.setattr(swaps, "SEARCH_INTERVAL", 0)
     monkeypatch.setattr(transitions, "ALBUM_TRACKS_INTERVAL", 0)
     monkeypatch.setattr(now_playing, "_last_played", None)
-    monkeypatch.setattr(app_module, "_cascade_run", None)
-    for job in app_module._JOBS.values():
+    monkeypatch.setattr(cascade_routes, "_cascade_run", None)
+    for job in JOBS.values():
         # Also puts them back afterwards, so later tests find jobs that haven't run.
         monkeypatch.setattr(job, "result", None)
         monkeypatch.setattr(job, "page", None)
@@ -109,6 +113,6 @@ def demo_app(monkeypatch):
     demo.log_in()
     yield demo
     deadline = time.monotonic() + 20
-    while any(job.status()["status"] in ("running", "cancelling") for job in app_module._JOBS.values()):
+    while any(job.status()["status"] in ("running", "cancelling") for job in JOBS.values()):
         assert time.monotonic() < deadline, "a job never finished"
         time.sleep(0.005)

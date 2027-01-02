@@ -33,7 +33,7 @@
 </p>
 
 <h2>Add facts</h2>
-<form class="facts-form" method="post" action="{{ url_for('song_facts_add') }}">
+<form class="facts-form" method="post" action="{{ url_for('song_facts.add') }}">
     <div class="combo" id="song-search" hidden>
         <input class="combo-input" type="search" autocomplete="off" placeholder="Search Spotify for a song" aria-label="Search Spotify for a song">
         <div class="combo-panel"></div>
@@ -51,7 +51,7 @@
 
 <details class="list-row" style="margin-top: 1.5rem" {% if typed.pasted is defined %}open{% endif %}>
     <summary><strong>Paste facts for several songs</strong></summary>
-    <form class="facts-form" method="post" action="{{ url_for('song_facts_add') }}">
+    <form class="facts-form" method="post" action="{{ url_for('song_facts.add') }}">
         <p class="hint" style="margin: 0">Start each song with its title and artist, and leave a blank line before the next one:</p>
 <pre>Title | Artist
 A fact about the song
@@ -70,7 +70,7 @@ A fact about that one</pre>
 {% set editing = typed.editing == (song.title, song.artist) %}
 <details class="list-row" {% if editing %}open{% endif %}>
     <summary><strong>{{ song.title }}</strong> <span class="hint">{{ song.artist }} · {{ song.facts | length }} fact{{ "" if song.facts | length == 1 else "s" }}</span></summary>
-    <form class="facts-form" method="post" action="{{ url_for('song_facts_edit') }}">
+    <form class="facts-form" method="post" action="{{ url_for('song_facts.edit') }}">
         <input type="hidden" name="title" value="{{ song.title }}">
         <input type="hidden" name="artist" value="{{ song.artist }}">
         <textarea name="facts" rows="{{ [song.facts | length * 2, 4] | max }}" aria-label="Facts about {{ song.title }}, one on each line">{{ typed.edited if editing else song.facts | join("\n") }}</textarea>
@@ -133,7 +133,7 @@ A fact about that one</pre>
             const mine = ++latest;
             if (typed.length < 2) return show();
             try {
-                const response = await fetch("{{ url_for('api_search') }}?q=" + encodeURIComponent(typed));
+                const response = await fetch("{{ url_for('track_search.api_search') }}?q=" + encodeURIComponent(typed));
                 if (!response.ok) throw new Error();
                 const songs = await response.json();
                 if (mine !== latest) return;

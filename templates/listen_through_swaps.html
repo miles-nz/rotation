@@ -16,15 +16,15 @@
     {{ summary.files - summary.looked_up }} not looked up yet.
 </p>
 {% if not looked_up_all %}
-<p><a class="button" href="{{ url_for('listen_through_swaps_find') }}">Look for Spotify versions</a></p>
+<p><a class="button" href="{{ url_for('listen_through_swaps.find') }}">Look for Spotify versions</a></p>
 {% endif %}
 
 <div class="choices">
     {% for key, label in filters.items() %}
-    <a href="{{ url_for('listen_through_swaps', show=key, q=q or None) }}"{% if key == show %} aria-current="true"{% endif %}>{{ label }}</a>
+    <a href="{{ url_for('listen_through_swaps.page', show=key, q=q or None) }}"{% if key == show %} aria-current="true"{% endif %}>{{ label }}</a>
     {% endfor %}
 </div>
-<form class="lt-search" method="get" action="{{ url_for('listen_through_swaps') }}">
+<form class="lt-search" method="get" action="{{ url_for('listen_through_swaps.page') }}">
     <input type="hidden" name="show" value="{{ show }}" />
     <input type="search" name="q" value="{{ q }}" placeholder="Search artist, song or album" aria-label="Search" />
     <button class="button secondary" type="submit">Search</button>
@@ -33,7 +33,7 @@
 <p><strong>{{ total }}</strong> local file{{ "s" if total != 1 }}</p>
 
 {% if rows %}
-<form method="post" action="{{ url_for('listen_through_swaps_decide') }}">
+<form method="post" action="{{ url_for('listen_through_swaps.decide') }}">
     <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}" />
     <div class="lt-actions">
         <button class="button" type="submit">Save choices</button>
@@ -75,9 +75,9 @@
 
 {% if pages > 1 %}
 <div class="lt-pager">
-    {% if page > 1 %}<a class="back-link" href="{{ url_for('listen_through_swaps', show=show, q=q or None, page=page - 1) }}">Previous</a>{% endif %}
+    {% if page > 1 %}<a class="back-link" href="{{ url_for('listen_through_swaps.page', show=show, q=q or None, page=page - 1) }}">Previous</a>{% endif %}
     <span>Page {{ page }} of {{ pages }}</span>
-    {% if page < pages %}<a class="next-link" href="{{ url_for('listen_through_swaps', show=show, q=q or None, page=page + 1) }}">Next</a>{% endif %}
+    {% if page < pages %}<a class="next-link" href="{{ url_for('listen_through_swaps.page', show=show, q=q or None, page=page + 1) }}">Next</a>{% endif %}
 </div>
 {% endif %}
 {% endblock %}

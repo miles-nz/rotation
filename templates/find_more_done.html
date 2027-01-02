@@ -20,5 +20,5 @@
 {% if blocked %}
 <p>Hid {{ blocked }} artist{{ 's' if blocked != 1 else '' }}.</p>
 {% endif %}
-<p><a class="button" href="{{ url_for('find_more_picker') }}">Back</a>{% if added %} {{ open_button(playlist_id) }}{% endif %}</p>
+<p><a class="button" href="{{ url_for('find_more.picker') }}">Back</a>{% if added %} {{ open_button(playlist_id) }}{% endif %}</p>
 {% endblock %}

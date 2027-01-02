@@ -12,7 +12,7 @@
 .song-results .name { font-weight: 600; }
 .song-results .meta { color: var(--muted); font-size: var(--size-sm); }
 </style>
-<form class="song-search" method="post" action="{{ action }}" data-kind="{{ kind }}" data-search-url="{{ url_for('api_listen_through_search') }}?for={{ kind }}">
+<form class="song-search" method="post" action="{{ action }}" data-kind="{{ kind }}" data-search-url="{{ url_for('listen_through_transitions.api_search') }}?for={{ kind }}">
     <div class="song-search-row">
         <input type="search" name="link" autocomplete="off" placeholder="Search for a song, or paste a Spotify link" aria-label="Search for a song" />
         <button class="button" type="submit">Search</button>

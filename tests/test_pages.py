@@ -10,17 +10,34 @@ import time
 from pathlib import Path
 
 import pytest
+from flask import url_for
 
 import app as app_module
+from conftest import replace_in_routes
+from web.navigation import tool_url
 
-PUBLIC = {"login", "callback", "logout", "static"}
+PUBLIC = {"login.login", "login.callback", "login.logout", "static"}
 RULES = sorted(app_module.app.url_map.iter_rules(), key=lambda rule: rule.rule)
 NOW = int(time.time())
 
 
 def _address(rule) -> str:
     with app_module.app.test_request_context():
-        return app_module.url_for(rule.endpoint, **{name: "x" for name in rule.arguments})
+        return url_for(rule.endpoint, **{name: "x" for name in rule.arguments})
+
+
+def test_every_link_is_to_an_address_that_exists():
+    """Including those that only show in states the other tests don't reach."""
+    endpoints = {rule.endpoint for rule in RULES}
+    root = Path(app_module.app.root_path)
+    # url_for, and what passes a name on to it.
+    given = re.compile(r"""(?:url_for\(|results_gone\(|pager\(|tool\(|name_link\(|options\(|open\(|back=|_endpoint": )\s*["']([\w.]+)["']""")
+    found = [
+        (path.name, name) for path in [*root.glob("templates/*.html"), *root.glob("routes/*.py"), *root.glob("web/*.py")]
+        for name in given.findall(path.read_text())
+    ]
+    assert len(found) > 300
+    assert [(file, name) for file, name in found if name not in endpoints] == []
 
 
 # --- Logging in ---
@@ -42,7 +59,7 @@ def test_only_the_owner_gets_in(demo_app, monkeypatch, user_id):
         for method in rule.methods - {"HEAD", "OPTIONS"}:
             response = demo_app.browser.open(_address(rule), method=method)
             what = f"{method} {rule.rule}"
-            if rule.endpoint == "home":
+            if rule.endpoint == "home.page":
                 assert response.status_code == 200 and 'href="/login"' in response.text
             elif method == "GET" and not rule.rule.startswith("/api/"):
                 assert (response.status_code, response.location) == (302, "/"), what
@@ -148,7 +165,7 @@ def test_every_page_says_what_kind_it_is():
 ])
 def test_where_back_goes_when_a_page_was_opened_directly(path, back):
     with app_module.app.test_request_context(path):
-        assert app_module._tool_url() == back
+        assert tool_url() == back
 
 
 # --- Results, before there are any ---
@@ -272,7 +289,7 @@ def test_every_scan_is_listed():
 def started(monkeypatch) -> list:
     """The jobs that were asked for, which aren't run."""
     jobs = []
-    monkeypatch.setattr(app_module, "_start_job", lambda job, target, **page: jobs.append(job) or "started")
+    replace_in_routes(monkeypatch, "start_job", lambda job, target, **page: jobs.append(job) or "started")
     return jobs
 
 

@@ -39,7 +39,7 @@
   <script src="{{ url_for('static', filename='cover_background.js') }}"></script>
   {% endif %}
 </head>
-<body{% if show_menu %} class="has-menu{% if request.endpoint == 'home' %} on-home{% endif %}" data-home-url="{{ url_for('home') }}" data-count-url="{{ url_for('notifications_count') }}" data-state-url="{{ url_for('now_playing_state') }}"{% endif %} data-screen="{{ screen }}" data-kind="{% block page_kind %}{{ 'done' if request.method == 'POST' else 'page' }}{% endblock %}">
+<body{% if show_menu %} class="has-menu{% if request.endpoint == 'home.page' %} on-home{% endif %}" data-home-url="{{ url_for('home.page') }}" data-count-url="{{ url_for('home.notifications_count') }}" data-state-url="{{ url_for('now_playing.state') }}"{% endif %} data-screen="{{ screen }}" data-kind="{% block page_kind %}{{ 'done' if request.method == 'POST' else 'page' }}{% endblock %}">
   {% if cover_background %}
     {# Two, so one cover's colours can fade into the next's. #}
     <div class="cover-background" aria-hidden="true"><div class="cover-glow"></div><div class="cover-glow"></div></div>
@@ -47,32 +47,32 @@
   {% endif %}
   <div id="page">
     <header class="page-head">
-      {% block logo %}<a class="logo-link" href="{{ url_for('home') }}" title="Home" aria-label="rotation home"><span class="logo" aria-hidden="true"></span></a>{% endblock %}
+      {% block logo %}<a class="logo-link" href="{{ url_for('home.page') }}" title="Home" aria-label="rotation home"><span class="logo" aria-hidden="true"></span></a>{% endblock %}
       {# To the screen before this one: see back.js, which finds it. The link is for when there isn't one. #}
       {% block nav %}<p class="nav"><a class="round-button" {% block back %}href="{{ back_url }}" data-back{% endblock %} title="Back"><span class="visually-hidden">Back</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14.5 5l-7 7 7 7" /></svg></a></p>{% endblock %}
       {% if show_menu %}
-        {% if request.endpoint != 'home' %}<div class="current-song-slot"></div>{% endif %}
+        {% if request.endpoint != 'home.page' %}<div class="current-song-slot"></div>{% endif %}
         <div class="page-actions">
-          {% if request.endpoint != 'notifications' %}
+          {% if request.endpoint != 'home.notifications' %}
             <div class="action-group">
             {% block page_actions %}{% endblock %}
-            <a class="menu-button bell" href="{{ url_for('notifications') }}" data-panel="notifications" title="Notifications">
+            <a class="menu-button bell" href="{{ url_for('home.notifications') }}" data-panel="notifications" title="Notifications">
               <span class="visually-hidden">Notifications</span>
               <span class="with-badge"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg><span class="badge" data-notification-count{% if not notification_count %} hidden{% endif %}>{{ notification_count }}</span></span>
             </a>
             </div>
           {% endif %}
-          {% if request.endpoint != 'menu' %}<a class="menu-button" href="{{ url_for('menu') }}" data-panel="menu" title="Menu"><span class="visually-hidden">Menu</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16" /><path d="M4 12h16" /><path d="M4 18h16" /></svg></a>{% endif %}
+          {% if request.endpoint != 'home.menu' %}<a class="menu-button" href="{{ url_for('home.menu') }}" data-panel="menu" title="Menu"><span class="visually-hidden">Menu</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16" /><path d="M4 12h16" /><path d="M4 18h16" /></svg></a>{% endif %}
         </div>
       {% endif %}
     </header>
     <script src="{{ url_for('static', filename='tilt.js') }}"></script>
     <script src="{{ url_for('static', filename='logo.js') }}"></script>
-    <script>setUpLogo(document.querySelector(".page-head > :is(.logo-link, .wordmark)"), { mayAsk: {{ (request.endpoint == 'home') | tojson }} });</script>
+    <script>setUpLogo(document.querySelector(".page-head > :is(.logo-link, .wordmark)"), { mayAsk: {{ (request.endpoint == 'home.page') | tojson }} });</script>
     {# What's on the page, on a sheet that keeps it readable over the cover's colours. The homepage is designed to go without. #}
-    {% if request.endpoint != 'home' %}<div class="sheet">{% endif %}
+    {% if request.endpoint != 'home.page' %}<div class="sheet">{% endif %}
     {% block content %}{% endblock %}
-    {% if request.endpoint != 'home' %}</div>{% endif %}
+    {% if request.endpoint != 'home.page' %}</div>{% endif %}
   </div>
   {# Before the homepage's own scripts, which use it. #}
   {% if show_menu %}<script src="{{ url_for('static', filename='current_song.js') }}"></script>{% endif %}
@@ -80,16 +80,16 @@
   {% if show_menu %}
     <div id="menu-panel" class="panel" role="dialog" aria-label="Menu" tabindex="-1" hidden></div>
     <div id="notifications-panel" class="panel" role="dialog" aria-label="Notifications" tabindex="-1" hidden></div>
-    {% if request.endpoint != 'menu' %}
+    {% if request.endpoint != 'home.menu' %}
       {# On a phone, in place of the menu button at the top. #}
-      <a class="round-button menu-float" href="{{ url_for('menu') }}" data-panel="menu">
+      <a class="round-button menu-float" href="{{ url_for('home.menu') }}" data-panel="menu">
         <span class="visually-hidden">Menu</span>
         <svg class="icon-open" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16" /><path d="M4 12h16" /><path d="M4 18h16" /></svg>
         <svg class="icon-close" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12" /><path d="M18 6 6 18" /></svg>
       </a>
     {% endif %}
     <script src="{{ url_for('static', filename='menu.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='time_zone.js') }}" data-url="{{ url_for('save_browser_time_zone') }}" data-saved="{{ new_year_utc_offset }}" data-saved-zone="{{ browser_zone or '' }}" data-zone="{{ time_zone or '' }}"></script>
+    <script src="{{ url_for('static', filename='time_zone.js') }}" data-url="{{ url_for('settings.save_browser_time_zone') }}" data-saved="{{ new_year_utc_offset }}" data-saved-zone="{{ browser_zone or '' }}" data-zone="{{ time_zone or '' }}"></script>
   {% endif %}
   {# After the page's own scripts, as they can ask something before it's left. #}
   <script src="{{ url_for('static', filename='back.js') }}" defer></script>

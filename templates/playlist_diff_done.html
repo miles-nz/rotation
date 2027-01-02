@@ -19,5 +19,5 @@ endblock %} {% block content %}
 {% endif %} {% if snoozed %}
 <p>Hid {{ snoozed }} track{{ 's' if snoozed != 1 else '' }} for {{ snooze_days }} days.</p>
 {% endif %}
-<p><a class="button" href="{{ url_for('playlist_diff_picker') }}">Back</a></p>
+<p><a class="button" href="{{ url_for('playlist_diff.picker') }}">Back</a></p>
 {% endblock %}

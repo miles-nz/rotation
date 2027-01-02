@@ -18,9 +18,9 @@
 {% elif needs_lastfm %}
 {% include "_needs_lastfm.html" %}
 {% elif not logged_in %}
-<p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
+<p><a class="button" href="{{ url_for('login.login') }}">Log in with Spotify</a></p>
 {% else %}
-<form method="get" action="{{ url_for('find_more_scan') }}" id="picker-form">
+<form method="get" action="{{ url_for('find_more.scan') }}" id="picker-form">
     <fieldset>
         <legend>Find more like</legend>
         <div id="source-combo-list"></div>
@@ -84,10 +84,10 @@
 {% if snoozes or blocked %}
 {% call hidden_list(snoozes | length + blocked | length) %}
     {% for s in snoozes %}
-    {{ hidden_row(url_for('find_more_unsnooze'), {"uri": s.uri}, s.artists ~ " – " ~ s.name, "until " ~ s.until[:10]) }}
+    {{ hidden_row(url_for('find_more.unsnooze'), {"uri": s.uri}, s.artists ~ " – " ~ s.name, "until " ~ s.until[:10]) }}
     {% endfor %}
     {% for b in blocked %}
-    {{ hidden_row(url_for('find_more_unblock'), {"key": b.key}, b.name, "artist") }}
+    {{ hidden_row(url_for('find_more.unblock'), {"key": b.key}, b.name, "artist") }}
     {% endfor %}
 {% endcall %}
 {% endif %}
@@ -101,7 +101,7 @@
     (async () => {
         const errorEl = document.getElementById("picker-error");
         try {
-            await fetchPlaylists("{{ url_for('api_playlists') }}", "{{ url_for('login') }}");
+            await fetchPlaylists("{{ url_for('all_playlists.api_playlists') }}", "{{ url_for('login.login') }}");
         } catch (e) {
             errorEl.textContent = "Failed to load your playlists. Check your connection and try again.";
             errorEl.style.display = "block";

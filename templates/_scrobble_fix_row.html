@@ -17,14 +17,14 @@
 
 {# Submitted with fetch by the page's script (no reload); a plain form post still works without it. #}
 {% macro key_form(action, item, label, cls="quiet") -%}
-  <form method="post" action="{{ url_for('scrobble_fixes_action', action=action) }}" data-ajax>
+  <form method="post" action="{{ url_for('scrobble_fixes.action', action=action) }}" data-ajax>
     <input type="hidden" name="key" value="{{ item.key }}" />
     <button class="{{ cls }}" type="submit">{{ label }}</button>
   </form>
 {%- endmacro %}
 
 {% macro verify_form(item) -%}
-  <form method="post" action="{{ url_for('scrobble_fixes_verify') }}">
+  <form method="post" action="{{ url_for('scrobble_fixes.verify') }}">
     <input type="hidden" name="key" value="{{ item.key }}" />
     <button class="quiet" type="submit" data-modal="verify" aria-haspopup="dialog" data-name="{{ item.name }}">Verify with Last.fm</button>
   </form>

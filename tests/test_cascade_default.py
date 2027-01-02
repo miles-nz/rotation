@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-import app as app_module
 import core.cascade_scheduler as cascade_scheduler
 import core.settings_store as settings_store
 import core.tool_defaults as tool_defaults
+from web.defaults import default_cascade_steps
 
 A, B, C = ({"id": i, "name": i.upper()} for i in "abc")
 CRITERION = {"field": "release_year", "operator": "is", "value": "2020", "value2": None}
@@ -31,7 +31,7 @@ def test_it_keeps_each_steps_settings():
     _save(STEPS)
     # A tool's own default, set or not, makes no difference.
     settings_store.put("default:duplicates", [B, C])
-    assert app_module._default_cascade_steps("sp") == STEPS
+    assert default_cascade_steps("sp") == STEPS
     runnable = cascade_scheduler.canonicalize_default_cascade(STEPS)
     assert [s["type"] for s in runnable] == [s["type"] for s in STEPS]
     assert runnable[1] == {"type": "duplicates", "playlist_ids": ["a", "b"]}
@@ -42,7 +42,7 @@ def test_steps_saved_without_settings_use_their_tools_default():
     settings_store.put("default:duplicates", [B, C])
     settings_store.put("default:liked_songs_sync", {k: v for k, v in STEPS[0].items() if k != "type"})
     # Playlist Diff has no default, so it's skipped.
-    assert app_module._default_cascade_steps("sp") == [{"type": "duplicates", "playlists": [B, C]}, STEPS[0]]
+    assert default_cascade_steps("sp") == [{"type": "duplicates", "playlists": [B, C]}, STEPS[0]]
 
 
 def test_only_known_keys_are_kept():

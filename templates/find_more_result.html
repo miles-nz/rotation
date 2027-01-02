@@ -95,14 +95,14 @@ tr:is(.blocked, .snoozed) td:not(:last-child), .artist-card.blocked .card-body, 
     {%- if result.skipped.over_cap %}, {{ result.skipped.over_cap }} had more listeners than your limit{% endif %}.
     Try more years, a higher listener limit, or more playlists.
 </p>
-<p><a class="button" href="{{ url_for('find_more_picker') }}">Back</a></p>
+<p><a class="button" href="{{ url_for('find_more.picker') }}">Back</a></p>
 {% else %}
 
 <p>
     {{ artists | length }} artist{{ 's' if artists | length != 1 else '' }}, most similar first{% set known_shown = artists | selectattr('known') | list | length %}{% if result.include_known %} ({{ known_shown }} you already know){% endif %}.
 </p>
 
-<form method="post" action="{{ url_for('find_more_apply') }}" id="apply-form">
+<form method="post" action="{{ url_for('find_more.apply') }}" id="apply-form">
 
 {% if result.mode == "tracks" %}
     <div class="results-table-wrap">
@@ -262,7 +262,7 @@ tr:is(.blocked, .snoozed) td:not(:last-child), .artist-card.blocked .card-body, 
         <p class="warning" id="apply-error" style="display: none"></p>
         <div class="buttons">
             <button class="button" type="submit" id="apply-btn">Apply</button>
-            <a class="button secondary" href="{{ url_for('find_more_picker') }}">Back</a>
+            <a class="button secondary" href="{{ url_for('find_more.picker') }}">Back</a>
         </div>
     </div>
 </form>
@@ -405,7 +405,7 @@ tr:is(.blocked, .snoozed) td:not(:last-child), .artist-card.blocked .card-body, 
     let destCombo = null;
     (async () => {
         try {
-            await fetchPlaylists("{{ url_for('api_playlists') }}", "{{ url_for('login') }}");
+            await fetchPlaylists("{{ url_for('all_playlists.api_playlists') }}", "{{ url_for('login.login') }}");
         } catch (e) {
             // Combo will just show no matches; "a new playlist" still works.
         }

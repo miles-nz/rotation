@@ -13,9 +13,9 @@
 {% elif needs_lastfm %}
 {% include "_needs_lastfm.html" %}
 {% elif not logged_in %}
-<p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
+<p><a class="button" href="{{ url_for('login.login') }}">Log in with Spotify</a></p>
 {% else %}
-<form method="get" action="{{ url_for('ranking_check_scan') }}" id="picker-form">
+<form method="get" action="{{ url_for('ranking_check.scan') }}" id="picker-form">
     <fieldset>
         <legend>Ranking playlists, best first</legend>
         <div id="tiers-configured" style="display: none">
@@ -85,7 +85,7 @@
 {% if dismissals %}
 {% call hidden_list(dismissals | length) %}
     {% for d in dismissals %}
-    {{ hidden_row(url_for('ranking_check_restore'), {"key": d.key}, d.artists ~ " – " ~ d.name, (d.tier_names | join(', ') ~ ", " if d.tier_names else "") ~ "until " ~ d.until[:10]) }}
+    {{ hidden_row(url_for('ranking_check.restore'), {"key": d.key}, d.artists ~ " – " ~ d.name, (d.tier_names | join(', ') ~ ", " if d.tier_names else "") ~ "until " ~ d.until[:10]) }}
     {% endfor %}
 {% endcall %}
 {% endif %}
@@ -146,7 +146,7 @@
         }
         try {
             currentTiers = await postToolDefault(
-                "{{ url_for('save_default', tool='ranking_check') }}",
+                "{{ url_for('settings.save_default', tool='ranking_check') }}",
                 tiers.map((t) => ({ id: t.id, name: t.name })),
             );
         } catch (e) {
@@ -165,7 +165,7 @@
         e.preventDefault();
         const note = document.getElementById("default-note");
         try {
-            await postToolDefault("{{ url_for('save_default', tool='ranking_check') }}", null);
+            await postToolDefault("{{ url_for('settings.save_default', tool='ranking_check') }}", null);
             note.textContent = "Default cleared - these playlists are for this visit only.";
             e.target.style.display = "none";
         } catch (err) {
@@ -179,7 +179,7 @@
         const errorEl = document.getElementById("picker-error");
         let playlists = [];
         try {
-            playlists = await fetchPlaylists("{{ url_for('api_playlists') }}", "{{ url_for('login') }}");
+            playlists = await fetchPlaylists("{{ url_for('all_playlists.api_playlists') }}", "{{ url_for('login.login') }}");
         } catch (e) {
             errorEl.textContent = "Failed to load your playlists. Check your connection and try again.";
             errorEl.style.display = "block";

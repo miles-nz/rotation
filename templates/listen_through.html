@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Listen Through - rotation{% endblock %}
 {# During a listen-through this is a page within it, and which of the two shows is remembered. #}
-{% block back %}{% if run_counts %}href="{{ url_for('listen_through_page', setup=0) }}"{% else %}{{ super() }}{% endif %}{% endblock %}
+{% block back %}{% if run_counts %}href="{{ url_for('listen_through.page', setup=0) }}"{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block extra_style %}
 .lt-small { font-size: var(--size-sm); padding: 0.35rem 0.75rem !important; }
 
@@ -63,7 +63,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
 
 <section class="lt-card" id="sources">
     <h2>1. Sources</h2>
-    <form method="post" action="{{ url_for('listen_through_sources') }}">
+    <form method="post" action="{{ url_for('listen_through.sources') }}">
         <label class="source-row liked">
             <input type="checkbox" name="liked" {% if state.liked %}checked{% endif %} />
             Liked Songs
@@ -103,7 +103,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
     <p>
         Choose which of an artist's songs to keep, including features.
     </p>
-    <form class="artist-add" method="post" action="{{ url_for('listen_through_artist_add') }}">
+    <form class="artist-add" method="post" action="{{ url_for('listen_through.artist_add') }}">
         <input type="text" name="name" id="artist-name" list="artist-suggestions" placeholder="Artist name" autocomplete="off" aria-label="Artist name" />
         <datalist id="artist-suggestions"></datalist>
         <button class="button" type="submit">Add artist</button>
@@ -115,14 +115,14 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
             {{ review.name }}
             <span class="hint">· {{ review.ticked }} of {{ review.total }} song{{ "s" if review.total != 1 }} kept</span>
         </summary>
-        <form method="post" action="{{ url_for('listen_through_picks') }}">
+        <form method="post" action="{{ url_for('listen_through.picks') }}">
             <input type="hidden" name="anchor" value="artist-{{ loop.index }}" />
             <input type="hidden" name="name" value="{{ review.name }}" />
             <div class="lt-actions" style="margin: 0 0 0.6rem">
                 <button class="button lt-small" type="submit">Save ticks</button>
                 <button class="button secondary lt-small" type="button" data-tick="all">Tick all</button>
                 <button class="button secondary lt-small" type="button" data-tick="none">Untick all</button>
-                <button class="button secondary lt-small" type="submit" formaction="{{ url_for('listen_through_artist_remove') }}"
+                <button class="button secondary lt-small" type="submit" formaction="{{ url_for('listen_through.artist_remove') }}"
                         data-modal="remove-artist" aria-haspopup="dialog" data-name="{{ review.name }}">Remove artist</button>
             </div>
             {% if review.rows %}
@@ -151,7 +151,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
 
     <details class="import">
         <summary>Import picks made elsewhere</summary>
-        <form method="post" action="{{ url_for('listen_through_import') }}">
+        <form method="post" action="{{ url_for('listen_through.import_picks') }}">
             <textarea name="picks" placeholder='{"song key": true, "another song key": false}' aria-label="Picks as JSON"></textarea>
             <div class="lt-actions">
                 <button class="button secondary lt-small" type="submit">Import picks</button>
@@ -177,9 +177,9 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
     </p>
     <div class="lt-actions">
         {% if swaps.looked_up < swaps.files %}
-        <a class="button" href="{{ url_for('listen_through_swaps_find') }}">Look for Spotify versions</a>
+        <a class="button" href="{{ url_for('listen_through_swaps.find') }}">Look for Spotify versions</a>
         {% endif %}
-        <a class="button {{ 'secondary' if swaps.looked_up < swaps.files else '' }}" href="{{ url_for('listen_through_swaps') }}">Review swaps</a>
+        <a class="button {{ 'secondary' if swaps.looked_up < swaps.files else '' }}" href="{{ url_for('listen_through_swaps.page') }}">Review swaps</a>
     </div>
     {% else %}
     <p class="hint">There are no local files in your sources.</p>
@@ -198,8 +198,8 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
     </p>
     {% endif %}
     <div class="lt-actions">
-        <a class="button {{ 'secondary' if pairs_built else '' }}" href="{{ url_for('listen_through_transitions_find') }}">{{ "Find transitions again" if pairs_built else "Find transitions" }}</a>
-        {% if pairs_built %}<a class="button" href="{{ url_for('listen_through_transitions') }}">Review transitions</a>{% endif %}
+        <a class="button {{ 'secondary' if pairs_built else '' }}" href="{{ url_for('listen_through_transitions.find') }}">{{ "Find transitions again" if pairs_built else "Find transitions" }}</a>
+        {% if pairs_built %}<a class="button" href="{{ url_for('listen_through_transitions.page') }}">Review transitions</a>{% endif %}
     </div>
     {% if pairs_built %}<p class="hint">Find again after changing the steps above. Your answers are kept.</p>{% endif %}
 </section>
@@ -211,11 +211,11 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
         <span>Songs read from the sources</span><span class="num">{{ "{:,}".format(c.entries) }}</span>
         <span class="minus">Same song in more than one place</span><span class="num minus">−{{ "{:,}".format(c.entries - c.unique) }}</span>
         <span>Different songs</span><span class="num">{{ "{:,}".format(c.unique) }}</span>
-        <span class="minus"><a href="{{ url_for('listen_through_list', kind='held_back') }}">Held back by the artist filter</a></span><span class="num minus">−{{ "{:,}".format(c.held_back) }}</span>
-        <span class="minus"><a href="{{ url_for('listen_through_list', kind='local') }}">Local files without a swap</a></span><span class="num minus">−{{ "{:,}".format(c.local) }}</span>
-        <span class="minus"><a href="{{ url_for('listen_through_list', kind='duplicates') }}">Duplicates on other releases</a></span><span class="num minus">−{{ "{:,}".format(c.duplicates) }}</span>
+        <span class="minus"><a href="{{ url_for('listen_through.song_list', kind='held_back') }}">Held back by the artist filter</a></span><span class="num minus">−{{ "{:,}".format(c.held_back) }}</span>
+        <span class="minus"><a href="{{ url_for('listen_through.song_list', kind='local') }}">Local files without a swap</a></span><span class="num minus">−{{ "{:,}".format(c.local) }}</span>
+        <span class="minus"><a href="{{ url_for('listen_through.song_list', kind='duplicates') }}">Duplicates on other releases</a></span><span class="num minus">−{{ "{:,}".format(c.duplicates) }}</span>
         {% if c.extras %}<span class="minus">Added by hand or to complete joined transitions</span><span class="num minus">+{{ "{:,}".format(c.extras) }}</span>{% endif %}
-        <span class="total"><a href="{{ url_for('listen_through_list', kind='songs') }}">In the song list</a></span><span class="num total">{{ "{:,}".format(c.songs) }}</span>
+        <span class="total"><a href="{{ url_for('listen_through.song_list', kind='songs') }}">In the song list</a></span><span class="num total">{{ "{:,}".format(c.songs) }}</span>
     </div>
     <details class="how">
         <summary>How duplicates are chosen</summary>
@@ -235,7 +235,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
     </p>
     {% if swaps and swaps.undecided %}<p class="hint">{{ swaps.undecided }} local file{{ "s" if swaps.undecided != 1 }} to review. Undecided ones are left out.</p>{% endif %}
     {% if transitions and transitions.undecided %}<p class="hint">{{ "{:,}".format(transitions.undecided) }} transition{{ "s" if transitions.undecided != 1 }} to review. Undecided ones aren't joined.</p>{% endif %}
-    <form method="post" action="{{ url_for('listen_through_apply') }}">
+    <form method="post" action="{{ url_for('listen_through_run.apply') }}">
         <label class="source-row" style="border-bottom: none;">
             <input type="checkbox" name="confirm" value="1" />
             <span>Reshuffle the songs still to come from this list</span>
@@ -252,7 +252,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
     </p>
     {% if swaps and swaps.undecided %}<p class="hint">{{ swaps.undecided }} local file{{ "s" if swaps.undecided != 1 }} to review. Undecided ones are left out.</p>{% endif %}
     {% if transitions and transitions.undecided %}<p class="hint">{{ "{:,}".format(transitions.undecided) }} transition{{ "s" if transitions.undecided != 1 }} to review. Undecided ones aren't joined.</p>{% endif %}
-    <form method="post" action="{{ url_for('listen_through_start') }}">
+    <form method="post" action="{{ url_for('listen_through_run.start') }}">
         <label class="source-row" style="border-bottom: none;">
             <input type="checkbox" name="confirm" value="1" />
             <span>The song list is final - start the listen-through</span>
@@ -270,9 +270,9 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
             Download it here, import it on the other copy, then build the song list there. It includes your answers, and the listen-through if one is under way.
         </p>
         <div class="lt-actions">
-            <a class="button secondary lt-small" href="{{ url_for('listen_through_export') }}">Download {{ "backup" if run_counts else "setup" }}</a>
+            <a class="button secondary lt-small" href="{{ url_for('listen_through.export') }}">Download {{ "backup" if run_counts else "setup" }}</a>
         </div>
-        <form method="post" action="{{ url_for('listen_through_restore') }}" enctype="multipart/form-data">
+        <form method="post" action="{{ url_for('listen_through.restore') }}" enctype="multipart/form-data">
             <p><input type="file" name="setup" accept=".json,application/json" aria-label="Exported setup file" /></p>
             <label class="source-row" style="border-bottom: none;">
                 <input type="checkbox" name="confirm" value="1" />
@@ -332,7 +332,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
             if (!typed) { suggestions.innerHTML = ""; return; }
             suggestTimer = setTimeout(async () => {
                 try {
-                    const response = await fetch("{{ url_for('api_listen_through_artists') }}?q=" + encodeURIComponent(typed));
+                    const response = await fetch("{{ url_for('listen_through.api_artists') }}?q=" + encodeURIComponent(typed));
                     const found = await response.json();
                     suggestions.innerHTML = "";
                     for (const a of found) {

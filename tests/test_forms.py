@@ -12,12 +12,12 @@ import re
 
 import pytest
 
-import app as app_module
 import core.settings_store as settings_store
 import core.tool_defaults as tool_defaults
 import playlists.duplicates as duplicates
 import playlists.playlist_cleanup as playlist_cleanup
 import playlists.removal_history as removal_history
+from web.jobs import JOBS
 import playlists.snapshots as snapshots
 from library import TIERS
 from playlists.playlist_cache import track_dict
@@ -67,7 +67,7 @@ def adder(request, demo_app):
     a scan whose result page shows every one of them."""
     scan, apply, job = ADDERS[request.param]
     page = demo_app.scan(scan, _adder_params(demo_app, request.param))
-    result = app_module._JOBS[job].result
+    result = JOBS[job].result
     if request.param == "find_more":
         uris, field = [t["uri"] for artist in result["artists"] for t in artist["tracks"]], "add"
     else:
@@ -123,7 +123,7 @@ def test_nothing_is_added_without_somewhere_to_put_it(demo_app, adder):
 
 def test_find_more_leaves_out_what_was_hidden(demo_app):
     demo_app.scan("/find-more/scan", _adder_params(demo_app, "find_more"))
-    first, second, third = app_module._find_more_job.result["artists"][:3]
+    first, second, third = JOBS["find-more"].result["artists"][:3]
     before = demo_app.playlists()
     demo_app.post("/find-more/apply", {
         "add": [first["tracks"][0]["uri"], second["tracks"][0]["uri"], third["tracks"][0]["uri"]],
@@ -189,7 +189,7 @@ def test_playlist_filter(demo_app, mode):
     params = {"playlist_id": demo_app.id("Running"), **CRITERION, **destination}
     before = demo_app.playlists()
     page = demo_app.scan("/playlist-filter/scan", params)
-    uris = [m["uri"] for m in app_module._filter_job.result["matches"]]
+    uris = [m["uri"] for m in JOBS["filter"].result["matches"]]
     assert len(uris) >= 3 and all(uri in page for uri in uris)
     stranger = a_stranger(demo_app, *uris)
 
@@ -210,7 +210,7 @@ def test_playlist_filter(demo_app, mode):
 @pytest.fixture
 def prepend(demo_app):
     page = demo_app.scan("/playlist-prepend/scan", {"source_id": demo_app.id("New Finds"), "destination_id": demo_app.id("Late Night")})
-    uris = [t["uri"] for t in app_module._prepend_job.result["to_add"]]
+    uris = [t["uri"] for t in JOBS["prepend"].result["to_add"]]
     assert len(uris) >= 3 and all(uri in page for uri in uris)
     return uris
 
@@ -243,7 +243,7 @@ def test_prepend_does_nothing_when_nothing_is_ticked(demo_app, prepend):
 @pytest.fixture
 def diff(demo_app):
     page = demo_app.scan("/playlist-diff/scan", {"source_id": demo_app.id("Running"), "target_id": [demo_app.id("Empty"), demo_app.id("New Finds")]})
-    uris = [t["uri"] for t in app_module._diff_job.result["missing"]]
+    uris = [t["uri"] for t in JOBS["diff"].result["missing"]]
     assert len(uris) >= 3 and all(uri in page for uri in uris)
     return uris
 
@@ -273,7 +273,7 @@ def test_diff_does_nothing_when_nothing_is_ticked(demo_app, diff):
 def cleanup(demo_app):
     page = demo_app.scan("/playlist-cleanup/scan", {
         "playlist_id": demo_app.id("Running"), "field": "added_date", "operator": "older_than", "value": 1, "value2": "weeks"})
-    uris = [r["uri"] for r in app_module._cleanup_job.result["removals"]]
+    uris = [r["uri"] for r in JOBS["cleanup"].result["removals"]]
     assert 3 <= len(uris) < len(demo_app.playlists()["Running"]) and all(uri in page for uri in uris)
     return uris
 
@@ -326,7 +326,7 @@ def test_duplicates_does_nothing_when_nothing_is_ticked(demo_app, copies):
 @pytest.fixture
 def swaps(demo_app):
     page = demo_app.scan("/album-swap/detect", {"playlist_id": demo_app.id("Everything"), "window": "all"})
-    found = app_module._swap_job.result["swaps"]
+    found = JOBS["swap"].result["swaps"]
     assert len(found) >= 2 and all(f'value="{s["id"]}"' in page for s in found)
     return found
 
@@ -358,7 +358,7 @@ def ranked(demo_app):
     """A song Ranking Check offers to move."""
     demo_app.scan("/ranking-check/scan", {
         "tier_id": [demo_app.id(name) for name in TIERS], "year_id": demo_app.id(demo_app.library.years[1])})
-    return next(r for r in app_module._ranking_job.result["results"] if r["moves"] and not r["is_local"])
+    return next(r for r in JOBS["ranking"].result["results"] if r["moves"] and not r["is_local"])
 
 
 def test_ranking_check_moves_the_song_it_was_asked_to(demo_app, ranked):
@@ -384,13 +384,13 @@ def _move(demo_app, song, action="move", **form):
 
 def _moving_between_tiers():
     """Songs Ranking Check offers to take out of one ranking playlist and put in another."""
-    return [r for r in app_module._ranking_job.result["results"]
+    return [r for r in JOBS["ranking"].result["results"]
             if not r["is_local"] and len(r["tier_uris"]) == 1 and any(m["tier"] not in r["tier_uris"] for m in r["moves"])]
 
 
 def test_undo_puts_a_moved_song_back_where_it_was(demo_app, ranked):
     before = demo_app.playlists()
-    for song in [r for r in app_module._ranking_job.result["results"] if r["moves"] and not r["is_local"]][:12]:
+    for song in [r for r in JOBS["ranking"].result["results"] if r["moves"] and not r["is_local"]][:12]:
         for move in song["moves"]:
             assert _move(demo_app, song, tier=move["tier"]).json["status"]["kind"] == "moved"
             assert demo_app.playlists() != before
@@ -402,7 +402,7 @@ def test_undo_puts_a_moved_song_back_where_it_was(demo_app, ranked):
 
 def test_undoing_moves_in_the_order_they_were_made(demo_app, ranked):
     before = demo_app.playlists()
-    songs = [r for r in app_module._ranking_job.result["results"] if 0 in r["tier_uris"] and not r["is_local"]]
+    songs = [r for r in JOBS["ranking"].result["results"] if 0 in r["tier_uris"] and not r["is_local"]]
     assert len(songs) == 2
     for song in songs:  # both out of Tier 1, so the first one's old position no longer fits
         _move(demo_app, song, tier=next(m["tier"] for m in song["moves"] if m["tier"] != 0))
@@ -447,7 +447,7 @@ def test_ranking_check_only_makes_moves_it_offered(demo_app, ranked):
 def test_liked_songs_sync_makes_the_changes_it_showed(demo_app):
     before = demo_app.playlists()
     demo_app.scan("/liked-songs-sync/diff", {"playlist_id_1": demo_app.id("Running"), "playlist_id_2": demo_app.id("Late Night")})
-    to_add, to_remove = app_module._sync_job.result
+    to_add, to_remove = JOBS["sync"].result
     assert to_add and to_remove
     demo_app.post("/liked-songs-sync/apply")
     after = demo_app.playlists()

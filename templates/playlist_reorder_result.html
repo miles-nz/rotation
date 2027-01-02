@@ -17,11 +17,11 @@
 </p>
 <div>
     {% if can_reroll %}
-    <form method="post" action="{{ url_for('playlist_reorder_reroll') }}" style="display: inline">
+    <form method="post" action="{{ url_for('playlist_reorder.reroll') }}" style="display: inline">
         <button class="button" type="submit">Shuffle again</button>
     </form>
     {% endif %}
-    <a class="button secondary" href="{{ url_for('playlist_reorder_picker') }}">Back</a>
+    <a class="button secondary" href="{{ url_for('playlist_reorder.picker') }}">Back</a>
 </div>
 {% else %}
 <p>
@@ -32,7 +32,7 @@
     {% endif %}
 </p>
 
-<form method="post" action="{{ url_for('playlist_reorder_apply') }}" id="apply-form">
+<form method="post" action="{{ url_for('playlist_reorder.apply') }}" id="apply-form">
     <fieldset>
         <legend>Where should it go?</legend>
         <p>
@@ -42,7 +42,7 @@
             </label>
             <br /><span class="hint">
                 {{ moves }} move{{ 's' if moves != 1 else '' }}. Dates added are kept, and you can roll it back from
-                <a href="{{ url_for('snapshots_page') }}">Snapshots</a>.
+                <a href="{{ url_for('snapshots.page') }}">Snapshots</a>.
             </span>
         </p>
         <p>
@@ -65,11 +65,11 @@
     <p>
         <button class="button" type="submit">Apply</button>
         {% if can_reroll %}
-        <button class="button secondary" type="submit" formaction="{{ url_for('playlist_reorder_reroll') }}">
+        <button class="button secondary" type="submit" formaction="{{ url_for('playlist_reorder.reroll') }}">
             Shuffle again
         </button>
         {% endif %}
-        <a class="button secondary" href="{{ url_for('playlist_reorder_picker') }}">Cancel</a>
+        <a class="button secondary" href="{{ url_for('playlist_reorder.picker') }}">Cancel</a>
     </p>
 </form>
 

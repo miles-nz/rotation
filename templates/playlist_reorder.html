@@ -7,9 +7,9 @@
 {% if needs_credentials %}
 {% include "_needs_spotify.html" %}
 {% elif not logged_in %}
-<p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
+<p><a class="button" href="{{ url_for('login.login') }}">Log in with Spotify</a></p>
 {% else %}
-<form method="get" action="{{ url_for('playlist_reorder_scan') }}" id="picker-form">
+<form method="get" action="{{ url_for('playlist_reorder.scan') }}" id="picker-form">
     <fieldset>
         <legend>Playlist</legend>
         <div class="combo">
@@ -149,7 +149,7 @@
     (async () => {
         const errorEl = document.getElementById("picker-error");
         try {
-            await fetchPlaylists("{{ url_for('api_playlists') }}", "{{ url_for('login') }}");
+            await fetchPlaylists("{{ url_for('all_playlists.api_playlists') }}", "{{ url_for('login.login') }}");
         } catch (e) {
             errorEl.textContent = "Failed to load your playlists. Check your connection and try again.";
             errorEl.style.display = "block";

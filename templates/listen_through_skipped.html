@@ -16,7 +16,7 @@
 <p><strong>{{ "{:,}".format(total) }}</strong> skipped song{{ "s" if total != 1 }}</p>
 
 {% if rows %}
-<form method="post" action="{{ url_for('listen_through_put_back') }}">
+<form method="post" action="{{ url_for('listen_through_run.put_back') }}">
     <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}" />
     {% for t in rows %}
     <div class="lt-row">
@@ -28,7 +28,7 @@
     {% endfor %}
     <div class="lt-actions">
         <button class="button" type="submit">Put back the ticked songs</button>
-        <button class="button" type="submit" formaction="{{ url_for('listen_through_mark_played') }}">Mark the ticked songs as played</button>
+        <button class="button" type="submit" formaction="{{ url_for('listen_through_run.mark_played') }}">Mark the ticked songs as played</button>
     </div>
 </form>
 {% else %}
@@ -37,9 +37,9 @@
 
 {% if pages > 1 %}
 <div class="lt-pager">
-    {% if page > 1 %}<a class="back-link" href="{{ url_for('listen_through_skipped', page=page - 1) }}">Previous</a>{% endif %}
+    {% if page > 1 %}<a class="back-link" href="{{ url_for('listen_through_views.skipped', page=page - 1) }}">Previous</a>{% endif %}
     <span>Page {{ page }} of {{ pages }}</span>
-    {% if page < pages %}<a class="next-link" href="{{ url_for('listen_through_skipped', page=page + 1) }}">Next</a>{% endif %}
+    {% if page < pages %}<a class="next-link" href="{{ url_for('listen_through_views.skipped', page=page + 1) }}">Next</a>{% endif %}
 </div>
 {% endif %}
 

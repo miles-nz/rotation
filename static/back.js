@@ -4,7 +4,7 @@
 // scan (which would start again), a Done page, and results that have been used.
 //
 // Without the Navigation API, or a screen to go back to, the button is an
-// ordinary link to the page's tool or the homepage (back_url in app.py).
+// ordinary link to the page's tool or the homepage (back_url in web/navigation.py).
 (() => {
     const CHANGED_KEY = "rotation:changed";
     // `kind` is page, results, done or passing: see page_kind in base.html.

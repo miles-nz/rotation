@@ -15,9 +15,9 @@
 {% elif needs_lastfm %}
 {% include "_needs_lastfm.html" %}
 {% elif not logged_in %}
-<p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
+<p><a class="button" href="{{ url_for('login.login') }}">Log in with Spotify</a></p>
 {% else %}
-<form method="get" action="{{ url_for('forgotten_favourites_scan') }}" id="picker-form">
+<form method="get" action="{{ url_for('forgotten_favourites.scan') }}" id="picker-form">
     <fieldset>
         <legend>Played at least</legend>
         <input class="number-input" type="number" name="min_plays" id="min-plays" min="1" value="20" required />

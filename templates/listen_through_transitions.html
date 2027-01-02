@@ -31,14 +31,14 @@
     <p class="hint">
         Adds it to the list, with its neighbours on the album to join or not.
     </p>
-    {{ song_search(url_for('listen_through_transitions_add'), 'list') }}
+    {{ song_search(url_for('listen_through_transitions.add'), 'list') }}
     {% if added %}
     <p class="hint">Added by hand:</p>
     <ul class="added-list">
         {% for t in added %}
         <li>
             <span>{{ t.name }} <span class="muted">· {{ t.artists }} · {{ t.album }}</span></span>
-            <form method="post" action="{{ url_for('listen_through_transitions_remove_added') }}">
+            <form method="post" action="{{ url_for('listen_through_transitions.remove_added') }}">
                 <input type="hidden" name="uri" value="{{ t.uri }}" />
                 <button class="quiet" type="submit">Remove</button>
             </form>
@@ -49,7 +49,7 @@
 </details>
 
 {% if not pairs_built %}
-<p><a class="button" href="{{ url_for('listen_through_transitions_find') }}">Find transitions</a></p>
+<p><a class="button" href="{{ url_for('listen_through_transitions.find') }}">Find transitions</a></p>
 {% else %}
 <p class="hint">
     {{ "{:,}".format(summary.pairs) }} pairs: {{ "{:,}".format(summary.joined) }} joined
@@ -59,15 +59,15 @@
 
 <div class="choices">
     {% for key, label in evidences.items() %}
-    <a href="{{ url_for('listen_through_transitions', status=status, evidence=key, q=q or None) }}"{% if key == evidence %} aria-current="true"{% endif %}>{{ label }}</a>
+    <a href="{{ url_for('listen_through_transitions.page', status=status, evidence=key, q=q or None) }}"{% if key == evidence %} aria-current="true"{% endif %}>{{ label }}</a>
     {% endfor %}
 </div>
 <div class="choices">
     {% for key, label in statuses.items() %}
-    <a href="{{ url_for('listen_through_transitions', status=key, evidence=evidence, q=q or None) }}"{% if key == status %} aria-current="true"{% endif %}>{{ label }}</a>
+    <a href="{{ url_for('listen_through_transitions.page', status=key, evidence=evidence, q=q or None) }}"{% if key == status %} aria-current="true"{% endif %}>{{ label }}</a>
     {% endfor %}
 </div>
-<form class="lt-search" method="get" action="{{ url_for('listen_through_transitions') }}">
+<form class="lt-search" method="get" action="{{ url_for('listen_through_transitions.page') }}">
     <input type="hidden" name="status" value="{{ status }}" />
     <input type="hidden" name="evidence" value="{{ evidence }}" />
     <input type="search" name="q" value="{{ q }}" placeholder="Search artist, album or song" aria-label="Search" />
@@ -77,7 +77,7 @@
 <p><strong>{{ "{:,}".format(total_pairs) }}</strong> pair{{ "s" if total_pairs != 1 }} on <strong>{{ "{:,}".format(total_albums) }}</strong> album{{ "s" if total_albums != 1 }}</p>
 
 {% if groups %}
-<form method="post" action="{{ url_for('listen_through_transitions_answer') }}">
+<form method="post" action="{{ url_for('listen_through_transitions.answer') }}">
     <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}" />
     <div class="lt-actions"><button class="button" type="submit">Save answers</button></div>
     {% for group in groups %}
@@ -119,9 +119,9 @@
 
 {% if pages > 1 %}
 <div class="lt-pager">
-    {% if page > 1 %}<a class="back-link" href="{{ url_for('listen_through_transitions', status=status, evidence=evidence, q=q or None, page=page - 1) }}">Previous</a>{% endif %}
+    {% if page > 1 %}<a class="back-link" href="{{ url_for('listen_through_transitions.page', status=status, evidence=evidence, q=q or None, page=page - 1) }}">Previous</a>{% endif %}
     <span>Page {{ page }} of {{ pages }}</span>
-    {% if page < pages %}<a class="next-link" href="{{ url_for('listen_through_transitions', status=status, evidence=evidence, q=q or None, page=page + 1) }}">Next</a>{% endif %}
+    {% if page < pages %}<a class="next-link" href="{{ url_for('listen_through_transitions.page', status=status, evidence=evidence, q=q or None, page=page + 1) }}">Next</a>{% endif %}
 </div>
 {% endif %}
 <p class="hint">Save before moving to another page, or your answers are lost.</p>
@@ -152,7 +152,7 @@
             try {
                 const body = new FormData();
                 body.append("pair", button.dataset.pair);
-                const response = await fetch("{{ url_for('listen_through_play') }}", {
+                const response = await fetch("{{ url_for('listen_through_transitions.play') }}", {
                     method: "POST", body, headers: { "Accept": "application/json" },
                 });
                 const data = await response.json();

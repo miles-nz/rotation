@@ -23,7 +23,7 @@
 {% if needs_credentials %}
 {% include "_needs_spotify.html" %}
 {% elif not logged_in %}
-  <p><a class="button" href="{{ url_for('login') }}">Log in with Spotify</a></p>
+  <p><a class="button" href="{{ url_for('login.login') }}">Log in with Spotify</a></p>
 {% else %}
 <p id="loading-hint"><span class="spinner"></span>Loading playlists…</p>
 <p id="error-hint" class="warning" style="display: none">
@@ -105,9 +105,9 @@
 
     async function loadPlaylists() {
         try {
-            const resp = await fetch("{{ url_for('api_playlists') }}");
+            const resp = await fetch("{{ url_for('all_playlists.api_playlists') }}");
             if (resp.status === 401) {
-                window.location = "{{ url_for('login') }}";
+                window.location = "{{ url_for('login.login') }}";
                 return;
             }
             if (!resp.ok) throw new Error("request failed");

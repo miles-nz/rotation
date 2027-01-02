@@ -136,7 +136,7 @@
 <h1>Settings</h1>
 <nav class="tabs" aria-label="Settings">
     {% for name, label in tabs.items() %}
-    <a href="{{ url_for('settings_page', tab=name) }}" data-tab="{{ name }}" {% if name == tab %}aria-current="page"{% endif %}>{{ label }}</a>
+    <a href="{{ url_for('settings.page', tab=name) }}" data-tab="{{ name }}" {% if name == tab %}aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
 </nav>
 {# Pointing at a <label> also counts as pointing at what it's for. That suits a
@@ -144,7 +144,7 @@
    does nothing, so those are named with aria-labelledby instead. #}
 
 {# What's typed is kept by the page itself when it can't be saved, so the browser mustn't put back anything older. #}
-<form class="settings" id="settings" method="post" action="{{ url_for('settings_page') }}" autocomplete="off" data-theme="{{ theme.name }}" data-colours="{{ 'on' if cover_background else 'off' }}">
+<form class="settings" id="settings" method="post" action="{{ url_for('settings.page') }}" autocomplete="off" data-theme="{{ theme.name }}" data-colours="{{ 'on' if cover_background else 'off' }}">
     <input type="hidden" name="tab" value="{{ tab }}">
     <input type="hidden" name="hours_in" value="{{ 'local' if settings.hours_in_local else 'utc' }}">
 
@@ -225,7 +225,7 @@
                 <strong>Full-screen stats and facts</strong>
                 <span class="hint">Your plays of the song, its yearly rank and any facts you've added.</span>
             </label>
-            <a class="hint" href="{{ url_for('song_facts_page') }}">Song Facts</a>
+            <a class="hint" href="{{ url_for('song_facts.page') }}">Song Facts</a>
         </div>
         <input type="checkbox" role="switch" class="switch" id="full-screen-facts" name="full_screen_facts" {% if settings.full_screen.facts %}checked{% endif %}>
     </div>
@@ -262,7 +262,7 @@
             {% if not has_cascade_default %}
             <span class="warning">
                 Nothing to run yet. Save a default on the
-                <a href="{{ url_for('cascade_picker') }}">Cascade</a> page.
+                <a href="{{ url_for('cascade.picker') }}">Cascade</a> page.
             </span>
             {% endif %}
         </div>
@@ -319,9 +319,9 @@
 <div class="log-out list-row">
     <button class="button secondary" type="button" data-modal="log-out" aria-haspopup="dialog">Log out</button>
 </div>
-{{ modal("log-out", "Log out of this browser?", "You'll need to log in with Spotify again. Daily scans and snapshots keep running.", "Log out", href=url_for("logout")) }}
+{{ modal("log-out", "Log out of this browser?", "You'll need to log in with Spotify again. Daily scans and snapshots keep running.", "Log out", href=url_for("login.logout")) }}
 {# settings.js opens it, with the link that was pressed in place of this one. #}
-{{ modal("leave", "Leave without saving?", "Your changes to Settings will be lost.", "Leave", href=url_for("home")) }}
+{{ modal("leave", "Leave without saving?", "Your changes to Settings will be lost.", "Leave", href=url_for("home.page")) }}
 {# See settings.js, which shows it when something's been changed. #}
 <div class="action-bar floating save-bar" id="save-bar" {% if saved %}data-saved{% endif %} {% if not error %}hidden{% endif %}>
     {% if error %}<p class="warning" role="alert">{{ error }}</p>{% endif %}
@@ -361,7 +361,7 @@
             if (!section.open || loaded) return;
             message.textContent = "Loading your playlists…";
             try {
-                await fetchPlaylists("{{ url_for('api_playlists') }}", "{{ url_for('login') }}");
+                await fetchPlaylists("{{ url_for('all_playlists.api_playlists') }}", "{{ url_for('login.login') }}");
                 loaded = true;
                 rows.querySelectorAll(".combo-input").forEach((input) => (input.disabled = false));
                 message.textContent = "";

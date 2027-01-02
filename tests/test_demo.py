@@ -153,9 +153,9 @@ def test_the_fake_spotify_takes_what_spotipy_takes():
 
 
 def test_every_page_opens(demo):
-    source = (REPO / "app.py").read_text()
+    source = _app_source()
     pages = [
-        path for path, options in re.findall(r'@app\.route\("([^"<]+)"(.*)\)\n', source)
+        path for path, options in re.findall(r'@bp\.route\("([^"<]+)"(.*)\)\n', source)
         if ("methods" not in options or "GET" in options) and not path.startswith("/api/") and path != "/logout"
     ]
     assert len(pages) > 50

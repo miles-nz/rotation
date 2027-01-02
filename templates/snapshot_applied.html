@@ -23,7 +23,7 @@ block content %} {% if result.kind == 'restore' %}
 <p>
     <a
         class="button"
-        href="{{ url_for('snapshot_compare', playlist_id=result.playlist_id, snapshot_id=result.snapshot.id) }}"
+        href="{{ url_for('snapshots.compare', playlist_id=result.playlist_id, snapshot_id=result.snapshot.id) }}"
         >Review again</a
     >
 </p>
@@ -62,14 +62,14 @@ block content %} {% if result.kind == 'restore' %}
 <p>
     <a
         class="button secondary"
-        href="{{ url_for('snapshot_compare', playlist_id=result.playlist_id, snapshot_id=result.before.id) }}"
+        href="{{ url_for('snapshots.compare', playlist_id=result.playlist_id, snapshot_id=result.before.id) }}"
         >Undo the rollback…</a
     >
 </p>
 {% endif %}
 <p>
-    <a class="button" href="{{ url_for('snapshots_page') }}">Snapshots</a>
-    <a class="button secondary" href="{{ url_for('home') }}">Home</a>
+    <a class="button" href="{{ url_for('snapshots.page') }}">Snapshots</a>
+    <a class="button secondary" href="{{ url_for('home.page') }}">Home</a>
 </p>
 <script src="{{ url_for('static', filename='local_time.js') }}"></script>
 {% endblock %}
