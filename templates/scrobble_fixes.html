@@ -24,6 +24,7 @@ details.fix-group > summary { cursor: pointer; font-weight: 600; }
 }
 {% endblock %}
 {% block content %}
+{% from "_modal.html" import modal %}
 <h1>Scrobble Fixes</h1>
 
 {% from "_scrobble_fix_row.html" import fix_row %}
@@ -74,6 +75,8 @@ details.fix-group > summary { cursor: pointer; font-weight: 600; }
     {% for item in fixes.dismissed %}{{ fix_row(item) }}{% endfor %}
     </div>
 </details>
+
+{{ modal("verify", "Verify {name} with Last.fm?", "This re-reads every scrobble between its first and last play, which can take a few minutes for a song you’ve played for years.", "Verify") }}
 
 <div class="toast" id="fix-toast" role="status" aria-live="polite" hidden></div>
 

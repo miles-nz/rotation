@@ -45,6 +45,7 @@
 .settings > p { margin-top: 1.5rem; }
 {% endblock %}
 {% block content %}
+{% from "_modal.html" import modal %}
 <h1>Settings</h1>
 {# Pointing at a <label> also counts as pointing at what it's for. That suits a
    switch, which clicking it turns on or off, but clicking one for a dropdown
@@ -273,8 +274,9 @@
         <strong>Log out</strong>
         <span class="hint">Only logs out this browser. Daily scans and snapshots keep running.</span>
     </div>
-    <a class="button secondary" href="{{ url_for('logout') }}">Log out</a>
+    <button class="button secondary" type="button" data-modal="log-out" aria-haspopup="dialog">Log out</button>
 </div>
+{{ modal("log-out", "Log out of this browser?", "You'll need to log in with Spotify again.", "Log out", href=url_for("logout")) }}
 
 <script>
     if (tilt.possible) {

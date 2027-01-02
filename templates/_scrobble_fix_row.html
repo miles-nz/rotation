@@ -23,10 +23,9 @@
 {%- endmacro %}
 
 {% macro verify_form(item) -%}
-  <form method="post" action="{{ url_for('scrobble_fixes_verify') }}"
-        onsubmit="return confirm('This re-reads every scrobble between this song’s first and last play from Last.fm, which can take a few minutes for a song you’ve played for years. Continue?');">
+  <form method="post" action="{{ url_for('scrobble_fixes_verify') }}">
     <input type="hidden" name="key" value="{{ item.key }}" />
-    <button class="button secondary" type="submit">Verify with Last.fm</button>
+    <button class="button secondary" type="submit" data-modal="verify" aria-haspopup="dialog" data-name="{{ item.name }}">Verify with Last.fm</button>
   </form>
 {%- endmacro %}
 

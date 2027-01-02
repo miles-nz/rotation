@@ -33,6 +33,7 @@
   --dropdown-bg: rgb(255 255 255 / 0.8);
   --dropdown-dim: 1.1;
   --dropdown-blur: blur(40px) saturate(1.8) brightness(var(--dropdown-dim));
+  --modal-dim: rgb(0 0 0 / 0.3); /* over the page, behind a modal */
   /* Its edge, on glass that's part of the page, and on glass that floats. */
   --rim: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.08);
   --fill-edge: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 0 0 1px rgb(255 255 255 / 0.14); /* on the accent colour */
@@ -345,12 +346,12 @@ fieldset, .criteria-list-row > span { min-width: 0; }
   -webkit-backdrop-filter: var(--float-blur); backdrop-filter: var(--float-blur);
 }
 /* The same with text on it, so denser. */
-.panel.dropdown, .combo-panel, .toast, .tooltip, .action-bar.floating {
+.panel.dropdown, .combo-panel, .toast, .tooltip, .modal, .action-bar.floating {
   background: var(--dropdown-bg); box-shadow: var(--float-shadow);
   -webkit-backdrop-filter: var(--dropdown-blur); backdrop-filter: var(--dropdown-blur);
 }
 /* What's behind can be any colour, so the grey is stronger. */
-.combo-panel, .tooltip { --muted: color-mix(in srgb, var(--text) 78%, transparent); }
+.combo-panel, .tooltip, .modal { --muted: color-mix(in srgb, var(--text) 78%, transparent); }
 .menu-button:not(.bell), .round-button { color: var(--float-icon, var(--accent)); transition: background-color 0.15s ease; }
 .menu-button svg, .round-button svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (hover: hover) {
@@ -471,6 +472,27 @@ details.how summary { padding: 0.6rem 0; }
   box-sizing: border-box; width: max-content; max-width: min(90vw, 28rem); padding: 0.6rem 1.1rem; border-radius: var(--radius-xl); font-size: var(--size-md);
 }
 .toast[hidden] { display: none; }
+
+/* A question to answer before carrying on, as a <dialog> that a button opens
+   with data-modal (see controls.js). The page behind is dimmed, not blurred. */
+.modal {
+  box-sizing: border-box; width: 24rem; max-width: calc(100vw - 2rem); padding: 0; border: 0; border-radius: var(--radius-xl); color: var(--text); outline: none;
+  opacity: 0; transform: scale(0.96); transition: opacity 0.14s ease-in, transform 0.14s ease-in, display 0.14s allow-discrete, overlay 0.14s allow-discrete;
+}
+.modal[open] { opacity: 1; transform: none; transition-duration: 0.2s; transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+.modal::backdrop { background: var(--modal-dim); opacity: 0; transition: opacity 0.14s ease, display 0.14s allow-discrete, overlay 0.14s allow-discrete; }
+.modal[open]::backdrop { opacity: 1; }
+@starting-style {
+  .modal[open] { opacity: 0; transform: scale(0.96); }
+  .modal[open]::backdrop { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .modal, .modal::backdrop { transition: none; } }
+html:has(.modal[open]) { overflow: hidden; }
+.modal-body { padding: 1.5rem; }
+.modal h2 { margin: 0; font-size: var(--size-lg); }
+.modal p { margin: 0.5rem 0 0; color: var(--muted); font-size: var(--size-md); line-height: 1.4; }
+.modal .buttons { display: flex; gap: 0.5rem; margin-top: 1.5rem; }
+.modal .button { flex: 1 1 0; box-sizing: border-box; margin: 0; text-align: center; }
 
 /* The buttons under a long list. They float over it on glass, then settle at the
    end of it (see action_bar.js). The bar is the same height either way, and its

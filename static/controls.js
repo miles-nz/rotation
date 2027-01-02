@@ -84,6 +84,33 @@ function addGroove(row) {
     }).observe(row);
 }
 
+// Modals, from templates/_modal.html. Pressing anything with data-modal opens the
+// one with that id. Escape, Cancel and clicking outside it all close it with
+// nothing done. The browser keeps the focus inside it, and puts it back after.
+// This listens to the whole page, as rows can be added to it later.
+(() => {
+    let opener = null;
+    document.addEventListener("click", (e) => {
+        const button = e.target.closest("[data-modal]");
+        if (button) {
+            e.preventDefault(); // it can be a form's submit button
+            opener = button;
+            const modal = document.getElementById(button.dataset.modal);
+            modal.querySelectorAll("[data-name-here]").forEach((span) => (span.textContent = button.dataset.name));
+            modal.showModal();
+            return;
+        }
+        const modal = e.target.closest(".modal");
+        if (!modal) return;
+        const goOn = e.target.closest("[data-go-on]");
+        // .modal-body fills it, so a click on the modal itself was outside.
+        if (e.target === modal || goOn || e.target.closest("[data-close]")) modal.close();
+        if (goOn) opener.form.requestSubmit(opener);
+    });
+    // Coming back with the browser's back button shouldn't find one still open.
+    window.addEventListener("pagehide", () => document.querySelector(".modal[open]")?.close());
+})();
+
 document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll(".choices").forEach(addGroove);
     document.querySelectorAll('input[type="number"]').forEach((input) => {

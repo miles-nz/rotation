@@ -1,0 +1,16 @@
+{# A modal that asks before something happens. What opens it has data-modal="<id>" and
+   aria-haspopup="dialog" (see controls.js). If that's a form's submit button, the main button
+   here carries on and submits it; otherwise, give the link to go to as href. {name} in the
+   title is replaced by the opener's data-name, so one modal does for every row of a list. #}
+{% macro modal(id, title, about, action, href=none) -%}
+<dialog class="modal" id="{{ id }}" aria-labelledby="{{ id }}-title" aria-describedby="{{ id }}-about">
+    <div class="modal-body">
+        <h2 id="{{ id }}-title">{{ title | replace("{name}", "<span data-name-here></span>" | safe) }}</h2>
+        <p id="{{ id }}-about">{{ about }}</p>
+        <div class="buttons">
+            <button class="button secondary" type="button" data-close autofocus>Cancel</button>
+            {% if href %}<a class="button" href="{{ href }}">{{ action }}</a>{% else %}<button class="button" type="button" data-go-on>{{ action }}</button>{% endif %}
+        </div>
+    </div>
+</dialog>
+{%- endmacro %}

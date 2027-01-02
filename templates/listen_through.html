@@ -35,6 +35,7 @@ details.import summary { cursor: pointer; color: var(--muted); font-size: var(--
 details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem; margin-top: 0.5rem; font-family: monospace; font-size: var(--size-sm); }
 {% endblock %}
 {% block content %}
+{% from "_modal.html" import modal %}
 <h1>Listen Through</h1>
 
 {% if needs_credentials %}
@@ -122,8 +123,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
                 <button class="button secondary lt-small" type="button" data-tick="all">Tick all</button>
                 <button class="button secondary lt-small" type="button" data-tick="none">Untick all</button>
                 <button class="button secondary lt-small" type="submit" formaction="{{ url_for('listen_through_artist_remove') }}"
-                        data-name="{{ review.name }}"
-                        onclick="return confirm('Stop filtering ' + this.dataset.name + '? All their songs go into the list.');">Remove artist</button>
+                        data-modal="remove-artist" aria-haspopup="dialog" data-name="{{ review.name }}">Remove artist</button>
             </div>
             {% if review.rows %}
             <div class="pick-list sunk-panel">
@@ -147,6 +147,7 @@ details.import textarea { width: 100%; box-sizing: border-box; min-height: 6rem;
     {% else %}
     <p class="hint">No artists filtered yet.</p>
     {% endfor %}
+    {{ modal("remove-artist", "Stop filtering {name}?", "All their songs go into the list.", "Remove artist") }}
 
     <details class="import">
         <summary>Import picks made elsewhere</summary>

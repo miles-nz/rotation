@@ -5,7 +5,9 @@ These go through the app's own list of addresses, so new ones are included."""
 
 from __future__ import annotations
 
+import re
 import time
+from pathlib import Path
 
 import pytest
 
@@ -67,6 +69,25 @@ def test_pages_open_with_nothing_saved(demo_app, path):
 @pytest.mark.parametrize("path", PAGES)
 def test_pages_open_before_anything_is_set_up(path):
     assert app_module.app.test_client().get(path, follow_redirects=True).status_code == 200
+
+
+def test_logging_out_asks_first(demo_app):
+    page = demo_app.browser.get("/settings").text
+    before, modal = page.split('<dialog class="modal" id="log-out"')
+    modal, after = modal.split("</dialog>")
+    assert 'data-modal="log-out"' in before
+    assert 'href="/logout"' in modal and "data-close" in modal
+    assert "/logout" not in before + after
+
+
+def test_every_modal_opened_is_on_its_page():
+    """A row in a partial (_name.html) uses the modal of the page that includes it."""
+    templates = {path.name: path.read_text() for path in (Path(app_module.app.root_path) / "templates").glob("*.html")}
+    for name, text in templates.items():
+        pages = [name] if not name.startswith("_") else [page for page, other in templates.items() if f'"{name}"' in other]
+        for modal in re.findall(r'data-modal="([\w-]+)"', text):
+            assert pages and all(f'modal("{modal}"' in templates[page] for page in pages), f"{name}: {modal}"
+        assert "confirm(" not in text, f"{name} uses the browser's own confirm box"
 
 
 # --- Results, before there are any ---

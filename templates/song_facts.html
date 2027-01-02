@@ -16,6 +16,7 @@
 .facts-page pre { margin: 0; padding: 0.7rem 0.8rem; border-radius: var(--radius-md); background: var(--secondary-bg); font-size: var(--size-sm); white-space: pre-wrap; }
 {% endblock %}
 {% block content %}
+{% from "_modal.html" import modal %}
 <h1>Song Facts</h1>
 
 {% if needs_credentials %}
@@ -76,20 +77,15 @@ A fact about that one</pre>
         <textarea name="facts" rows="{{ [song.facts | length * 2, 4] | max }}" aria-label="Facts about {{ song.title }}, one on each line">{{ typed.edited if editing else song.facts | join("\n") }}</textarea>
         <div class="actions">
             <button class="button" type="submit">Save</button>
-            <button class="button secondary" type="submit" name="action" value="delete" data-confirm="Delete every fact for {{ song.title }}?">Delete all</button>
+            <button class="button secondary" type="submit" name="action" value="delete" data-modal="delete-facts" aria-haspopup="dialog" data-name="{{ song.title }}">Delete all</button>
         </div>
     </form>
 </details>
 {% endfor %}
 </div>
+{{ modal("delete-facts", "Delete every fact for {name}?", "They can't be brought back.", "Delete all") }}
 
 <script>
-    document.querySelectorAll("[data-confirm]").forEach((button) =>
-        button.addEventListener("click", (e) => {
-            if (!confirm(button.dataset.confirm)) e.preventDefault();
-        }),
-    );
-
     // Searching only fills in the title and artist, so they can be typed instead.
     (() => {
         const box = document.getElementById("song-search");
