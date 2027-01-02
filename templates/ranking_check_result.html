@@ -35,11 +35,15 @@ body { --song: #2563eb; --sev-1: #b7791f; --sev-2: #ea580c; --sev-3: #dc2626; }
 .strip-mark-label.at-start { transform: translateX(-0.5rem); }
 .strip-mark-label.at-end { transform: translateX(calc(-100% + 0.5rem)); }
 .strip { position: relative; height: 1.4rem; }
-.strip-sec { position: absolute; top: 0; bottom: 0; background: var(--border); box-shadow: inset -2px 0 0 var(--bg); }
-.strip-sec:first-child { border-radius: var(--radius-md) 0 0 var(--radius-md); }
-.strip-sec:last-of-type { border-radius: 0 var(--radius-md) var(--radius-md) 0; box-shadow: none; }
-.strip-sec.own { background: var(--accent); }
-.strip-dot { position: absolute; top: 50%; width: 0.95rem; height: 0.95rem; margin: -0.475rem 0 0 -0.475rem; border-radius: 50%; background: var(--song); box-shadow: 0 0 0 2px var(--bg); }
+/* The page shows through the gaps between sections, and through a ring cut out around the dot. */
+.strip-bar {
+  --hole: radial-gradient(circle at var(--at) 50%, transparent calc(0.475rem + 2px), #000 calc(0.475rem + 2.5px));
+  position: absolute; inset: 0; overflow: hidden; border-radius: var(--radius-md); -webkit-mask: var(--hole); mask: var(--hole);
+}
+.strip-sec { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border-right: 2px solid transparent; background: var(--border) padding-box; }
+.strip-sec:last-child { border-right: 0; }
+.strip-sec.own { background-color: var(--accent); }
+.strip-dot { position: absolute; top: 50%; width: 0.95rem; height: 0.95rem; margin: -0.475rem 0 0 -0.475rem; border-radius: 50%; background: var(--song); }
 .strip-names { position: relative; height: 1.1rem; margin-top: 0.15rem; font-size: var(--size-xs); color: var(--muted); }
 .strip-name { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .strip-name.own { color: var(--text); font-weight: 600; }
@@ -68,11 +72,13 @@ body { --song: #60a5fa; --sev-1: #facc15; --sev-2: #fb923c; --sev-3: #f87171; }
         <span class="strip-mark-label{{ ' at-start' if left < 10 else ' at-end' if left > 90 else '' }}" style="left: {{ '%.2f' % left }}%">#{{ position }}</span>
     </div>
     <div class="strip">
-        {% for sec in year_sections %}
-        <div class="strip-sec{{ ' own' if sec.tier == own_tier else '' }}"
-             style="left: {{ '%.2f' % ((sec.start - 1) * pct) }}%; width: {{ '%.2f' % ((sec.end - sec.start + 1) * pct) }}%"
-             title="{{ sec.name }}: #{{ sec.start }}–{{ sec.end }}"></div>
-        {% endfor %}
+        <div class="strip-bar" style="--at: {{ '%.2f' % left }}%">
+            {% for sec in year_sections %}
+            <div class="strip-sec{{ ' own' if sec.tier == own_tier else '' }}"
+                 style="left: {{ '%.2f' % ((sec.start - 1) * pct) }}%; width: {{ '%.2f' % ((sec.end - sec.start + 1) * pct) }}%"
+                 title="{{ sec.name }}: #{{ sec.start }}–{{ sec.end }}"></div>
+            {% endfor %}
+        </div>
         <div class="strip-dot" style="left: {{ '%.2f' % left }}%" title="This song: #{{ position }}"></div>
     </div>
     <div class="strip-names">
