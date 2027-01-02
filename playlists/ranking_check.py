@@ -239,24 +239,10 @@ def find_inconsistencies(
     dismissed: dict[str, dict],
     cancel_check: CancelCheck | None = None,
 ) -> dict:
-    """tiers: [{"id", "name"}, ...] best first. dismissed: active
-    dismissals keyed by song key (see ranking_dismissals); a dismissal only
-    hides a song while it's still in the same ranking playlist(s) it was in
-    when dismissed.
-
-    Returns {"results": [...], "tiers",
-    "year_playlist_name", "period_label", "period_plays", "only_added_in_period",
-    "demotions_enabled", "year_check_enabled", "plays_check_enabled",
-    "plays_scale", "unranked_count", "year_sections", "year_length",
-    "meter_max", "dismissed_hidden",
-    "stale_dismissals"}. Each result is a song with at least one flag,
-    strongest first - all of them; view() picks what the page shows."""
+    """tiers: [{"id", "name"}, ...] best first. Tops up the scrobble
+    history, fetches the playlists and checks them - see
+    find_inconsistencies_from_tracks for the rest."""
     now = datetime.now(timezone.utc)
-    now_ts = int(now.timestamp())
-    period = _period(period_key)
-    start_ts = period_start(period["key"], now)
-    year_start_ts = period_start("year", now)
-    demotions_enabled = period["key"] == "all" or (now_ts - start_ts) / 86400 >= DEMOTION_MIN_DAYS
 
     # Topping up first means this week's plays count; the first ever run
     # builds the whole store (shared with every other Last.fm tool).
@@ -266,16 +252,57 @@ def find_inconsistencies(
     playlists = playlist_cache_module.get_playlists(
         sp, [t["id"] for t in tiers] + [year_playlist_id], cancel_check
     )
-    tier_names = [playlists[t["id"]]["name"] for t in tiers]
-    year_playlist = playlists[year_playlist_id]
+    return find_inconsistencies_from_tracks(
+        [{"id": t["id"], **playlists[t["id"]]} for t in tiers],
+        playlists[year_playlist_id],
+        scrobble_history.track_scrobble_times(),
+        period_key,
+        only_added_in_period,
+        dismissed,
+        now,
+        cancel_check,
+    )
+
+
+def find_inconsistencies_from_tracks(
+    tiers: list[dict],
+    year_playlist: dict,
+    scrobbles: list[dict],
+    period_key: str,
+    only_added_in_period: bool,
+    dismissed: dict[str, dict],
+    now: datetime,
+    cancel_check: CancelCheck | None = None,
+) -> dict:
+    """tiers: the ranking playlists, [{"id", "name", "tracks"}, ...] best
+    first. year_playlist: {"name", "tracks"}. scrobbles: rows from
+    scrobble_history.track_scrobble_times. dismissed: active dismissals
+    keyed by song key (see ranking_dismissals); a dismissal only hides a
+    song while it's still in the same ranking playlist(s) it was in when
+    dismissed.
+
+    Returns {"results": [...], "tiers",
+    "year_playlist_name", "period_label", "period_plays", "only_added_in_period",
+    "demotions_enabled", "year_check_enabled", "plays_check_enabled",
+    "plays_scale", "unranked_count", "year_sections", "year_length",
+    "meter_max", "dismissed_hidden",
+    "stale_dismissals"}. Each result is a song with at least one flag,
+    strongest first - all of them; view() picks what the page shows."""
+    now_ts = int(now.timestamp())
+    period = _period(period_key)
+    start_ts = period_start(period["key"], now)
+    year_start_ts = period_start("year", now)
+    demotions_enabled = period["key"] == "all" or (now_ts - start_ts) / 86400 >= DEMOTION_MIN_DAYS
+
+    tier_names = [t["name"] for t in tiers]
     year_name = year_playlist["name"]
 
     # Every distinct track, ranking playlists best first, then the yearly
     # playlist - so the first release seen of each song is the one in the
     # best ranking playlist it's in, which is the one a move keeps.
     all_tracks: dict[str, dict] = {}
-    for playlist_id in [t["id"] for t in tiers] + [year_playlist_id]:
-        for track in playlists[playlist_id]["tracks"]:
+    for playlist in [*tiers, year_playlist]:
+        for track in playlist["tracks"]:
             all_tracks.setdefault(track["uri"], track)
     song_number = _song_groups(list(all_tracks.values()))
 
@@ -309,7 +336,7 @@ def find_inconsistencies(
         return song
 
     for index, tier in enumerate(tiers):
-        for track in playlists[tier["id"]]["tracks"]:
+        for track in tier["tracks"]:
             song = song_for(track)
             uris = song["tier_uris"].setdefault(index, [])
             if track["uri"] not in uris:
@@ -353,7 +380,7 @@ def find_inconsistencies(
         matches = by_signature.setdefault(_signature(track["artists"], track["name"]), [])
         if song not in matches:
             matches.append(song)
-    for row in scrobble_history.track_scrobble_times():
+    for row in scrobbles:
         song = by_exact.get(_exact_key(row["artist"], row["name"]))
         if song is None:
             matches = by_signature.get(_signature(row["artist"], row["name"]), [])
