@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import logging
@@ -366,6 +367,26 @@ def _lastfm_configured() -> bool:
     return bool(os.environ.get("LASTFM_API_KEY") and os.environ.get("LASTFM_USERNAME"))
 
 
+def _needs_spotify(*, lastfm: bool = False, back: str = "home"):
+    """For routes that use Spotify: passes its client as the first argument,
+    or sends you to log in if there isn't one. lastfm: whether Last.fm has to
+    be set up too. back: the page to go to when something isn't set up."""
+
+    def decorator(view):
+        @functools.wraps(view)
+        def wrapped(**kwargs):
+            if not _credentials_configured() or (lastfm and not _lastfm_configured()):
+                return redirect(url_for(back))
+            sp = get_authenticated_client()
+            if sp is None:
+                return redirect(url_for("login"))
+            return view(sp, **kwargs)
+
+        return wrapped
+
+    return decorator
+
+
 def _track_labels(sp: Spotify, uris: set[str]) -> list[str]:
     ids = [uri.split(":")[-1] for uri in uris]
     labels = []
@@ -385,12 +406,14 @@ def _start_job(job: BackgroundJob, target, **page):
     progress.html shows. If job is still busy with something else nothing is
     started, and the page says so instead. Asking for the same thing again,
     by reloading the page or a double-click, just carries on following it."""
+    name = next(name for name, known in _JOBS.items() if known is job)
+    page["status_url"] = url_for("job_status", name=name)
+    page["cancel_url"] = url_for("job_cancel", name=name)
     page["asked_for"] = (request.full_path, request.form.to_dict(flat=False))
     if job.start(target, page):
         return render_template("progress.html", **page)
     if job.page["asked_for"] == page["asked_for"] and job.status()["status"] != "cancelling":
         return render_template("progress.html", **job.page)
-    name = next(name for name, known in _JOBS.items() if known is job)
     return render_template(
         "job_busy.html",
         running=job.page,
@@ -406,6 +429,57 @@ def job_progress(name: str):
     if job is None or job.page is None:
         return redirect(url_for("home"))
     return render_template("progress.html", **job.page)
+
+
+@app.route("/jobs/<name>/status")
+def job_status(name: str):
+    if name not in _JOBS:
+        return jsonify({"error": "unknown_job"}), 404
+    return jsonify(_JOBS[name].status())
+
+
+@app.route("/jobs/<name>/cancel", methods=["POST"])
+def job_cancel(name: str):
+    if name not in _JOBS:
+        return jsonify({"error": "unknown_job"}), 404
+    _JOBS[name].cancel()
+    return jsonify({"ok": True})
+
+
+def _add_to_chosen_playlist(sp: Spotify, track_uris: list[str]) -> dict | None:
+    """Adds songs to the playlist chosen in the form, making it first if it's
+    a new one. Returns what the Done pages show, or None if none was chosen."""
+    if request.form.get("destination_mode") == "new":
+        name = request.form.get("destination_name", "").strip()
+        if not name:
+            return None
+        playlist_id = playlist_filter_module.create_playlist(sp, name)
+    else:
+        playlist_id = request.form.get("destination_playlist_id")
+        name = request.form.get("destination_playlist_name")
+        if not playlist_id:
+            return None
+    added, skipped, local_skipped = playlist_filter_module.add_tracks_to_playlist(sp, playlist_id, track_uris)
+    return {
+        "added": added,
+        "skipped": skipped,
+        "local_skipped": local_skipped,
+        "playlist_id": playlist_id,
+        "playlist_name": name,
+    }
+
+
+def _add_ticked_results(sp: Spotify, job: BackgroundJob, results_page: str, back: str):
+    """Adds the ticked songs from job's results to the chosen playlist, and
+    shows the Done page. Goes back to results_page if nothing was ticked or
+    no playlist was chosen. back: where the Done page's button goes."""
+    result_uris = {t["uri"] for t in job.result["results"]}
+    ticked = [uri for uri in request.form.getlist("track") if uri in result_uris]
+    done = _add_to_chosen_playlist(sp, ticked) if ticked else None
+    if done is None:
+        return redirect(url_for(results_page))
+    job.result = None
+    return render_template("tracks_added.html", back_url=url_for(back), **done)
 
 
 def _run_sync_diff(playlist_id_1: str, playlist_id_2: str):
@@ -1416,14 +1490,8 @@ def liked_songs_sync():
 
 
 @app.route("/liked-songs-sync/diff")
-def diff():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def diff(sp):
     playlist_id_1 = request.args.get("playlist_id_1")
     playlist_id_2 = request.args.get("playlist_id_2")
     if not playlist_id_1 or not playlist_id_2:
@@ -1432,8 +1500,6 @@ def diff():
     return _start_job(
         _sync_job,
         _run_sync_diff(playlist_id_1, playlist_id_2),
-        status_url=url_for("diff_status"),
-        cancel_url=url_for("diff_cancel"),
         result_url=url_for("diff_result"),
         back_url=url_for("liked_songs_sync"),
         heading="Refreshing…",
@@ -1441,26 +1507,9 @@ def diff():
     )
 
 
-@app.route("/liked-songs-sync/diff/status")
-def diff_status():
-    return jsonify(_sync_job.status())
-
-
-@app.route("/liked-songs-sync/diff/cancel", methods=["POST"])
-def diff_cancel():
-    _sync_job.cancel()
-    return jsonify({"ok": True})
-
-
 @app.route("/liked-songs-sync/diff/result")
-def diff_result():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def diff_result(sp):
     if _sync_job.result is None:
         return redirect(url_for("diff"))
     to_add, to_remove = _sync_job.result
@@ -1484,14 +1533,8 @@ def diff_result():
 
 
 @app.route("/liked-songs-sync/diff/names")
-def diff_names():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def diff_names(sp):
     if _sync_job.result is None:
         return redirect(url_for("diff"))
     to_add, to_remove = _sync_job.result
@@ -1507,14 +1550,8 @@ def diff_names():
 
 
 @app.route("/liked-songs-sync/apply", methods=["POST"])
-def apply():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def apply(sp):
     to_add, to_remove = _sync_job.result or (set(), set())
     apply_diff(sp, to_add, to_remove)
     _sync_job.result = None
@@ -1541,14 +1578,8 @@ def duplicates_picker():
 
 
 @app.route("/duplicates/unmark", methods=["POST"])
-def duplicates_unmark():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def duplicates_unmark(sp):
     # key as a form field rather than in the path - it's made of Spotify
     # uris, which contain colons.
     key = request.form.get("key")
@@ -1558,14 +1589,8 @@ def duplicates_unmark():
 
 
 @app.route("/duplicates/scan")
-def duplicates_scan():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def duplicates_scan(sp):
     playlist_ids = request.args.getlist("playlist_id")
     if len(playlist_ids) < 2:
         return redirect(url_for("duplicates_picker"))
@@ -1573,8 +1598,6 @@ def duplicates_scan():
     return _start_job(
         _dup_job,
         _run_duplicate_scan(playlist_ids),
-        status_url=url_for("duplicates_scan_status"),
-        cancel_url=url_for("duplicates_scan_cancel"),
         result_url=url_for("duplicates_scan_result"),
         back_url=url_for("duplicates_picker"),
         heading="Scanning for duplicates…",
@@ -1582,26 +1605,9 @@ def duplicates_scan():
     )
 
 
-@app.route("/duplicates/scan/status")
-def duplicates_scan_status():
-    return jsonify(_dup_job.status())
-
-
-@app.route("/duplicates/scan/cancel", methods=["POST"])
-def duplicates_scan_cancel():
-    _dup_job.cancel()
-    return jsonify({"ok": True})
-
-
 @app.route("/duplicates/scan/result")
-def duplicates_scan_result():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def duplicates_scan_result(sp):
     if _dup_job.result is None:
         return redirect(url_for("duplicates_picker"))
 
@@ -1609,14 +1615,8 @@ def duplicates_scan_result():
 
 
 @app.route("/duplicates/remove", methods=["POST"])
-def duplicates_remove():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def duplicates_remove(sp):
     removals = duplicates_module.removals_from_form(_dup_job.result or [], request.form)
     history_id = duplicates_module.remove_from_playlists(sp, removals)
     marked = not_duplicates_module.mark(
@@ -1653,14 +1653,8 @@ def playlist_filter_picker():
 
 
 @app.route("/playlist-filter/scan")
-def playlist_filter_scan():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_filter_scan(sp):
     playlist_ids = request.args.getlist("playlist_id")
     fields = request.args.getlist("field")
     operators = request.args.getlist("operator")
@@ -1699,8 +1693,6 @@ def playlist_filter_scan():
     return _start_job(
         _filter_job,
         _run_playlist_filter_scan(playlist_ids, criteria, destination),
-        status_url=url_for("playlist_filter_scan_status"),
-        cancel_url=url_for("playlist_filter_scan_cancel"),
         result_url=url_for("playlist_filter_scan_result"),
         back_url=url_for("playlist_filter_picker"),
         heading="Scanning playlists…",
@@ -1708,26 +1700,9 @@ def playlist_filter_scan():
     )
 
 
-@app.route("/playlist-filter/scan/status")
-def playlist_filter_scan_status():
-    return jsonify(_filter_job.status())
-
-
-@app.route("/playlist-filter/scan/cancel", methods=["POST"])
-def playlist_filter_scan_cancel():
-    _filter_job.cancel()
-    return jsonify({"ok": True})
-
-
 @app.route("/playlist-filter/scan/result")
-def playlist_filter_scan_result():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_filter_scan_result(sp):
     result = _filter_job.result
     if result is None:
         return redirect(url_for("playlist_filter_picker"))
@@ -1750,14 +1725,8 @@ def playlist_filter_scan_result():
 
 
 @app.route("/playlist-filter/apply", methods=["POST"])
-def playlist_filter_apply():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_filter_apply(sp):
     result = _filter_job.result
     if result is None:
         return redirect(url_for("playlist_filter_picker"))
@@ -1800,14 +1769,8 @@ def playlist_filter_apply():
 
 
 @app.route("/playlist-filter/unignore", methods=["POST"])
-def playlist_filter_unignore():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_filter_unignore(sp):
     playlist_id = request.form.get("playlist_id")
     uri = request.form.get("uri")
     if playlist_id and uri:
@@ -1834,14 +1797,8 @@ def playlist_cleanup_picker():
 
 
 @app.route("/playlist-cleanup/scan")
-def playlist_cleanup_scan():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_cleanup_scan(sp):
     playlist_id = request.args.get("playlist_id")
     field = request.args.get("field")
     operator = request.args.get("operator")
@@ -1854,8 +1811,6 @@ def playlist_cleanup_scan():
     return _start_job(
         _cleanup_job,
         _run_playlist_cleanup_scan(playlist_id, field, operator, value, value2),
-        status_url=url_for("playlist_cleanup_scan_status"),
-        cancel_url=url_for("playlist_cleanup_scan_cancel"),
         result_url=url_for("playlist_cleanup_scan_result"),
         back_url=url_for("playlist_cleanup_picker"),
         heading="Scanning playlist…",
@@ -1863,26 +1818,9 @@ def playlist_cleanup_scan():
     )
 
 
-@app.route("/playlist-cleanup/scan/status")
-def playlist_cleanup_scan_status():
-    return jsonify(_cleanup_job.status())
-
-
-@app.route("/playlist-cleanup/scan/cancel", methods=["POST"])
-def playlist_cleanup_scan_cancel():
-    _cleanup_job.cancel()
-    return jsonify({"ok": True})
-
-
 @app.route("/playlist-cleanup/scan/result")
-def playlist_cleanup_scan_result():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_cleanup_scan_result(sp):
     result = _cleanup_job.result
     if result is None:
         return redirect(url_for("playlist_cleanup_picker"))
@@ -1895,14 +1833,8 @@ def playlist_cleanup_scan_result():
 
 
 @app.route("/playlist-cleanup/remove", methods=["POST"])
-def playlist_cleanup_remove():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_cleanup_remove(sp):
     result = _cleanup_job.result
     if result is None:
         return redirect(url_for("playlist_cleanup_picker"))
@@ -1930,14 +1862,8 @@ def playlist_cleanup_remove():
 
 
 @app.route("/removal-history")
-def removal_history():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def removal_history(sp):
     return render_template(
         "removal_history.html",
         entries=removal_history_module.load_history(),
@@ -1946,14 +1872,8 @@ def removal_history():
 
 
 @app.route("/removal-history/<entry_id>/restore", methods=["POST"])
-def removal_history_restore(entry_id: str):
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def removal_history_restore(sp, entry_id: str):
     # "all" is the done screen's Undo shortcut; otherwise only the ticked
     # tracks from the history page.
     keys = None if request.form.get("all") else set(request.form.getlist("track"))
@@ -2021,8 +1941,6 @@ def _start_snapshot_job(target, heading: str, description: str, result_url: str)
     return _start_job(
         _snapshot_job,
         target,
-        status_url=url_for("snapshots_job_status"),
-        cancel_url=url_for("snapshots_job_cancel"),
         result_url=result_url,
         back_url=url_for("snapshots_page"),
         heading=heading,
@@ -2031,14 +1949,8 @@ def _start_snapshot_job(target, heading: str, description: str, result_url: str)
 
 
 @app.route("/snapshots")
-def snapshots_page():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def snapshots_page(sp):
     return render_template(
         "snapshots.html",
         playlists=snapshots_module.list_playlists(),
@@ -2048,26 +1960,9 @@ def snapshots_page():
     )
 
 
-@app.route("/snapshots/job/status")
-def snapshots_job_status():
-    return jsonify(_snapshot_job.status())
-
-
-@app.route("/snapshots/job/cancel", methods=["POST"])
-def snapshots_job_cancel():
-    _snapshot_job.cancel()
-    return jsonify({"ok": True})
-
-
 @app.route("/snapshots/run", methods=["POST"])
-def snapshots_run():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def snapshots_run(sp):
     return _start_snapshot_job(
         _run_take_snapshots(),
         "Taking snapshots…",
@@ -2085,14 +1980,8 @@ def snapshots_run_result():
 
 
 @app.route("/snapshots/<playlist_id>/<snapshot_id>")
-def snapshot_compare(playlist_id: str, snapshot_id: str):
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def snapshot_compare(sp, playlist_id: str, snapshot_id: str):
     if snapshots_module.load_snapshot(playlist_id, snapshot_id) is None:
         return redirect(url_for("snapshots_page"))
 
@@ -2120,14 +2009,8 @@ def snapshot_compare_result(playlist_id: str, snapshot_id: str):
 
 
 @app.route("/snapshots/<playlist_id>/<snapshot_id>/restore", methods=["POST"])
-def snapshot_restore(playlist_id: str, snapshot_id: str):
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def snapshot_restore(sp, playlist_id: str, snapshot_id: str):
     indices = {int(i) for i in request.form.getlist("track") if i.isdigit()}
     if not indices or snapshots_module.load_snapshot(playlist_id, snapshot_id) is None:
         return redirect(url_for("snapshot_compare_result", playlist_id=playlist_id, snapshot_id=snapshot_id))
@@ -2141,14 +2024,8 @@ def snapshot_restore(playlist_id: str, snapshot_id: str):
 
 
 @app.route("/snapshots/<playlist_id>/<snapshot_id>/rollback")
-def snapshot_rollback_confirm(playlist_id: str, snapshot_id: str):
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def snapshot_rollback_confirm(sp, playlist_id: str, snapshot_id: str):
     # The plan is worked out from the comparison just shown, so there's no
     # second read of the playlist here; applying it re-reads and checks
     # nothing's changed in between.
@@ -2168,14 +2045,8 @@ def snapshot_rollback_confirm(playlist_id: str, snapshot_id: str):
 
 
 @app.route("/snapshots/<playlist_id>/<snapshot_id>/rollback", methods=["POST"])
-def snapshot_rollback(playlist_id: str, snapshot_id: str):
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def snapshot_rollback(sp, playlist_id: str, snapshot_id: str):
     signature = request.form.get("signature", "")
     if not signature or snapshots_module.load_snapshot(playlist_id, snapshot_id) is None:
         return redirect(url_for("snapshots_page"))
@@ -2219,14 +2090,8 @@ def playlist_diff_picker():
 
 
 @app.route("/playlist-diff/unsnooze", methods=["POST"])
-def playlist_diff_unsnooze():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_diff_unsnooze(sp):
     # uri as a form field rather than in the path - Spotify uris contain colons.
     uri = request.form.get("uri")
     if uri:
@@ -2235,14 +2100,8 @@ def playlist_diff_unsnooze():
 
 
 @app.route("/playlist-diff/scan")
-def playlist_diff_scan():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_diff_scan(sp):
     source_ids = request.args.getlist("source_id")
     target_ids = request.args.getlist("target_id")
     if not source_ids or not target_ids:
@@ -2251,8 +2110,6 @@ def playlist_diff_scan():
     return _start_job(
         _diff_job,
         _run_playlist_diff_scan(source_ids, target_ids),
-        status_url=url_for("playlist_diff_scan_status"),
-        cancel_url=url_for("playlist_diff_scan_cancel"),
         result_url=url_for("playlist_diff_scan_result"),
         back_url=url_for("playlist_diff_picker"),
         heading="Scanning playlists…",
@@ -2260,26 +2117,9 @@ def playlist_diff_scan():
     )
 
 
-@app.route("/playlist-diff/scan/status")
-def playlist_diff_scan_status():
-    return jsonify(_diff_job.status())
-
-
-@app.route("/playlist-diff/scan/cancel", methods=["POST"])
-def playlist_diff_scan_cancel():
-    _diff_job.cancel()
-    return jsonify({"ok": True})
-
-
 @app.route("/playlist-diff/scan/result")
-def playlist_diff_scan_result():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_diff_scan_result(sp):
     result = _diff_job.result
     if result is None:
         return redirect(url_for("playlist_diff_picker"))
@@ -2292,14 +2132,8 @@ def playlist_diff_scan_result():
 
 
 @app.route("/playlist-diff/add", methods=["POST"])
-def playlist_diff_add():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_diff_add(sp):
     result = _diff_job.result
     if result is None:
         return redirect(url_for("playlist_diff_picker"))
@@ -2347,14 +2181,8 @@ def playlist_search_picker():
 
 
 @app.route("/playlist-search/scan")
-def playlist_search_scan():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_search_scan(sp):
     playlist_ids = request.args.getlist("playlist_id")
     fields = request.args.getlist("field")
     operators = request.args.getlist("operator")
@@ -2380,8 +2208,6 @@ def playlist_search_scan():
     return _start_job(
         _search_job,
         _run_playlist_search_scan(playlist_ids, criteria, exclude_playlist_ids),
-        status_url=url_for("playlist_search_scan_status"),
-        cancel_url=url_for("playlist_search_scan_cancel"),
         result_url=url_for("playlist_search_scan_result"),
         back_url=url_for("playlist_search_picker"),
         heading="Searching playlists…",
@@ -2389,26 +2215,9 @@ def playlist_search_scan():
     )
 
 
-@app.route("/playlist-search/scan/status")
-def playlist_search_scan_status():
-    return jsonify(_search_job.status())
-
-
-@app.route("/playlist-search/scan/cancel", methods=["POST"])
-def playlist_search_scan_cancel():
-    _search_job.cancel()
-    return jsonify({"ok": True})
-
-
 @app.route("/playlist-search/scan/result")
-def playlist_search_scan_result():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_search_scan_result(sp):
     result = _search_job.result
     if result is None:
         return redirect(url_for("playlist_search_picker"))
@@ -2417,49 +2226,13 @@ def playlist_search_scan_result():
 
 
 @app.route("/playlist-search/apply", methods=["POST"])
-def playlist_search_apply():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_search_apply(sp):
     result = _search_job.result
     if result is None:
         return redirect(url_for("playlist_search_picker"))
 
-    result_uris = {t["uri"] for t in result["results"]}
-    selected_uris = [uri for uri in request.form.getlist("track") if uri in result_uris]
-    if not selected_uris:
-        return redirect(url_for("playlist_search_scan_result"))
-
-    destination_mode = request.form.get("destination_mode")
-    if destination_mode == "new":
-        destination_name = request.form.get("destination_name", "").strip()
-        if not destination_name:
-            return redirect(url_for("playlist_search_scan_result"))
-        playlist_id = playlist_filter_module.create_playlist(sp, destination_name)
-        playlist_name = destination_name
-    else:
-        playlist_id = request.form.get("destination_playlist_id")
-        playlist_name = request.form.get("destination_playlist_name")
-        if not playlist_id:
-            return redirect(url_for("playlist_search_scan_result"))
-
-    added, skipped, local_skipped = playlist_filter_module.add_tracks_to_playlist(
-        sp, playlist_id, selected_uris
-    )
-    _search_job.result = None
-
-    return render_template(
-        "playlist_search_done.html",
-        added=added,
-        skipped=skipped,
-        local_skipped=local_skipped,
-        playlist_id=playlist_id,
-        playlist_name=playlist_name,
-    )
+    return _add_ticked_results(sp, _search_job, "playlist_search_scan_result", back="playlist_search_picker")
 
 
 # --- Album Swap -------------------------------------------------------------
@@ -2487,14 +2260,8 @@ def album_swap_picker():
 
 
 @app.route("/album-swap/unkeep", methods=["POST"])
-def album_swap_unkeep():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def album_swap_unkeep(sp):
     uri = request.form.get("uri")
     if uri:
         kept_versions_module.unkeep(uri)
@@ -2558,14 +2325,8 @@ def api_album_tracks():
 
 
 @app.route("/album-swap/scan")
-def album_swap_scan():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def album_swap_scan(sp):
     album_id = request.args.get("album_id", "").strip()
     playlist_ids = request.args.getlist("playlist_id")
     if not album_id or not playlist_ids:
@@ -2574,8 +2335,6 @@ def album_swap_scan():
     return _start_job(
         _swap_job,
         _run_album_swap_scan(album_id, playlist_ids),
-        status_url=url_for("album_swap_scan_status"),
-        cancel_url=url_for("album_swap_scan_cancel"),
         result_url=url_for("album_swap_scan_result"),
         back_url=url_for("album_swap_picker"),
         heading="Scanning playlists…",
@@ -2584,14 +2343,8 @@ def album_swap_scan():
 
 
 @app.route("/album-swap/detect")
-def album_swap_detect():
-    if not _credentials_configured() or not _lastfm_configured():
-        return redirect(url_for("album_swap_picker"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify(lastfm=True, back="album_swap_picker")
+def album_swap_detect(sp):
     window = request.args.get("window", album_switches_module.DEFAULT_WINDOW)
     playlist_ids = request.args.getlist("playlist_id")
     if window not in album_switches_module.WINDOW_LABELS or not playlist_ids:
@@ -2600,8 +2353,6 @@ def album_swap_detect():
     return _start_job(
         _swap_job,
         _run_album_switch_detect(window, playlist_ids),
-        status_url=url_for("album_swap_scan_status"),
-        cancel_url=url_for("album_swap_scan_cancel"),
         result_url=url_for("album_swap_scan_result"),
         back_url=url_for("album_swap_picker"),
         heading="Detecting switched albums…",
@@ -2609,26 +2360,9 @@ def album_swap_detect():
     )
 
 
-@app.route("/album-swap/scan/status")
-def album_swap_scan_status():
-    return jsonify(_swap_job.status())
-
-
-@app.route("/album-swap/scan/cancel", methods=["POST"])
-def album_swap_scan_cancel():
-    _swap_job.cancel()
-    return jsonify({"ok": True})
-
-
 @app.route("/album-swap/scan/result")
-def album_swap_scan_result():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def album_swap_scan_result(sp):
     result = _swap_job.result
     if result is None:
         return redirect(url_for("album_swap_picker"))
@@ -2645,14 +2379,8 @@ def album_swap_scan_result():
 
 
 @app.route("/album-swap/apply", methods=["POST"])
-def album_swap_apply():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def album_swap_apply(sp):
     result = _swap_job.result
     if result is None:
         return redirect(url_for("album_swap_picker"))
@@ -2735,8 +2463,6 @@ def scrobble_fixes_scan():
     return _start_job(
         _fixes_job,
         target,
-        status_url=url_for("scrobble_fixes_job_status"),
-        cancel_url=url_for("scrobble_fixes_job_cancel"),
         result_url=url_for("scrobble_fixes_job_result"),
         back_url=url_for("scrobble_fixes_page"),
         heading="Looking for scrobbles to fix…",
@@ -2760,24 +2486,11 @@ def scrobble_fixes_verify():
     return _start_job(
         _fixes_job,
         lambda cancel_check: scrobble_fixes_module.verify(key, cancel_check),
-        status_url=url_for("scrobble_fixes_job_status"),
-        cancel_url=url_for("scrobble_fixes_job_cancel"),
         result_url=url_for("scrobble_fixes_job_result"),
         back_url=url_for("scrobble_fixes_page"),
         heading="Checking Last.fm…",
         description="Re-reading this song's scrobbles from Last.fm to see where they're filed now. A song you've played for years can take a few minutes.",
     )
-
-
-@app.route("/scrobble-fixes/job/status")
-def scrobble_fixes_job_status():
-    return jsonify(_fixes_job.status())
-
-
-@app.route("/scrobble-fixes/job/cancel", methods=["POST"])
-def scrobble_fixes_job_cancel():
-    _fixes_job.cancel()
-    return jsonify({"ok": True})
 
 
 @app.route("/scrobble-fixes/job/result")
@@ -2928,11 +2641,8 @@ def listen_through_sources():
 
 
 @app.route("/listen-through/build")
-def listen_through_build():
-    if not _credentials_configured() or not _lastfm_configured():
-        return redirect(url_for("listen_through_page"))
-    if get_authenticated_client() is None:
-        return redirect(url_for("login"))
+@_needs_spotify(lastfm=True, back="listen_through_page")
+def listen_through_build(sp):
     if not listen_store_module.load()["playlist_ids"] and not listen_store_module.load()["liked"]:
         flash("Choose at least one source first.")
         return redirect(url_for("listen_through_page"))
@@ -2944,8 +2654,6 @@ def listen_through_build():
     return _start_job(
         _listen_job,
         target,
-        status_url=url_for("listen_through_job_status"),
-        cancel_url=url_for("listen_through_job_cancel"),
         result_url=url_for("listen_through_job_result"),
         back_url=url_for("listen_through_page"),
         heading="Building the song list…",
@@ -2953,17 +2661,6 @@ def listen_through_build():
             "Reading your sources and counting plays. Nothing is changed in Spotify."
         ),
     )
-
-
-@app.route("/listen-through/job/status")
-def listen_through_job_status():
-    return jsonify(_listen_job.status())
-
-
-@app.route("/listen-through/job/cancel", methods=["POST"])
-def listen_through_job_cancel():
-    _listen_job.cancel()
-    return jsonify({"ok": True})
 
 
 @app.route("/listen-through/job/result")
@@ -3109,8 +2806,6 @@ def _start_listen_job(target, heading: str, description: str):
     return _start_job(
         _listen_job,
         target,
-        status_url=url_for("listen_through_job_status"),
-        cancel_url=url_for("listen_through_job_cancel"),
         result_url=url_for("listen_through_job_result"),
         back_url=url_for("listen_through_page"),
         heading=heading,
@@ -4043,14 +3738,8 @@ def most_played_picker():
 
 
 @app.route("/most-played/scan")
-def most_played_scan():
-    if not _credentials_configured() or not _lastfm_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify(lastfm=True)
+def most_played_scan(sp):
     entity_type = request.args.get("entity_type")
     period = request.args.get("period", "overall")
     count = request.args.get("count", type=int)
@@ -4079,8 +3768,6 @@ def most_played_scan():
     return _start_job(
         _most_played_job,
         _run_most_played_scan(entity_type, period, count, criteria),
-        status_url=url_for("most_played_scan_status"),
-        cancel_url=url_for("most_played_scan_cancel"),
         result_url=url_for("most_played_scan_result"),
         back_url=url_for("most_played_picker"),
         heading="Looking up your most played…",
@@ -4088,26 +3775,9 @@ def most_played_scan():
     )
 
 
-@app.route("/most-played/scan/status")
-def most_played_scan_status():
-    return jsonify(_most_played_job.status())
-
-
-@app.route("/most-played/scan/cancel", methods=["POST"])
-def most_played_scan_cancel():
-    _most_played_job.cancel()
-    return jsonify({"ok": True})
-
-
 @app.route("/most-played/scan/result")
-def most_played_scan_result():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def most_played_scan_result(sp):
     result = _most_played_job.result
     if result is None:
         return redirect(url_for("most_played_picker"))
@@ -4124,49 +3794,13 @@ def most_played_scan_result():
 
 
 @app.route("/most-played/apply", methods=["POST"])
-def most_played_apply():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def most_played_apply(sp):
     result = _most_played_job.result
     if result is None or result["entity_type"] != "track":
         return redirect(url_for("most_played_picker"))
 
-    result_uris = {t["uri"] for t in result["results"]}
-    selected_uris = [uri for uri in request.form.getlist("track") if uri in result_uris]
-    if not selected_uris:
-        return redirect(url_for("most_played_scan_result"))
-
-    destination_mode = request.form.get("destination_mode")
-    if destination_mode == "new":
-        destination_name = request.form.get("destination_name", "").strip()
-        if not destination_name:
-            return redirect(url_for("most_played_scan_result"))
-        playlist_id = playlist_filter_module.create_playlist(sp, destination_name)
-        playlist_name = destination_name
-    else:
-        playlist_id = request.form.get("destination_playlist_id")
-        playlist_name = request.form.get("destination_playlist_name")
-        if not playlist_id:
-            return redirect(url_for("most_played_scan_result"))
-
-    added, skipped, local_skipped = playlist_filter_module.add_tracks_to_playlist(
-        sp, playlist_id, selected_uris
-    )
-    _most_played_job.result = None
-
-    return render_template(
-        "most_played_done.html",
-        added=added,
-        skipped=skipped,
-        local_skipped=local_skipped,
-        playlist_id=playlist_id,
-        playlist_name=playlist_name,
-    )
+    return _add_ticked_results(sp, _most_played_job, "most_played_scan_result", back="most_played_picker")
 
 
 # --- Forgotten Favourites --------------------------------------------------
@@ -4191,14 +3825,8 @@ def forgotten_favourites_picker():
 
 
 @app.route("/forgotten-favourites/scan")
-def forgotten_favourites_scan():
-    if not _credentials_configured() or not _lastfm_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify(lastfm=True)
+def forgotten_favourites_scan(sp):
     min_plays = request.args.get("min_plays", type=int)
     months = request.args.get("months", type=int)
     if not min_plays or not months or min_plays < 1 or months < 1:
@@ -4207,8 +3835,6 @@ def forgotten_favourites_scan():
     return _start_job(
         _forgotten_job,
         _run_forgotten_favourites_scan(min_plays, months),
-        status_url=url_for("forgotten_favourites_scan_status"),
-        cancel_url=url_for("forgotten_favourites_scan_cancel"),
         result_url=url_for("forgotten_favourites_scan_result"),
         back_url=url_for("forgotten_favourites_picker"),
         heading="Looking for forgotten favourites…",
@@ -4216,26 +3842,9 @@ def forgotten_favourites_scan():
     )
 
 
-@app.route("/forgotten-favourites/scan/status")
-def forgotten_favourites_scan_status():
-    return jsonify(_forgotten_job.status())
-
-
-@app.route("/forgotten-favourites/scan/cancel", methods=["POST"])
-def forgotten_favourites_scan_cancel():
-    _forgotten_job.cancel()
-    return jsonify({"ok": True})
-
-
 @app.route("/forgotten-favourites/scan/result")
-def forgotten_favourites_scan_result():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def forgotten_favourites_scan_result(sp):
     result = _forgotten_job.result
     if result is None:
         return redirect(url_for("forgotten_favourites_picker"))
@@ -4253,49 +3862,13 @@ def forgotten_favourites_scan_result():
 
 
 @app.route("/forgotten-favourites/apply", methods=["POST"])
-def forgotten_favourites_apply():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def forgotten_favourites_apply(sp):
     result = _forgotten_job.result
     if result is None:
         return redirect(url_for("forgotten_favourites_picker"))
 
-    result_uris = {t["uri"] for t in result["results"]}
-    selected_uris = [uri for uri in request.form.getlist("track") if uri in result_uris]
-    if not selected_uris:
-        return redirect(url_for("forgotten_favourites_scan_result"))
-
-    destination_mode = request.form.get("destination_mode")
-    if destination_mode == "new":
-        destination_name = request.form.get("destination_name", "").strip()
-        if not destination_name:
-            return redirect(url_for("forgotten_favourites_scan_result"))
-        playlist_id = playlist_filter_module.create_playlist(sp, destination_name)
-        playlist_name = destination_name
-    else:
-        playlist_id = request.form.get("destination_playlist_id")
-        playlist_name = request.form.get("destination_playlist_name")
-        if not playlist_id:
-            return redirect(url_for("forgotten_favourites_scan_result"))
-
-    added, skipped, local_skipped = playlist_filter_module.add_tracks_to_playlist(
-        sp, playlist_id, selected_uris
-    )
-    _forgotten_job.result = None
-
-    return render_template(
-        "forgotten_favourites_done.html",
-        added=added,
-        skipped=skipped,
-        local_skipped=local_skipped,
-        playlist_id=playlist_id,
-        playlist_name=playlist_name,
-    )
+    return _add_ticked_results(sp, _forgotten_job, "forgotten_favourites_scan_result", back="forgotten_favourites_picker")
 
 
 # --- Find More Like This ---------------------------------------------------
@@ -4338,11 +3911,8 @@ def find_more_picker():
 
 
 @app.route("/find-more/unsnooze", methods=["POST"])
-def find_more_unsnooze():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-    if get_authenticated_client() is None:
-        return redirect(url_for("login"))
+@_needs_spotify()
+def find_more_unsnooze(sp):
     # uri as a form field rather than in the path - Spotify uris contain colons.
     uri = request.form.get("uri")
     if uri:
@@ -4351,11 +3921,8 @@ def find_more_unsnooze():
 
 
 @app.route("/find-more/unblock", methods=["POST"])
-def find_more_unblock():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-    if get_authenticated_client() is None:
-        return redirect(url_for("login"))
+@_needs_spotify()
+def find_more_unblock(sp):
     key = request.form.get("key")
     if key:
         find_more_hidden_module.unblock(key)
@@ -4363,14 +3930,8 @@ def find_more_unblock():
 
 
 @app.route("/find-more/scan")
-def find_more_scan():
-    if not _credentials_configured() or not _lastfm_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify(lastfm=True)
+def find_more_scan(sp):
     playlist_ids = [pid for pid in dict.fromkeys(request.args.getlist("playlist_id")) if pid]
     mode = request.args.get("mode")
     years_ok, years = _optional_positive_int("years")
@@ -4382,8 +3943,6 @@ def find_more_scan():
     return _start_job(
         _find_more_job,
         _run_find_more_scan(playlist_ids, mode, years, max_listeners, include_known),
-        status_url=url_for("find_more_scan_status"),
-        cancel_url=url_for("find_more_scan_cancel"),
         result_url=url_for("find_more_scan_result"),
         back_url=url_for("find_more_picker"),
         heading="Finding more like this…",
@@ -4391,26 +3950,9 @@ def find_more_scan():
     )
 
 
-@app.route("/find-more/scan/status")
-def find_more_scan_status():
-    return jsonify(_find_more_job.status())
-
-
-@app.route("/find-more/scan/cancel", methods=["POST"])
-def find_more_scan_cancel():
-    _find_more_job.cancel()
-    return jsonify({"ok": True})
-
-
 @app.route("/find-more/scan/result")
-def find_more_scan_result():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def find_more_scan_result(sp):
     result = _find_more_job.result
     if result is None:
         return redirect(url_for("find_more_picker"))
@@ -4424,14 +3966,8 @@ def find_more_scan_result():
 
 
 @app.route("/find-more/apply", methods=["POST"])
-def find_more_apply():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def find_more_apply(sp):
     result = _find_more_job.result
     if result is None:
         return redirect(url_for("find_more_picker"))
@@ -4454,31 +3990,14 @@ def find_more_apply():
     if not (add_uris or snooze_uris or blocked_keys):
         return redirect(url_for("find_more_scan_result"))
 
-    added = skipped = local_skipped = 0
-    playlist_id = playlist_name = None
+    done = {"added": 0, "skipped": 0, "local_skipped": 0, "playlist_id": None, "playlist_name": None}
     if add_uris:
-        destination_mode = request.form.get("destination_mode")
-        if destination_mode == "new":
-            destination_name = request.form.get("destination_name", "").strip()
-            if not destination_name:
-                return redirect(url_for("find_more_scan_result"))
-            playlist_id = playlist_filter_module.create_playlist(sp, destination_name)
-            playlist_name = destination_name
-        else:
-            playlist_id = request.form.get("destination_playlist_id")
-            playlist_name = request.form.get("destination_playlist_name")
-            if not playlist_id:
-                return redirect(url_for("find_more_scan_result"))
-
+        track_uris = add_uris
         if result["mode"] == "albums":
-            track_uris = find_more_module.album_track_uris(
-                sp, [items_by_uri[u]["id"] for u in add_uris]
-            )
-        else:
-            track_uris = add_uris
-        added, skipped, local_skipped = playlist_filter_module.add_tracks_to_playlist(
-            sp, playlist_id, track_uris
-        )
+            track_uris = find_more_module.album_track_uris(sp, [items_by_uri[u]["id"] for u in add_uris])
+        done = _add_to_chosen_playlist(sp, track_uris)
+        if done is None:
+            return redirect(url_for("find_more_scan_result"))
 
     snoozed = find_more_hidden_module.snooze(
         [
@@ -4493,11 +4012,7 @@ def find_more_apply():
 
     return render_template(
         "find_more_done.html",
-        added=added,
-        skipped=skipped,
-        local_skipped=local_skipped,
-        playlist_id=playlist_id,
-        playlist_name=playlist_name,
+        **done,
         added_albums=len(add_uris) if result["mode"] == "albums" else 0,
         snoozed=snoozed,
         blocked=blocked,
@@ -4529,14 +4044,8 @@ def old_songs_picker():
 
 
 @app.route("/old-songs/scan")
-def old_songs_scan():
-    if not _credentials_configured() or not _lastfm_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify(lastfm=True)
+def old_songs_scan(sp):
     year = request.args.get("year", type=int)
     count = request.args.get("count", type=int)
     min_plays = request.args.get("min_plays", type=int)
@@ -4554,8 +4063,6 @@ def old_songs_scan():
     return _start_job(
         _old_songs_job,
         _run_old_songs_scan(year, count, min_plays, discovered_only),
-        status_url=url_for("old_songs_scan_status"),
-        cancel_url=url_for("old_songs_scan_cancel"),
         result_url=url_for("old_songs_scan_result"),
         back_url=url_for("old_songs_picker"),
         heading="Looking for old songs on repeat…",
@@ -4563,26 +4070,9 @@ def old_songs_scan():
     )
 
 
-@app.route("/old-songs/scan/status")
-def old_songs_scan_status():
-    return jsonify(_old_songs_job.status())
-
-
-@app.route("/old-songs/scan/cancel", methods=["POST"])
-def old_songs_scan_cancel():
-    _old_songs_job.cancel()
-    return jsonify({"ok": True})
-
-
 @app.route("/old-songs/scan/result")
-def old_songs_scan_result():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def old_songs_scan_result(sp):
     result = _old_songs_job.result
     if result is None:
         return redirect(url_for("old_songs_picker"))
@@ -4601,49 +4091,13 @@ def old_songs_scan_result():
 
 
 @app.route("/old-songs/apply", methods=["POST"])
-def old_songs_apply():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def old_songs_apply(sp):
     result = _old_songs_job.result
     if result is None:
         return redirect(url_for("old_songs_picker"))
 
-    result_uris = {t["uri"] for t in result["results"]}
-    selected_uris = [uri for uri in request.form.getlist("track") if uri in result_uris]
-    if not selected_uris:
-        return redirect(url_for("old_songs_scan_result"))
-
-    destination_mode = request.form.get("destination_mode")
-    if destination_mode == "new":
-        destination_name = request.form.get("destination_name", "").strip()
-        if not destination_name:
-            return redirect(url_for("old_songs_scan_result"))
-        playlist_id = playlist_filter_module.create_playlist(sp, destination_name)
-        playlist_name = destination_name
-    else:
-        playlist_id = request.form.get("destination_playlist_id")
-        playlist_name = request.form.get("destination_playlist_name")
-        if not playlist_id:
-            return redirect(url_for("old_songs_scan_result"))
-
-    added, skipped, local_skipped = playlist_filter_module.add_tracks_to_playlist(
-        sp, playlist_id, selected_uris
-    )
-    _old_songs_job.result = None
-
-    return render_template(
-        "old_songs_done.html",
-        added=added,
-        skipped=skipped,
-        local_skipped=local_skipped,
-        playlist_id=playlist_id,
-        playlist_name=playlist_name,
-    )
+    return _add_ticked_results(sp, _old_songs_job, "old_songs_scan_result", back="old_songs_picker")
 
 
 # --- Ranking Check -------------------------------------------------------
@@ -4676,14 +4130,8 @@ def ranking_check_picker():
 
 
 @app.route("/ranking-check/scan")
-def ranking_check_scan():
-    if not _credentials_configured() or not _lastfm_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify(lastfm=True)
+def ranking_check_scan(sp):
     tier_ids = request.args.getlist("tier_id")
     year_id = request.args.get("year_id")
     period = request.args.get("period", ranking_check_module.DEFAULT_PERIOD)
@@ -4693,8 +4141,6 @@ def ranking_check_scan():
     return _start_job(
         _ranking_job,
         _run_ranking_check_scan(tier_ids, year_id, period, request.args.get("only_added") == "1"),
-        status_url=url_for("ranking_check_scan_status"),
-        cancel_url=url_for("ranking_check_scan_cancel"),
         result_url=url_for("ranking_check_scan_result"),
         back_url=url_for("ranking_check_picker"),
         heading="Checking your rankings…",
@@ -4702,26 +4148,9 @@ def ranking_check_scan():
     )
 
 
-@app.route("/ranking-check/scan/status")
-def ranking_check_scan_status():
-    return jsonify(_ranking_job.status())
-
-
-@app.route("/ranking-check/scan/cancel", methods=["POST"])
-def ranking_check_scan_cancel():
-    _ranking_job.cancel()
-    return jsonify({"ok": True})
-
-
 @app.route("/ranking-check/scan/result")
-def ranking_check_scan_result():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def ranking_check_scan_result(sp):
     result = _ranking_job.result
     if result is None:
         return redirect(url_for("ranking_check_picker"))
@@ -4762,14 +4191,8 @@ def _ranking_check_back(entry: dict | None):
 
 
 @app.route("/ranking-check/move", methods=["POST"])
-def ranking_check_move():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def ranking_check_move(sp):
     # The results page sends moves with fetch and updates the card in place,
     # so it asks for JSON; a plain form post (no JavaScript) still gets
     # sent back to the results.
@@ -4799,14 +4222,8 @@ def ranking_check_move():
 
 
 @app.route("/ranking-check/dismiss", methods=["POST"])
-def ranking_check_dismiss():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def ranking_check_dismiss(sp):
     entry = _ranking_check_entry(request.form.get("key"))
     if entry is None or entry["status"] is not None:
         return _ranking_check_back(entry)
@@ -4817,14 +4234,8 @@ def ranking_check_dismiss():
 
 
 @app.route("/ranking-check/restore", methods=["POST"])
-def ranking_check_restore():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def ranking_check_restore(sp):
     key = request.form.get("key")
     if key:
         ranking_dismissals_module.restore([key])
@@ -4864,14 +4275,8 @@ def playlist_overlap_picker():
 
 
 @app.route("/playlist-overlap/scan")
-def playlist_overlap_scan():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_overlap_scan(sp):
     main_id = request.args.get("main_id")
     colour_ids = list(dict.fromkeys(request.args.getlist("colour_id")))
     if (
@@ -4886,8 +4291,6 @@ def playlist_overlap_scan():
     return _start_job(
         _overlap_job,
         _run_playlist_overlap(main_id, colour_ids),
-        status_url=url_for("playlist_overlap_scan_status"),
-        cancel_url=url_for("playlist_overlap_scan_cancel"),
         result_url=url_for("playlist_overlap_scan_result"),
         back_url=url_for("playlist_overlap_picker"),
         heading="Reading your playlists…",
@@ -4895,26 +4298,9 @@ def playlist_overlap_scan():
     )
 
 
-@app.route("/playlist-overlap/scan/status")
-def playlist_overlap_scan_status():
-    return jsonify(_overlap_job.status())
-
-
-@app.route("/playlist-overlap/scan/cancel", methods=["POST"])
-def playlist_overlap_scan_cancel():
-    _overlap_job.cancel()
-    return jsonify({"ok": True})
-
-
 @app.route("/playlist-overlap/scan/result")
-def playlist_overlap_scan_result():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_overlap_scan_result(sp):
     result = _overlap_job.result
     if result is None:
         return redirect(url_for("playlist_overlap_picker"))
@@ -4991,14 +4377,8 @@ def _visual_settings(default_range: str) -> dict:
 
 
 @app.route("/listening-visuals/shape/prepare")
-def listening_shape_prepare():
-    if not _credentials_configured() or not _lastfm_configured():
-        return redirect(url_for("listening_visuals"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify(lastfm=True, back="listening_visuals")
+def listening_shape_prepare(sp):
     from_ts = request.args.get("from_ts", type=int)
     to_ts = request.args.get("to_ts", type=int)
     # A day of slack for daylight saving changes, since the browser picks
@@ -5009,8 +4389,6 @@ def listening_shape_prepare():
     return _start_job(
         _visuals_job,
         _run_listening_shape(from_ts, to_ts, _visual_settings("30")),
-        status_url=url_for("listening_visuals_status"),
-        cancel_url=url_for("listening_visuals_cancel"),
         result_url=url_for("listening_shape"),
         back_url=url_for("home"),
         heading="Loading Listening Shape…",
@@ -5019,14 +4397,8 @@ def listening_shape_prepare():
 
 
 @app.route("/listening-visuals/river/prepare")
-def artist_river_prepare():
-    if not _credentials_configured() or not _lastfm_configured():
-        return redirect(url_for("listening_visuals"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify(lastfm=True, back="listening_visuals")
+def artist_river_prepare(sp):
     # No maximum span - the river can show all time (from_ts 0), which is
     # bucketed by month in the browser past two years.
     from_ts = request.args.get("from_ts", type=int)
@@ -5037,8 +4409,6 @@ def artist_river_prepare():
     return _start_job(
         _visuals_job,
         _run_artist_river(from_ts, to_ts, _visual_settings("12m")),
-        status_url=url_for("listening_visuals_status"),
-        cancel_url=url_for("listening_visuals_cancel"),
         result_url=url_for("artist_river"),
         back_url=url_for("home"),
         heading="Loading Artist river…",
@@ -5062,14 +4432,8 @@ def artist_river():
 
 
 @app.route("/listening-visuals/month/prepare")
-def colour_month_prepare():
-    if not _credentials_configured() or not _lastfm_configured():
-        return redirect(url_for("listening_visuals"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify(lastfm=True, back="listening_visuals")
+def colour_month_prepare(sp):
     from_ts = request.args.get("from_ts", type=int)
     to_ts = request.args.get("to_ts", type=int)
     # One calendar month, plus a day of slack for daylight saving changes.
@@ -5079,8 +4443,6 @@ def colour_month_prepare():
     return _start_job(
         _visuals_job,
         _run_colour_month(from_ts, to_ts, _visual_settings("month")),
-        status_url=url_for("listening_visuals_status"),
-        cancel_url=url_for("listening_visuals_cancel"),
         result_url=url_for("colour_month"),
         back_url=url_for("home"),
         heading="Loading Colour of your month…",
@@ -5101,17 +4463,6 @@ def colour_month():
         view="month",
         month=result,
     )
-
-
-@app.route("/listening-visuals/status")
-def listening_visuals_status():
-    return jsonify(_visuals_job.status())
-
-
-@app.route("/listening-visuals/cancel", methods=["POST"])
-def listening_visuals_cancel():
-    _visuals_job.cancel()
-    return jsonify({"ok": True})
 
 
 @app.route("/listening-visuals/shape")
@@ -5148,14 +4499,8 @@ def playlist_prepend_picker():
 
 
 @app.route("/playlist-prepend/scan")
-def playlist_prepend_scan():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_prepend_scan(sp):
     source_id = request.args.get("source_id")
     destination_id = request.args.get("destination_id")
     if not source_id or not destination_id or source_id == destination_id:
@@ -5164,8 +4509,6 @@ def playlist_prepend_scan():
     return _start_job(
         _prepend_job,
         _run_playlist_prepend_scan(source_id, destination_id),
-        status_url=url_for("playlist_prepend_scan_status"),
-        cancel_url=url_for("playlist_prepend_scan_cancel"),
         result_url=url_for("playlist_prepend_scan_result"),
         back_url=url_for("playlist_prepend_picker"),
         heading="Scanning playlists…",
@@ -5173,26 +4516,9 @@ def playlist_prepend_scan():
     )
 
 
-@app.route("/playlist-prepend/scan/status")
-def playlist_prepend_scan_status():
-    return jsonify(_prepend_job.status())
-
-
-@app.route("/playlist-prepend/scan/cancel", methods=["POST"])
-def playlist_prepend_scan_cancel():
-    _prepend_job.cancel()
-    return jsonify({"ok": True})
-
-
 @app.route("/playlist-prepend/scan/result")
-def playlist_prepend_scan_result():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_prepend_scan_result(sp):
     result = _prepend_job.result
     if result is None:
         return redirect(url_for("playlist_prepend_picker"))
@@ -5208,14 +4534,8 @@ def playlist_prepend_scan_result():
 
 
 @app.route("/playlist-prepend/add", methods=["POST"])
-def playlist_prepend_add():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_prepend_add(sp):
     result = _prepend_job.result
     if result is None:
         return redirect(url_for("playlist_prepend_picker"))
@@ -5315,14 +4635,8 @@ def playlist_reorder_picker():
 
 
 @app.route("/playlist-reorder/scan")
-def playlist_reorder_scan():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_reorder_scan(sp):
     parsed = _parse_reorder_request(request.args)
     if parsed is None:
         return redirect(url_for("playlist_reorder_picker"))
@@ -5332,8 +4646,6 @@ def playlist_reorder_scan():
         _run_playlist_reorder_scan(
             parsed["playlist_id"], parsed["mode"], parsed["sort_keys"], parsed["algorithm"]
         ),
-        status_url=url_for("playlist_reorder_scan_status"),
-        cancel_url=url_for("playlist_reorder_scan_cancel"),
         result_url=url_for("playlist_reorder_scan_result"),
         back_url=url_for("playlist_reorder_picker"),
         heading="Reading the playlist…",
@@ -5341,26 +4653,9 @@ def playlist_reorder_scan():
     )
 
 
-@app.route("/playlist-reorder/scan/status")
-def playlist_reorder_scan_status():
-    return jsonify(_reorder_job.status())
-
-
-@app.route("/playlist-reorder/scan/cancel", methods=["POST"])
-def playlist_reorder_scan_cancel():
-    _reorder_job.cancel()
-    return jsonify({"ok": True})
-
-
 @app.route("/playlist-reorder/scan/result")
-def playlist_reorder_scan_result():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_reorder_scan_result(sp):
     result = _reorder_job.result
     if result is None:
         return redirect(url_for("playlist_reorder_picker"))
@@ -5386,14 +4681,8 @@ def playlist_reorder_scan_result():
 
 
 @app.route("/playlist-reorder/reroll", methods=["POST"])
-def playlist_reorder_reroll():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_reorder_reroll(sp):
     result = _reorder_job.result
     if result is None:
         return redirect(url_for("playlist_reorder_picker"))
@@ -5403,14 +4692,8 @@ def playlist_reorder_reroll():
 
 
 @app.route("/playlist-reorder/apply", methods=["POST"])
-def playlist_reorder_apply():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_reorder_apply(sp):
     result = _reorder_job.result
     destination = request.form.get("destination")
     new_name = (request.form.get("name") or "").strip()[:100]
@@ -5420,8 +4703,6 @@ def playlist_reorder_apply():
     return _start_job(
         _reorder_apply_job,
         _run_playlist_reorder_apply(result, destination, new_name),
-        status_url=url_for("playlist_reorder_apply_status"),
-        cancel_url=url_for("playlist_reorder_apply_cancel"),
         result_url=url_for("playlist_reorder_apply_result"),
         back_url=url_for("playlist_reorder_picker"),
         heading="Reordering…" if destination == "in_place" else "Creating the playlist…",
@@ -5434,26 +4715,9 @@ def playlist_reorder_apply():
     )
 
 
-@app.route("/playlist-reorder/apply/status")
-def playlist_reorder_apply_status():
-    return jsonify(_reorder_apply_job.status())
-
-
-@app.route("/playlist-reorder/apply/cancel", methods=["POST"])
-def playlist_reorder_apply_cancel():
-    _reorder_apply_job.cancel()
-    return jsonify({"ok": True})
-
-
 @app.route("/playlist-reorder/apply/result")
-def playlist_reorder_apply_result():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def playlist_reorder_apply_result(sp):
     done = _reorder_apply_job.result
     if done is None:
         return redirect(url_for("playlist_reorder_picker"))
@@ -5486,8 +4750,6 @@ def _start_cascade_run(steps: list[dict]):
     return _start_job(
         _cascade_job,
         _run_cascade_prefetch(cascade_module.CascadeRun(steps)),
-        status_url=url_for("cascade_scan_status"),
-        cancel_url=url_for("cascade_scan_cancel"),
         result_url=url_for("cascade_step"),
         back_url=url_for("cascade_picker"),
         heading="Fetching playlists…",
@@ -5496,14 +4758,8 @@ def _start_cascade_run(steps: list[dict]):
 
 
 @app.route("/cascade/start", methods=["POST"])
-def cascade_start():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def cascade_start(sp):
     try:
         steps = json.loads(request.form.get("steps", "[]"))
     except (TypeError, ValueError):
@@ -5515,17 +4771,11 @@ def cascade_start():
 
 
 @app.route("/cascade/start-default", methods=["POST"])
-def cascade_start_default():
+@_needs_spotify()
+def cascade_start_default(sp):
     """Runs the saved default Cascade as-is, from the page's read-only view.
     Converted to run-ready steps here, the same way the daily auto-scan
     does, so the page doesn't have to build each step's form first."""
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
     steps = cascade_scheduler.canonicalize_default_cascade(_default_cascade_steps(sp) or [])
     if not steps:
         return redirect(url_for("cascade_picker"))
@@ -5534,14 +4784,8 @@ def cascade_start_default():
 
 
 @app.route("/cascade/resume-auto")
-def cascade_resume_auto():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def cascade_resume_auto(sp):
     pending = cascade_scheduler.load_pending_review()
     if not pending or not pending.get("steps"):
         return redirect(url_for("cascade_picker"))
@@ -5550,14 +4794,10 @@ def cascade_resume_auto():
 
 
 @app.route("/cascade/auto/run-now", methods=["POST"])
-def cascade_auto_run_now():
+@_needs_spotify()
+def cascade_auto_run_now(sp):
     """Runs the scheduled scan now, after it failed. Anything it finds waits
     in the notifications, as if it had run on time."""
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-    if get_authenticated_client() is None:
-        return redirect(url_for("login"))
-
     def target(cancel_check):
         sp = get_authenticated_client(long_running=True, cancel_check=cancel_check)
         cascade_scheduler.scan(sp, _default_cascade_steps, cancel_check)
@@ -5565,8 +4805,6 @@ def cascade_auto_run_now():
     return _start_job(
         _cascade_auto_job,
         target,
-        status_url=url_for("cascade_auto_status"),
-        cancel_url=url_for("cascade_auto_cancel"),
         result_url=url_for("notifications"),
         back_url=url_for("notifications"),
         heading="Scanning…",
@@ -5574,37 +4812,9 @@ def cascade_auto_run_now():
     )
 
 
-@app.route("/cascade/auto/status")
-def cascade_auto_status():
-    return jsonify(_cascade_auto_job.status())
-
-
-@app.route("/cascade/auto/cancel", methods=["POST"])
-def cascade_auto_cancel():
-    _cascade_auto_job.cancel()
-    return jsonify({"ok": True})
-
-
-@app.route("/cascade/scan/status")
-def cascade_scan_status():
-    return jsonify(_cascade_job.status())
-
-
-@app.route("/cascade/scan/cancel", methods=["POST"])
-def cascade_scan_cancel():
-    _cascade_job.cancel()
-    return jsonify({"ok": True})
-
-
 @app.route("/cascade/step")
-def cascade_step():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def cascade_step(sp):
     if _cascade_run is None:
         return redirect(url_for("cascade_picker"))
     if _cascade_run.is_done:
@@ -5615,14 +4825,8 @@ def cascade_step():
 
 
 @app.route("/cascade/step/apply", methods=["POST"])
-def cascade_step_apply():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def cascade_step_apply(sp):
     if _cascade_run is None:
         return redirect(url_for("cascade_picker"))
 
@@ -5634,14 +4838,8 @@ def cascade_step_apply():
 
 
 @app.route("/cascade/done")
-def cascade_done():
-    if not _credentials_configured():
-        return redirect(url_for("home"))
-
-    sp = get_authenticated_client()
-    if sp is None:
-        return redirect(url_for("login"))
-
+@_needs_spotify()
+def cascade_done(sp):
     if _cascade_run is None:
         return redirect(url_for("cascade_picker"))
 

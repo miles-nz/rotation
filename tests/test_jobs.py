@@ -79,12 +79,12 @@ def test_reloading_the_page_keeps_following_the_scan(client, slow_scan):
     client.get(FIRST)
     again = client.get(FIRST)
     assert again.status_code == 200
-    assert "/duplicates/scan/status" in again.get_data(as_text=True)
+    assert "/jobs/dup/status" in again.get_data(as_text=True)
 
 
 def test_the_same_scan_is_refused_while_it_is_being_cancelled(client, slow_scan):
     client.get(FIRST)
-    client.post("/duplicates/scan/cancel")
+    client.post("/jobs/dup/cancel")
     assert client.get(FIRST).status_code == 409
 
 
@@ -124,6 +124,17 @@ def test_a_refused_cascade_leaves_the_first_one_intact(client, gate, monkeypatch
 def test_watching_a_job_that_has_not_run_goes_home(client, name):
     response = client.get(f"/jobs/{name}")
     assert (response.status_code, response.location) == (302, "/")
+
+
+def test_every_job_has_a_status_and_can_be_cancelled(client):
+    for name in app_module._JOBS:
+        assert client.get(f"/jobs/{name}/status").json["status"] in ("idle", "done", "cancelled", "error"), name
+        assert client.post(f"/jobs/{name}/cancel").json == {"ok": True}, name
+
+
+def test_an_unknown_job_has_neither(client):
+    assert client.get("/jobs/nothing/status").status_code == 404
+    assert client.post("/jobs/nothing/cancel").status_code == 404
 
 
 # --- Logging in -------------------------------------------------------------------
