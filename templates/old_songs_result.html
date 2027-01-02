@@ -28,7 +28,7 @@ body { max-width: 75rem; }
 {% if results %}
 <p>
     Found {{ results|length }} track{{ 's' if results|length != 1 else '' }}, most played
-    first. Sort by any column, or press ▶ to preview. Tracks already in your library start
+    first. Sort by any column, or press an arrow to open a preview. Tracks already in your library start
     unchecked - check any you want anyway, then add the selection to a playlist.
 </p>
 
@@ -223,7 +223,7 @@ body { max-width: 75rem; }
                 const uri = escapeHtml(item.uri);
                 const checkboxTd = `<td><input type="checkbox" name="track" value="${uri}" ${selectedUris.has(item.uri) ? "checked" : ""} /></td>`;
                 const previewing = previewUri === item.uri;
-                const previewTd = `<td><button type="button" class="preview-btn" data-uri="${uri}" title="${previewing ? "Hide preview" : "Preview"}">${previewing ? "■" : "▶"}</button></td>`;
+                const previewTd = `<td><button type="button" class="preview-btn" data-uri="${uri}" title="${previewing ? "Hide preview" : "Preview"}" aria-expanded="${previewing}"></button></td>`;
                 const cells = COLUMNS.map((c) => {
                     const value = cellValue(item, c.key);
                     let cell = value === null || value === undefined || value === "" ? "" : escapeHtml(value);

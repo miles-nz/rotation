@@ -190,12 +190,12 @@ input[type="file"]::file-selector-button { margin: 4px 0.8rem 10px 1px; font-siz
 /* The arrow on what opens to show more, which turns as it does. */
 summary { list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
-summary::before {
+summary::before, .preview-btn::before {
   content: ""; display: inline-block; box-sizing: border-box; width: 0.5em; height: 0.5em; margin: 0 0.65em 0 0.15em; vertical-align: 0.12em;
   border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 0.2s ease;
 }
-details[open] > summary::before { transform: translateY(-0.12em) rotate(45deg); }
-@media (prefers-reduced-motion: reduce) { :is(input, summary, .segments)::before { transition: none !important; } }
+:is(details[open] > summary, .preview-btn[aria-expanded="true"])::before { transform: translateY(-0.12em) rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { :is(input, summary, .segments, .preview-btn)::before { transition: none !important; } }
 /* The system's own, for colours picked by whoever is using it. */
 @media (forced-colors: active) { input:is([type="checkbox"], [type="radio"]) { -webkit-appearance: auto; appearance: auto; } }
 @media (max-width: 600px) {
@@ -553,9 +553,16 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: var(--s
 .results-table tr.preview-row:hover { background: none; }
 .results-table tr.preview-row td { white-space: normal; }
 .checkbox-col { width: 1.6rem; }
-.preview-col { width: 2rem; }
-.preview-btn { background: none; border: 1px solid var(--border); border-radius: 50%; width: 1.6rem; height: 1.6rem; padding: 0; cursor: pointer; color: var(--text); font-size: var(--size-xs); line-height: 1; }
-.preview-btn:hover { border-color: var(--accent); background: var(--hover-bg); }
+/* Just fits the button, or a full table would squeeze it. */
+.results-table .preview-col { min-width: 1.6rem; padding-left: 0; padding-right: 0; }
+.results-table .checkbox-col:has(+ .preview-col) { padding-right: 0.35rem; }
+.results-table td:has(+ td > .preview-btn) { padding-right: 0; text-overflow: clip; }
+.results-table td:has(> .preview-btn) { padding-left: 0; padding-right: 0; overflow: visible; }
+/* Opens a preview under its row. Its arrow is like a summary's. */
+.preview-btn { display: inline-grid; place-items: center; flex-shrink: 0; width: 1.6rem; height: 1.6rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: var(--size-base); cursor: pointer; vertical-align: middle; transition: background-color 0.15s ease; }
+.preview-btn::before { margin: 0; }
+.preview-btn[aria-expanded="true"] { color: var(--text); }
+@media (hover: hover) { .preview-btn:hover { background-color: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); } }
 .preview-embed { border: none; border-radius: var(--radius-lg); width: 100%; height: 80px; background: var(--bg); }
 .explicit-badge { display: inline-block; font-size: var(--size-xs); line-height: 1; border: 1px solid var(--muted); border-radius: var(--radius-sm); padding: 0.15rem 0.25rem; margin-left: 0.4rem; color: var(--muted); vertical-align: middle; font-weight: normal; }
 /* On a phone each row is stacked (see stacked_rows.js), between its tick box on
@@ -590,7 +597,7 @@ table.results-table { width: 100%; border-collapse: collapse; font-size: var(--s
   .stacks .cell-pick { left: 0; }
   .stacks tbody .cell-pick input { margin: 0.8rem 0.55rem 0.8rem 0; }
   .stacks .cell-preview { right: 0; }
-  .stacks .cell-preview .preview-btn { width: 2.4rem; height: 2.4rem; margin-top: 0.7rem; font-size: var(--size-sm); }
+  .stacks .cell-preview .preview-btn { width: 2.4rem; height: 2.4rem; margin-top: 0.7rem; }
   .stacks .cell-image { position: absolute; top: 0.8rem; left: 1.8rem; }
   .stacks tr.preview-row td { padding: 0 0 0.7rem; border: none; }
 }

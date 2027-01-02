@@ -41,14 +41,16 @@ function makeColumnsResizable(table, { storageKey, minWidth = 40 } = {}) {
         }
     }
 
+    // Tick boxes and preview buttons are always the same size, so there's nothing to drag.
+    const isFixed = (th) => th.matches(".checkbox-col, .preview-col");
     const saved = loadSavedWidths();
     cols.forEach((col, i) => {
-        col.style.width = (saved && saved[i]) || `${ths[i].getBoundingClientRect().width}px`;
+        col.style.width = (!isFixed(ths[i]) && saved && saved[i]) || `${ths[i].getBoundingClientRect().width}px`;
     });
     table.style.tableLayout = "fixed";
 
     ths.forEach((th, i) => {
-        if (th.classList.contains("checkbox-col")) return;
+        if (isFixed(th)) return;
 
         th.style.position = "relative";
         const handle = document.createElement("span");

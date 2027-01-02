@@ -16,7 +16,7 @@ function stackOnPhones(table) {
                 const { key, label } = columns[i];
                 if (key) td.classList.add(`cell-${key}`);
                 if (label) td.dataset.label = label;
-                td.classList.toggle("blank", !td.textContent.trim() && !td.querySelector("input, img"));
+                td.classList.toggle("blank", !td.textContent.trim() && !td.querySelector("input, img, button"));
             });
         });
     }

@@ -91,7 +91,7 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
     Tick the tracks you want.
     {% endif %}
     Snooze a suggestion to hide it for {{ snooze_days }} days, or never suggest an artist again.
-    Press ▶ to preview.
+    Press an arrow to open a preview.
 </p>
 
 <form method="post" action="{{ url_for('find_more_apply') }}" id="apply-form">
@@ -117,7 +117,7 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
                 {% for t in artist.tracks %}
                 <tr class="item-row{% if loop.first %} artist-start{% endif %}" data-artist="{{ artist.key }}" data-uri="{{ t.uri }}">
                     <td><input type="checkbox" name="add" value="{{ t.uri }}" class="add-check" checked /></td>
-                    <td><button type="button" class="preview-btn" data-kind="track" data-uri="{{ t.uri }}" title="Preview">▶</button></td>
+                    <td><button type="button" class="preview-btn" data-kind="track" data-uri="{{ t.uri }}" title="Preview" aria-expanded="false"></button></td>
                     <td>{{ t.name }}{% if t.explicit %}<span class="explicit-badge">E</span>{% endif %}</td>
                     <td>
                         {{ artist.name }}
@@ -166,7 +166,7 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
                 {% for a in artist.albums %}
                 <tr class="item-row{% if loop.first %} artist-start{% endif %}" data-artist="{{ artist.key }}" data-uri="{{ a.uri }}">
                     <td><input type="checkbox" name="add" value="{{ a.uri }}" class="add-check" /></td>
-                    <td><button type="button" class="preview-btn" data-kind="album" data-uri="{{ a.uri }}" title="Preview">▶</button></td>
+                    <td><button type="button" class="preview-btn" data-kind="album" data-uri="{{ a.uri }}" title="Preview" aria-expanded="false"></button></td>
                     <td>{% if a.image_url %}<img class="thumb" src="{{ a.image_url }}" alt="" loading="lazy" />{% endif %}</td>
                     <td>{{ a.name }}</td>
                     <td>
@@ -213,7 +213,7 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
                 <li class="item-row" data-artist="{{ artist.key }}" data-uri="{{ t.uri }}">
                     <div class="card-track-row">
                         <input type="checkbox" name="add" value="{{ t.uri }}" class="add-check" />
-                        <button type="button" class="preview-btn" data-kind="track" data-uri="{{ t.uri }}" title="Preview">▶</button>
+                        <button type="button" class="preview-btn" data-kind="track" data-uri="{{ t.uri }}" title="Preview" aria-expanded="false"></button>
                         <span class="track-label">
                             {{ t.name }}{% if t.explicit %}<span class="explicit-badge">E</span>{% endif %}
                             <span class="why">· {{ t.album }} · {{ t.release_date }}{% if t.playcount %} · {{ "{:,}".format(t.playcount) }} plays{% endif %}</span>
@@ -364,17 +364,17 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
     updateSelectAll();
     actionBar.onDestination(updateSelectAll);
 
-    // ▶ opens an embed under the row (or inside the card); one at a time.
+    // The arrow opens an embed under the row (or inside the card); one at a time.
     function closePreviews() {
         document.querySelectorAll(".preview-row, .card-tracks .preview-embed").forEach((el) => el.remove());
         document.querySelectorAll(".preview-btn").forEach((b) => {
-            b.textContent = "▶";
+            b.setAttribute("aria-expanded", "false");
             b.title = "Preview";
         });
     }
     document.querySelectorAll(".preview-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
-            const open = btn.textContent === "■";
+            const open = btn.getAttribute("aria-expanded") === "true";
             closePreviews();
             if (open) return;
             const kind = btn.dataset.kind;
@@ -396,7 +396,7 @@ tr.blocked td:not(:last-child), .artist-card.blocked .card-body { opacity: 0.45;
             } else {
                 row.appendChild(iframe);
             }
-            btn.textContent = "■";
+            btn.setAttribute("aria-expanded", "true");
             btn.title = "Hide preview";
         });
     });

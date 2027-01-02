@@ -10,8 +10,10 @@
 .rank-actions .button { margin: 0; }
 .rank-status { margin-top: 0.75rem; font-weight: 600; }
 .rank-status form { display: inline; }
-.preview-btn { width: 1.8rem; height: 1.8rem; }
-.rank-embed { border-radius: var(--radius-lg); overflow: hidden; margin-top: 0.75rem; background: var(--bg); }
+.rank-preview { margin-top: 0.35rem; }
+.rank-preview summary { width: fit-content; padding: 0.4rem 0.6rem 0.4rem 0; font-size: var(--size-md); color: var(--muted); }
+@media (hover: hover) { .rank-preview summary:hover { color: var(--text); } }
+.rank-embed { border-radius: var(--radius-lg); overflow: hidden; margin-top: 0.25rem; min-height: 80px; background: var(--bg); }
 .rank-embed iframe { display: block; border: none; }
 /* Blue is always the song; amber, orange and red (the meter only) say how
    strong the inconsistency is; the accent colour is the song's own ranking. */
@@ -243,7 +245,6 @@ body { --song: #60a5fa; --sev-1: #facc15; --sev-2: #fb923c; --sev-3: #f87171; }
     </div>
     {% else %}
     <div class="rank-actions">
-        <button type="button" class="preview-btn" data-uri="{{ r.uri }}" title="Preview">▶</button>
         {% for m in r.moves %}
         <form method="post" action="{{ url_for('ranking_check_move') }}" class="move-form">
             <input type="hidden" name="key" value="{{ r.key }}" />
@@ -262,6 +263,9 @@ body { --song: #60a5fa; --sev-1: #facc15; --sev-2: #fb923c; --sev-3: #f87171; }
         {% endif %}
     </div>
     {% endif %}
+    <details class="rank-preview" data-uri="{{ r.uri }}">
+        <summary>Preview</summary>
+    </details>
 </div>
 {% endfor %}
 
@@ -272,23 +276,16 @@ body { --song: #60a5fa; --sev-1: #facc15; --sev-2: #fb923c; --sev-3: #f87171; }
 <script src="{{ url_for('static', filename='spotify_embeds.js') }}"></script>
 <script>
     // One embed per song is a lot of iframes, so previews only load when asked for.
-    document.querySelectorAll(".preview-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-            const card = btn.closest(".rank-song");
-            const existing = card.querySelector(".rank-embed");
-            if (existing) {
-                existing.remove();
-                btn.textContent = "▶";
-                btn.title = "Preview";
-                return;
-            }
+    // Closing one removes it, which stops the song.
+    document.querySelectorAll(".rank-preview").forEach((preview) => {
+        preview.addEventListener("toggle", () => {
+            preview.querySelector(".rank-embed")?.remove();
+            if (!preview.open) return;
             const embed = document.createElement("div");
             embed.className = "rank-embed";
-            embed.dataset.uri = btn.dataset.uri;
-            card.appendChild(embed);
+            embed.dataset.uri = preview.dataset.uri;
+            preview.appendChild(embed);
             SpotifyEmbeds.mount(embed);
-            btn.textContent = "■";
-            btn.title = "Hide preview";
         });
     });
 
