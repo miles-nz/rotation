@@ -8,11 +8,13 @@
 .fix-artist { color: var(--muted); }
 .fix-line { font-size: var(--size-sm); color: var(--muted); margin-top: 0.2rem; }
 .fix-line strong { color: var(--text, inherit); font-weight: 600; }
-.fix-copy { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.55rem; }
-.fix-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.65rem; }
+.fix-copy { margin-top: 0.15rem; }
+.fix-actions { margin-top: 0.3rem; }
 .fix-actions form { margin: 0; }
-.fix-actions .button { margin-right: 0; padding: 0.4rem 0.75rem; font-size: var(--size-sm); }
-.scan-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0; }
+.fix-actions .button { padding: 0.4rem 0.75rem; font-size: var(--size-sm); }
+.scan-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1rem 0; }
+.scan-row .button { margin: 0; }
+.scan-row .hint { flex-basis: 100%; font-size: var(--size-md); }
 .fix-row { transition: opacity 0.2s ease; }
 .fix-row.leaving { opacity: 0; }
 .fix-row.arrived { animation: fix-arrive 1.2s ease; }

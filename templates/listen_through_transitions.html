@@ -4,7 +4,7 @@
 {% block nav %}<p class="nav"><a class="back-link" href="{{ url_for('listen_through_page') }}#transitions">Listen Through</a></p>{% endblock %}
 {% block extra_style %}
 .album { margin: 1.75rem 0; }
-.album-head { margin-bottom: 0.75rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; }
+.album-head { margin-bottom: 0.75rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0; }
 .album-head .title { font-weight: 600; flex: 1; min-width: 12rem; line-height: 1.3; }
 .album-head .title span { font-weight: 400; color: var(--muted); }
 .pair { padding: 0.75rem 0; }
@@ -13,7 +13,8 @@
 .pair .meta { color: var(--muted); font-size: var(--size-sm); margin-top: 0.15rem; }
 .pair .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1rem; margin-top: 0.45rem; }
 .pair .controls label { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
-.pair .play:disabled { opacity: 0.6; cursor: default; }
+/* So the words in them line up with the text and the edge beside them. */
+.pair .play { margin-left: -0.6rem; }
 .add-song { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.6rem 0.8rem; margin: 0.8rem 0; }
 .add-song summary { cursor: pointer; font-weight: 600; }
 .added-list { list-style: none; padding: 0; margin: 0.3rem 0 0; }
@@ -44,7 +45,7 @@
             <span>{{ t.name }} <span class="muted">· {{ t.artists }} · {{ t.album }}</span></span>
             <form method="post" action="{{ url_for('listen_through_transitions_remove_added') }}">
                 <input type="hidden" name="uri" value="{{ t.uri }}" />
-                <button class="pill" type="submit">Remove</button>
+                <button class="quiet" type="submit">Remove</button>
             </form>
         </li>
         {% endfor %}
@@ -89,9 +90,11 @@
     <div class="album">
         <div class="album-head">
             <div class="title">{{ group.album }} <span>· {{ group.artists }}</span></div>
-            <button class="pill" type="button" data-set="join">Join all</button>
-            <button class="pill" type="button" data-set="split">Don't join any</button>
-            <button class="pill" type="button" data-set="">Clear</button>
+            <div class="quiet-row">
+                <button class="quiet" type="button" data-set="join">Join all</button>
+                <button class="quiet" type="button" data-set="split">Don't join any</button>
+                <button class="quiet" type="button" data-set="">Clear</button>
+            </div>
         </div>
         {% for p in group.pairs %}
         <div class="pair list-row">
@@ -105,7 +108,7 @@
                 {% if p.together %}Played back to back {{ p.together }} time{{ "s" if p.together != 1 }}{% if p.plays %} of {{ p.plays }} play{{ "s" if p.plays != 1 }} of the first{% endif %}{% else %}Not played back to back{% endif %}
             </div>
             <div class="controls">
-                <button class="play pill" type="button" data-pair="{{ p.id }}">▶ Play the join</button>
+                <button class="play quiet" type="button" data-pair="{{ p.id }}">▶ Play the join</button>
                 <label><input type="radio" name="answer:{{ p.id }}" value="join" {% if p.answer == "join" %}checked{% endif %} /> Join</label>
                 <label><input type="radio" name="answer:{{ p.id }}" value="split" {% if p.answer == "split" %}checked{% endif %} /> Don't join</label>
                 <label><input type="radio" name="answer:{{ p.id }}" value="" {% if not p.answer %}checked{% endif %} /> Decide later</label>

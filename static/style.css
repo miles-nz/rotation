@@ -182,11 +182,20 @@ html:not(.using-keys) .segments label { outline: none; }
 .segments input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
 
 input[type="file"] { max-width: 100%; background: none; font-size: var(--size-md); }
-input[type="file"]::file-selector-button, .pill {
+input[type="file"]::file-selector-button, .pill, .quiet {
   font: inherit; font-size: var(--size-sm); padding: 0.35rem 0.8rem; border: 0; border-radius: var(--radius-pill); cursor: pointer; flex-shrink: 0;
 }
 input[type="file"]::file-selector-button { margin: 4px 0.8rem 10px 1px; font-size: var(--size-md); padding: 0.55rem 1.1rem; }
-.pill:disabled { opacity: 0.6; cursor: default; }
+:is(.pill, .quiet):disabled { opacity: 0.6; cursor: default; }
+/* A button that's on every row of a list. Glass on each would bury what's in the
+   list, so only the one being pointed at has a background. */
+.quiet { padding: 0.35rem 0.6rem; background: none; color: var(--text); font-weight: 500; text-decoration: none; transition: background-color 0.15s ease; }
+/* A line of them, with the words in line with the text above and the same gap
+   between any two, including beside an ordinary button. */
+.quiet-row { display: flex; flex-wrap: wrap; align-items: center; margin: 0 -0.6rem; }
+.quiet-row :is(.button, .label) { margin: 0 0.6rem; }
+.quiet-row .label { margin-right: 0; color: var(--muted); font-size: var(--size-sm); }
+@media (hover: hover) { .quiet:not(:disabled):hover { background-color: color-mix(in srgb, var(--text) 10%, transparent); } }
 
 /* The arrow on what opens to show more, which turns as it does. */
 summary { list-style: none; cursor: pointer; }
