@@ -1324,10 +1324,10 @@ BACKGROUNDS = {
 # dark_style blocks. cover_theme.js changes it for "cover", whose "all" makes the
 # browser load dark.css before drawing the page, so it's ready either way.
 THEMES = {
-    "system": {"label": "System", "color_scheme": "light dark", "dark_media": "(prefers-color-scheme: dark)", "hint": "Matches your device"},
+    "system": {"label": "System", "color_scheme": "light dark", "dark_media": "(prefers-color-scheme: dark)"},
     "light": {"label": "Light", "color_scheme": "light", "dark_media": "not all"},
     "dark": {"label": "Dark", "color_scheme": "dark", "dark_media": "all"},
-    "cover": {"label": "Album cover", "color_scheme": "light dark", "dark_media": "all", "hint": "Matches the song that's playing"},
+    "cover": {"label": "Album cover", "color_scheme": "light dark", "dark_media": "all"},
 }
 
 

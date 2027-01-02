@@ -55,10 +55,8 @@
 #tilt-message:empty, .settings [hidden] { display: none; }
 .tabs { margin: 0 0 1.5rem; }
 .settings .list-row:last-child { border-bottom: 0; }
-.list-row.log-out { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 0; }
-.log-out .hint, .log-out .button { margin: 0; }
-.log-out .hint { font-size: var(--size-md); }
-.log-out .button { flex-shrink: 0; }
+.list-row.log-out { border-bottom: 0; }
+.log-out .button { margin: 0; }
 
 /* Pictures to choose from. */
 .picks { flex: 0 0 100%; display: grid; gap: 1rem; padding-top: 0.4rem; }
@@ -155,7 +153,6 @@
                     {%- else %}{% if value != "dark" %}{{ mini("light") }}{% endif %}{% if value != "light" %}{{ mini("dark") }}{% endif %}{% endif -%}
                 </span>
                 <span class="name"><input type="radio" data-media="{{ option.dark_media }}" data-scheme="{{ option.color_scheme }}" name="theme" value="{{ value }}" {% if value == settings.theme %}checked{% endif %}>{{ option.label }}</span>
-                {% if option.hint %}<span class="hint">{{ option.hint }}</span>{% endif %}
             </label>
             {% endfor %}
         </div>
@@ -186,7 +183,7 @@
     <div class="setting list-row" id="tilt" hidden>
         <div class="about">
             <strong>Logo tilt</strong>
-            <span class="hint">The logo's shine moves as you tilt this phone. It's only for this phone, and there's nothing to save.</span>
+            <span class="hint">The logo's shine moves as you tilt this phone. Only affects this phone.</span>
             <span id="tilt-message" class="hint" role="status"></span>
         </div>
         <button class="button secondary" type="button"></button>
@@ -197,7 +194,6 @@
     <div class="setting list-row">
         <div class="about">
             <strong id="full-screen-layout-name">Full-screen layout</strong>
-            <span class="hint">For a TV or other large screen.</span>
         </div>
         <div class="picks two" role="radiogroup" aria-labelledby="full-screen-layout-name">
             {% for value, label in full_screen_layouts.items() %}
@@ -234,9 +230,8 @@
         <div class="about">
             <strong>Yearly playlists</strong>
             <span class="hint">
-                Link your ranked playlist for each year, best song first, to see
-                where the song that's playing came in it. Only the ones you link
-                here count.
+                Your ranked playlist for each year, best song first. Shows where
+                the song that's playing came.
             </span>
         </div>
         <details class="year-lists" id="year-lists" {% if year_error %}open{% endif %}>
@@ -257,15 +252,11 @@
         <div class="about">
             <label for="cascade-auto">
                 <strong>Daily Cascade scan</strong>
-                <span class="hint">
-                    Runs your default Cascade steps and lets you know if there's
-                    anything to review. It never applies changes.
-                </span>
             </label>
             {% if not has_cascade_default %}
             <span class="warning">
-                There's no default Cascade yet, so the scan has nothing to run. Save one
-                from the <a href="{{ url_for('cascade_picker') }}">Cascade</a> page.
+                Nothing to run yet. Save a default on the
+                <a href="{{ url_for('cascade_picker') }}">Cascade</a> page.
             </span>
             {% endif %}
         </div>
@@ -299,7 +290,6 @@
     <div class="setting list-row">
         <div class="about">
             <strong>Daily playlist snapshot</strong>
-            <span class="hint">Always runs, even when the Cascade scan is off.</span>
         </div>
         {{ hour_select("snapshot_hour", settings.snapshot_hour, "Time of the daily playlist snapshot") }}
     </div>
@@ -308,8 +298,8 @@
         <div class="about">
             <strong id="time-zone-name">Time zone</strong>
             <span class="hint" id="time-zone-about">
-                For the times above, and when a new year starts. Automatic
-                follows the browser you last opened the app in.
+                Used for these times and the start of a new year. Automatic is
+                the time zone of the browser you last used.
             </span>
         </div>
         <select name="time_zone" id="time-zone" aria-labelledby="time-zone-name" aria-describedby="time-zone-about">
@@ -321,10 +311,9 @@
 </form>
 
 <div class="log-out list-row">
-    <span class="hint">Only logs out this browser. Daily scans and snapshots keep running.</span>
     <button class="button secondary" type="button" data-modal="log-out" aria-haspopup="dialog">Log out</button>
 </div>
-{{ modal("log-out", "Log out of this browser?", "You'll need to log in with Spotify again.", "Log out", href=url_for("logout")) }}
+{{ modal("log-out", "Log out of this browser?", "You'll need to log in with Spotify again. Daily scans and snapshots keep running.", "Log out", href=url_for("logout")) }}
 {# settings.js opens it, with the link that was pressed in place of this one. #}
 {{ modal("leave", "Leave without saving?", "Your changes to Settings will be lost.", "Leave", href=url_for("home")) }}
 {# See settings.js, which shows it when something's been changed. #}
@@ -395,7 +384,7 @@
             button.textContent = tilt.isOn() ? "Turn off tilt" : "Turn on tilt";
             message.textContent = text;
         };
-        const reminder = "It's on. If the shine ever stops following your phone, tap the logo on the homepage and your phone will ask again.";
+        const reminder = "If the shine stops moving, tap the logo on the homepage.";
         document.getElementById("tilt").hidden = false;
         show(tilt.isOn() ? reminder : "");
         button.addEventListener("click", async () => {
